@@ -1,0 +1,65 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import EssayRow from '../../components/EssayRow.astro';
+import { env } from 'cloudflare:workers';
+import { getPublishedEssay, getRelatedEssays, readingMinutes } from '../../lib/d1';
+
+const slug = String(Astro.params.slug ?? '');
+const essay = await getPublishedEssay(env.DB, slug);
+if (!essay) Astro.response.status = 404;
+const related = essay ? await getRelatedEssays(env.DB, essay, 3) : [];
+const baseUrl = String(env.PUBLIC_BASE_URL || 'https://theessayshelf.org').replace(/\/$/, '');
+const articleSchema = essay ? {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: essay.title,
+  articleBody: essay.essay_text,
+  author: essay.attribution && essay.attribution !== 'Anonymous' ? { '@type': 'Person', name: essay.attribution } : undefined,
+  publisher: { '@type': 'Organization', name: 'The Essay Shelf' },
+  datePublished: essay.published_at,
+  mainEntityOfPage: `${baseUrl}/essays/${encodeURIComponent(essay.slug)}`,
+} : undefined;
+---
+{essay ? (
+  <SiteLayout title={essay.title} description={`Read “${essay.title}”, an authentic ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`} active="essays" interactive={true} canonical={`${baseUrl}/essays/${encodeURIComponent(essay.slug)}`} jsonLd={articleSchema}>
+    <article class="reading-page">
+      <a class="back-link" href="/essays">← Back to the shelf</a>
+      <header class="reading-header">
+        <p class="eyebrow">{essay.category}</p>
+        <h1>{essay.title}</h1>
+        <p class="reading-meta">
+          {essay.university && <span>{essay.university}</span>}
+          {essay.country && <span>{essay.country}</span>}
+          {essay.application_year && <span>{essay.application_year}</span>}
+          <span>{readingMinutes(essay.essay_text)} min read</span>
+        </p>
+        <p class="reading-author">Shared by <strong>{essay.attribution}</strong></p>
+      </header>
+      {essay.contributor_note && <aside class="author-note"><p class="eyebrow">A note from the contributor</p><p>{essay.contributor_note}</p></aside>}
+      <div class="essay-body">{essay.essay_text}</div>
+      <div class="reading-end"><p>Thank you to the author for sharing this piece.</p><a href="/copyright">Read our approach to authorship and removal</a></div>
+      <section class="removal-box">
+        <p class="eyebrow">A concern about this essay?</p>
+        <h2>Ask us to review or remove it.</h2>
+        <form id="removal-form" action="/api/removal-requests" method="post">
+          <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off" /></label>
+          <input type="hidden" name="slug" value={essay.slug} />
+          <label for="removal-email">Your email</label>
+          <input id="removal-email" name="email" type="email" autocomplete="email" required maxlength="254" />
+          <label for="removal-message">What should we know?</label>
+          <textarea id="removal-message" name="message" rows="3" required minlength="10" maxlength="3000"></textarea>
+          <button class="button button-secondary" type="submit">Send a rights request</button>
+          <div class="form-result" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+    </article>
+    {related.length > 0 && <section class="related-section">
+      <div class="section-heading"><div><p class="eyebrow">Keep reading</p><h2>More from the shelf</h2></div><a href="/essays" class="text-link">Browse all →</a></div>
+      <div class="essay-grid">{related.map((item) => <EssayRow essay={item} />)}</div>
+    </section>}
+  </SiteLayout>
+) : (
+  <SiteLayout title="Essay not found" description="This essay is not available." noindex={true}>
+    <section class="page-hero"><p class="eyebrow">Not on the shelf</p><h1>We couldn't find that essay.</h1><p>It may have been removed or the address may be incorrect.</p><a class="button button-primary" href="/essays">Return to the essay library</a></section>
+  </SiteLayout>
+)}

@@ -1,0 +1,28 @@
+---
+export const prerender = true;
+import SiteLayout from '../layouts/SiteLayout.astro';
+import ContentPage from '../components/ContentPage.astro';
+const blocks = [
+  { heading: 'Authors keep their copyright', body: 'Submitting an essay does not transfer ownership. If TES approves and publishes it, the author grants a non-exclusive permission to display the essay on this website. The author remains free to use the work elsewhere.' },
+  { heading: 'What TES may change', body: 'We may make ordinary formatting changes for readability. Substantive edits to the author’s words require the contributor’s approval.' },
+  { heading: 'Corrections and removal', body: 'An author, or someone with a genuine rights or privacy concern, can ask TES to review an essay. Tell us which page is involved and what needs attention. We review requests and may temporarily unpublish an essay while a concern is checked.' },
+  { heading: 'Report a concern', body: 'Use the form below or write to the contact address. Include the essay URL and enough detail for us to understand the concern. We will not publish the requester’s email address.' },
+];
+---
+<SiteLayout title="Copyright and removal" description="How authorship, publication permission, corrections and removal requests work on The Essay Shelf." interactive={true}>
+  <ContentPage title="Your work remains yours." eyebrow="Copyright & removal" intro="TES asks for permission to display an essay, not ownership of the writing." blocks={blocks}>
+    <section class="removal-box">
+      <h2>Request a review or removal</h2>
+      <form id="removal-form" action="/api/removal-requests" method="post">
+        <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <input type="hidden" name="slug" value="" />
+        <label for="removal-email">Your email</label>
+        <input id="removal-email" name="email" type="email" autocomplete="email" required maxlength="254" />
+        <label for="removal-message">Essay URL and what should we know?</label>
+        <textarea id="removal-message" name="message" rows="4" required minlength="10" maxlength="3000"></textarea>
+        <button class="button button-secondary" type="submit">Send request</button>
+        <div class="form-result" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+  </ContentPage>
+</SiteLayout>

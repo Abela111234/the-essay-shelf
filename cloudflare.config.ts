@@ -1,0 +1,65 @@
+import { bindings, defineConfig } from 'cf/config';
+
+/**
+ * Three deliberately separated modes:
+ * - development: local D1 emulator; never attaches to a remote database.
+ * - staging: isolated staging Worker and staging D1, remote only in explicit staging mode.
+ * - production: production Worker and production D1, remote only for deploy/build operations.
+ *
+ * Database UUIDs are supplied through .env (ignored by Git), never committed.
+ * Secret values are not configuration variables; use `cf workers secrets update`.
+ */
+export default defineConfig(({ mode }) => {
+  const environment = mode === 'staging'
+    ? 'staging'
+    : mode === 'development' || mode === 'test'
+      ? 'development'
+      : 'production';
+
+  const settings = {
+    development: {
+      workerName: 'the-essay-shelf-development',
+      databaseName: 'tes-development',
+      databaseId: process.env.TES_DEVELOPMENT_D1_DATABASE_ID,
+      publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'http://127.0.0.1:4321',
+      indexing: 'false',
+    },
+    staging: {
+      workerName: 'the-essay-shelf-staging',
+      databaseName: 'tes-staging',
+      databaseId: process.env.TES_STAGING_D1_DATABASE_ID,
+      publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://staging.example.invalid',
+      indexing: 'false',
+    },
+    production: {
+      workerName: 'the-essay-shelf',
+      databaseName: 'tes-production',
+      databaseId: process.env.TES_PRODUCTION_D1_DATABASE_ID,
+      publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://theessayshelf.org',
+      indexing: 'true',
+    },
+  }[environment];
+
+  return {
+    worker: {
+      name: settings.workerName,
+      compatibilityDate: '2026-12-21',
+      env: {
+        DB: bindings.d1({
+          ...(settings.databaseId ? { id: settings.databaseId } : {}),
+          name: settings.databaseName,
+          // Only an explicit staging dev session may connect to the staging DB.
+          // Development stays local; production is never used by `cf dev` by default.
+          dev: { remote: environment === 'staging' },
+        }),
+        PUBLIC_BASE_URL: bindings.text(settings.publicBaseUrl),
+        PUBLIC_INDEXING_ENABLED: bindings.text(settings.indexing),
+        ACCESS_TEAM_DOMAIN: bindings.text(process.env.ACCESS_TEAM_DOMAIN ?? 'https://REPLACE_WITH_TEAM.cloudflareaccess.com'),
+        ACCESS_AUD: bindings.text(process.env.ACCESS_AUD ?? 'REPLACE_WITH_ACCESS_APPLICATION_AUD'),
+        TURNSTILE_SITE_KEY: bindings.text(process.env.TURNSTILE_SITE_KEY ?? 'REPLACE_WITH_TURNSTILE_SITE_KEY'),
+        EMAIL_FROM: bindings.text(process.env.EMAIL_FROM ?? 'The Essay Shelf <hello@theessayshelf.org>'),
+      },
+      observability: { enabled: true },
+    },
+  };
+});

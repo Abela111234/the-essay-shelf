@@ -1,0 +1,15 @@
+---
+export const prerender = true;
+import SiteLayout from '../layouts/SiteLayout.astro';
+import ContentPage from '../components/ContentPage.astro';
+const blocks = [
+  { heading: 'What contributors provide', body: 'A contributor provides an email address, essay details, essay text, an attribution preference and permission to submit. The email address is kept private and is not part of the public essay record.' },
+  { heading: 'What readers can see', body: 'Only information prepared for publication is shown: the essay, title, category, optional context and the attribution selected by its author. Private contact information and internal editorial notes are not published.' },
+  { heading: 'How information is used', body: 'We use submission details to review the essay, contact its contributor, record the permission given and prepare a public version if approved. We do not sell contributor contact details.' },
+  { heading: 'Keeping and removing information', body: 'Contributors can contact TES to request correction or removal. We may retain limited administrative records needed to document the request and its outcome. Contact us if you have a privacy question.' },
+  { heading: 'Under-18 contributors', body: 'Submissions from people under 18 are held for an additional permission check. They are not published until that check has been completed by an administrator.' },
+];
+---
+<SiteLayout title="Privacy" description="A plain-language overview of the information The Essay Shelf collects and how it is used.">
+  <ContentPage title="Your story is public only by choice." eyebrow="Privacy" intro="We collect the information needed to review a submission, contact its author and publish an approved essay." blocks={blocks} />
+</SiteLayout>

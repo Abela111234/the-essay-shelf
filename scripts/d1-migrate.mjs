@@ -1,0 +1,39 @@
+import { spawnSync } from 'node:child_process';
+import { createInterface } from 'node:readline/promises';
+import { stdin, stdout } from 'node:process';
+
+const mode = process.argv[2];
+const configurations = {
+  local: { variable: 'TES_DEVELOPMENT_D1_DATABASE_ID', remote: false },
+  staging: { variable: 'TES_STAGING_D1_DATABASE_ID', remote: true, confirmation: 'tes-staging' },
+  production: { variable: 'TES_PRODUCTION_D1_DATABASE_ID', remote: true, confirmation: 'tes-production' },
+};
+const selected = configurations[mode];
+if (!selected) {
+  console.error('Usage: node scripts/d1-migrate.mjs <local|staging|production>
+Set TES_DEVELOPMENT_D1_DATABASE_ID in .env for the local D1 emulator.');
+  process.exit(2);
+}
+const id = process.env[selected.variable] || '';
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  console.error(`${selected.variable} must contain a valid D1 database UUID.`);
+  process.exit(2);
+}
+if (selected.remote) {
+  const prompt = createInterface({ input: stdin, output: stdout });
+  try {
+    const answer = await prompt.question(`This applies migrations to the REMOTE ${mode} database ${id}. Type "${selected.confirmation}" to continue: `);
+    if (answer !== selected.confirmation) {
+      console.error('Migration cancelled.');
+      process.exit(1);
+    }
+  } finally { prompt.close(); }
+}
+const args = ['d1','migrations','apply',id,'--dir','database/cloudflare/migrations'];
+if (!selected.remote) args.push('--local');
+const result = spawnSync('cf',args,{stdio:'inherit',shell:false});
+if (result.error) {
+  console.error(`Could not start cf CLI: ${result.error.message}`);
+  process.exit(1);
+}
+process.exit(result.status ?? 1);

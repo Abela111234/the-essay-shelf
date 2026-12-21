@@ -1,0 +1,51 @@
+{
+  "name": "the-essay-shelf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A free, author-respecting library of authentic college application essays.",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "preview": "astro preview",
+    "check": "npm run astro:check && npm run test && npm run check:config && npm run audit:design && npm run audit:d1",
+    "astro:check": "astro check",
+    "start:reference": "node src/server.mjs",
+    "dev:reference": "node --watch src/server.mjs",
+    "setup:reference": "node scripts/setup.mjs",
+    "seed:reference": "node scripts/seed.mjs",
+    "admin:create:reference": "node scripts/create-admin.mjs",
+    "test": "node --test",
+    "test:reference": "node --test tests/app.test.mjs tests/server.test.mjs",
+    "test:worker": "node --test tests/worker.test.mjs",
+    "cf:dev": "cf dev",
+    "cf:dev:staging": "cf dev --mode staging",
+    "cf:build": "cf build",
+    "cf:deploy": "cf deploy --mode production",
+    "cf:deploy:staging": "cf deploy --mode staging",
+    "cf:d1:create:production": "cf d1 create --name tes-production",
+    "cf:d1:create:staging": "cf d1 create --name tes-staging",
+    "cf:d1:migrate:local": "node scripts/d1-migrate.mjs local",
+    "cf:d1:migrate:production": "node scripts/d1-migrate.mjs production",
+    "cf:d1:migrate:staging": "node scripts/d1-migrate.mjs staging",
+    "backup:reference": "python3 scripts/backup.py",
+    "scan-uploads:reference": "node scripts/scan-uploads.mjs",
+    "check:config": "node scripts/check-config.mjs",
+    "astro:dev": "astro dev",
+    "astro:build": "astro build",
+    "audit:design": "node scripts/audit-design.mjs",
+    "audit:d1": "node scripts/audit-d1.mjs"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "15.0.0",
+    "astro": "7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "cf": "1.2.0",
+    "typescript": "5.9.3"
+  }
+}

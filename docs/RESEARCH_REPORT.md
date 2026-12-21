@@ -1,0 +1,65 @@
+# Technical research report — 21 December 2026
+
+## Decision summary
+
+The current production target is **Astro 7.5.2 + `@astrojs/cloudflare` 15.0.0 + Cloudflare `cf` CLI 1.2.0 + D1**, with `worker/index.mjs` implementing the protected API/admin operations and the same public presentation rendered in Astro. The existing Node/SQLite adapter remains a local reference harness and is not a production runtime.
+
+This choice is driven by a website that is mainly long-form content, searchable published essays, account-free submissions and a small private editorial team. Astro can prerender stable information pages, render D1-backed pages on request and ship no hydrated UI framework. Cloudflare static assets serve build assets; SSR/API/admin routes receive security headers from their runtime code.
+
+## Rendering and routing
+
+- Static: About, Guidelines, Privacy, Copyright, Contact and 404. These pages do not need D1. They receive a strict static CSP from `public/_headers` because static asset responses do not execute Astro middleware.
+- SSR: homepage, essay browse/search, individual essay pages, contribute, sitemap, health, API and admin. They receive response-time headers from middleware or the Worker, including a fresh Web Crypto CSP nonce for JSON-LD.
+- Client JavaScript: one small deferred script is included only on interactive routes (contribution and individual essay pages). The menu uses native `<details>` and does not require a JavaScript toggle.
+- Images: approved brand assets live in `src/assets/brand` and are rendered with Astro `Image`, explicit dimensions and alt text. No local stock photographs or public-folder image bypasses.
+
+## Design decisions tied to source rules
+
+1. **Two type roles:** Georgia is reserved for headlines and display marks; system UI sans is used for all paragraphs, essay text, excerpts, metadata and controls. This follows the user’s display/body separation requirement and Elite Typography / Font Pairing, which recommends serif headlines with sans body.
+2. **Type scale:** 16 px base, ratio 1.25, eight authored tokens. This follows Blake’s 1.25 Major Third guidance and Elite Typography / Type Scale. `scripts/audit-design.mjs` verifies exact adjacent ratios and token-only font sizing.
+3. **Spacing:** body leading is 1.5 × 16 px = 24 px; one-third is the 8 px base unit. Every authored margin/padding/gap value references the space token family. This follows Blake’s rhythm guidance and Elite Spacing Systems / 8 px Grid and Proximity.
+4. **Color:** paper and ink are dominant, surfaces secondary and muted blue is the only brand accent. Contrast and action hierarchy follow Blake’s color/hierarchy guidance and Elite Color Theory / semantic tokens.
+5. **Composition:** the approved bookshelf identity is preserved. Redundant quotation ornament, an unnecessary caption and placeholder TES decoration were removed. This follows Shokunin’s Restraint Over Excess and Elite Visual Hierarchy / one primary action, proximity and whitespace.
+6. **Motion:** native page transitions and short CSS entrance/focus/press feedback; no animation library, perpetual movement or parallax. Reduced-motion preference disables transitions and reveals. This follows Elite Intentional Motion and Astro’s native View Transitions guidance.
+
+GoodUI is referenced as a catalogue of controlled experiment patterns, not as an automatic answer. TES has not run A/B testing; no evidence of higher conversion is claimed.
+
+## Security model and platform alignment
+
+- OWASP Input Validation: bound request bytes, validate field syntax/ranges and allowlist category/attribution/status values.
+- OWASP XSS Prevention: encode output by context; treat essays as text; escape JSON-LD and never accept executable contributor HTML.
+- OWASP CSP: response-header policies with strict source lists and Web Crypto nonces on dynamic HTML; static prerendered assets use a dedicated restrictive `_headers` CSP. Neither policy uses `unsafe-inline`, `unsafe-eval` or wildcard sources.
+- OWASP CSRF: exact Origin and fetch metadata checks; double-submit token for staff mutations.
+- OWASP Secrets Management and Cloudflare Workers best practices: secrets stay in Worker secret storage; runtime cryptography and random values use Web Crypto; per-request data remains local to the request, never mutable module global state. Access public JWKS keys use the Workers Fetch edge cache with a forced refresh for unknown `kid`.
+- D1 prepared statements: every production `prepare()` in `worker/index.mjs` and `src/lib/d1.ts` is followed by `.bind(...)`; user-provided values are never added to SQL text. The visibility constant is also bound. `scripts/audit-d1.mjs` enforces this.
+- Cloudflare `cf` CLI: current equivalent of `wrangler secret put` is `cf workers secrets update <NAME> --worker <WORKER_NAME>`. No secrets are configured in `cloudflare.config.ts`.
+
+## Why production uploads are disabled
+
+The public production path accepts essay text. Original documents remain disabled because the production private-object storage and malware-scanning pipeline has not been connected or tested. The local Node reference adapter’s ClamAV hook is not treated as proof of production scanning. Adding R2 without scanner, quarantine, private retrieval, deletion and recovery as one complete flow would create risk without being required to publish essays.
+
+## Runtime and cost caveats
+
+D1 is an adequate relational store for the anticipated modest dataset, but the real Cloudflare CPU use of SSR, Access JWT verification and cryptography has not been measured. Free-tier suitability cannot be claimed until a private staging deployment is permitted and request CPU/usage is observed. Email, Turnstile and Access require account-level configuration and real credentials.
+
+## Execution status
+
+`node --test` runs the Node reference tests and Worker adapter tests against a SQLite-backed D1 compatibility harness. Config, design and SQL source audits also run without package installation. The current environment has Node 22.16.0, below the declared Node 22.22.0 minimum, and npm registry DNS failed with `EAI_AGAIN`. Accordingly, Astro type-check/build, `cf build`, actual `workerd`, Lighthouse and live Cloudflare/email integrations have not run.
+
+For exact sources and per-topic notes, see [`RESEARCH_REGISTER.md`](RESEARCH_REGISTER.md) and [`REBUILD_RESEARCH.md`](REBUILD_RESEARCH.md).
+
+
+## Design rules applied to the implementation
+
+- **Two-font role split:** Georgia display for headlines/wordmark; system UI sans for all paragraphs and essay reading. This applies Elite Typography's serif/sans role contrast and the brief's two-font maximum.
+- **1.25 type progression:** all eight font tokens are powers of 1.25 from a 16 px base (Elite Typography / Major Third).
+- **8 px spacing unit:** body 16 px × 1.5 line-height = 24 px; the base space is one-third of a body line (8 px). All margins, padding and gaps use token multiples (Elite Spacing Systems / 8 px Grid and Proximity).
+- **Restraint:** redundant ornaments were removed; the approved bookshelf asset remains the one distinctive illustration. This applies Shokunin's restraint/purposeful design and Elite's Whitespace Confidence.
+- **GoodUI:** the catalogue informs pattern research, but TES has not run controlled experiments; no conversion result is claimed.
+
+## Security rules applied
+
+- **CSP:** nonce and strict allowlist for dynamic HTML; strict static `_headers` policy for prerendered pages (OWASP CSP; Cloudflare Static Assets headers).
+- **D1:** fixed query strings and `.bind(...)` for every value (Cloudflare D1 Prepared Statements; OWASP SQL Injection Prevention). The source audit checks every production `prepare()` call.
+- **Secrets:** Worker secret store only; local `.env` and `.dev.vars` ignored; no secret values in config/source (Cloudflare Workers Best Practices; OWASP Secrets Management).
+- **CSRF/XSS/input validation:** exact Origin and anti-CSRF checks, bounded/allowlisted server validation, contextual output encoding and no untrusted HTML interpretation (OWASP CSRF, Input Validation and XSS Prevention).

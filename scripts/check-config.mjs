@@ -1,0 +1,66 @@
+import { readFile, access } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const root = process.cwd();
+const failures = [];
+const check = (condition, message) => { if (!condition) failures.push(message); };
+const read = (file) => readFile(resolve(root, file), 'utf8');
+
+const pkg = JSON.parse(await read('package.json'));
+const astro = await read('astro.config.mjs');
+const cfConfig = await read('cloudflare.config.ts');
+const ignore = await read('.gitignore');
+const layout = await read('src/layouts/SiteLayout.astro');
+const middleware = await read('src/middleware.ts');
+const staticHeaders = await read('public/_headers');
+const apiRoute = await read('src/pages/api/[...path].ts');
+const adminRoute = await read('src/pages/admin/[...path].ts');
+const worker = await read('worker/index.mjs');
+const accessSource = await read('worker/access.mjs');
+const workerCrypto = await read('worker/crypto.mjs');
+const robots = await read('src/pages/robots.txt.ts');
+const envTypes = await read('src/env.d.ts');
+
+check(pkg.engines?.node === '>=22.22.0', 'Node minimum must match Astro 7.5 and cf CLI requirements.');
+check(pkg.dependencies?.astro === '7.5.2', 'Astro must be pinned to the reviewed 7.5.2 version.');
+check(pkg.dependencies?.['@astrojs/cloudflare'] === '15.0.0', 'Cloudflare adapter must be pinned to v15.');
+check(pkg.devDependencies?.cf === '1.2.0', 'Cloudflare CLI must be pinned to the reviewed 1.2.0 version.');
+check(astro.includes("output: 'server'") && astro.includes('adapter: cloudflare('), 'Astro must use SSR with the Cloudflare adapter.');
+check(astro.includes("runtime: 'cloudflare-binding'") || astro.includes("runtime: 'passthrough'"), 'Astro image runtime must be explicit.');
+check(!pkg.devDependencies?.wrangler, 'The v15 project must not retain the obsolete Wrangler CLI dependency.');
+check(!cfConfig.match(/(DATA_ENCRYPTION_KEY|EMAIL_HASH_KEY|TURNSTILE_SECRET_KEY|RESEND_API_KEY)\s*:/), 'Cloudflare secrets must not appear in cloudflare.config.ts.');
+check(cfConfig.includes('bindings.d1('), 'Cloudflare D1 binding is missing.');
+check(cfConfig.includes("defineConfig(({ mode })"), 'Development, staging and production must use explicit cf modes.');
+check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'Development must remain local and only explicit staging dev may attach to a remote D1.');
+check(cfConfig.includes('PUBLIC_INDEXING_ENABLED'), 'Indexing must be controlled by an explicit deployment mode variable.');
+check(envTypes.includes('PUBLIC_INDEXING_ENABLED: string'), 'Worker environment types must include the indexing flag.');
+check(robots.includes("env.PUBLIC_INDEXING_ENABLED === 'true'") && robots.includes('Disallow: /\\n'), 'Non-production robots policy must disallow crawling.');
+check(ignore.split(/\r?\n/).includes('.dev.vars') && ignore.split(/\r?\n/).includes('.secrets'), 'Local and deploy secret files must be ignored.');
+check(ignore.split(/\r?\n/).includes('.dev.vars.*'), 'Environment-specific local secret files must be ignored.');
+check(layout.includes("import { Image } from 'astro:assets'") && layout.includes('<Image '), 'Site layout brand images must use astro:assets.');
+check(layout.includes('width={48} height={48}'), 'Header emblem must declare dimensions.');
+check(middleware.includes("default-src 'none'") && middleware.includes("object-src 'none'") && middleware.includes("frame-ancestors 'none'"), 'Strict CSP directives are missing.');
+check(!middleware.includes("'unsafe-inline'") && !middleware.includes("'unsafe-eval'"), 'CSP must not allow inline scripts or eval.');
+check(staticHeaders.includes("Content-Security-Policy: default-src 'none'"), 'Static prerendered assets must receive a strict CSP from public/_headers.');
+check(middleware.includes('crypto.getRandomValues'), 'CSP nonces must be generated with Web Crypto.');
+check(apiRoute.includes('worker.fetch(request, env, locals.cfContext)'), 'Public API proxy must use Cloudflare Worker handler.');
+check(adminRoute.includes('worker.fetch(request, env, locals.cfContext)'), 'Admin proxy must use Cloudflare Worker handler.');
+check(worker.includes("default-src 'none'") && worker.includes("img-src 'self'"), 'Worker fallback security headers must use the strict policy.');
+check(!/^(?:let|var)\s/m.test(accessSource), 'Access verifier must not retain mutable request/user data in module scope.');
+check(!/Math\.random\s*\(/.test(worker + access + workerCrypto), 'Worker security-sensitive code must not use Math.random().');
+check(accessSource.includes('cacheTtl: force ? 0 : 1800') && accessSource.includes('cacheEverything: !force'), 'Access JWKS requests must use the platform edge cache and force refresh for unknown key IDs.');
+check(worker.includes("'nonce-${nonce}'") && worker.includes('createCspNonce()') && worker.includes('application/ld+json'), 'Worker HTML JSON-LD must use a per-response Web Crypto nonce.');
+check(middleware.includes("if (!headers.has('content-security-policy'))"), 'Astro middleware must preserve a stricter Worker CSP when proxying an admin response.');
+check(worker.includes('const university =') || worker.includes("university: (url.searchParams.get('university')"), 'Worker browse route must parse university filter.');
+check(await access(resolve(root,'database/cloudflare/migrations/0001_initial.sql')).then(()=>true,()=>false), 'D1 initial migration is missing.');
+for (const file of ['src/pages/robots.txt.ts','src/pages/sitemap.xml.ts','src/pages/healthz.ts','src/pages/api/[...path].ts','src/pages/admin/index.ts','src/pages/admin/[...path].ts']) {
+  check(await access(resolve(root,file)).then(()=>true,()=>false), `Required Astro route is missing: ${file}`);
+}
+check(!await access(resolve(root,'wrangler.jsonc')).then(()=>true,()=>false), 'Obsolete wrangler.jsonc should be removed from the v15 cf project.');
+
+if (failures.length) {
+  for (const failure of failures) console.error(`FAIL: ${failure}`);
+  process.exitCode=1;
+} else {
+  console.log('Cloudflare/Astro configuration checks passed (no remote resources were accessed).');
+}

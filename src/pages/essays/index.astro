@@ -1,0 +1,75 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import EssayRow from '../../components/EssayRow.astro';
+import { env } from 'cloudflare:workers';
+import { getFilterOptions, listPublishedEssays } from '../../lib/d1';
+
+const params = Astro.url.searchParams;
+const query = {
+  q: (params.get('q') ?? '').slice(0, 100),
+  category: (params.get('category') ?? '').slice(0, 80),
+  university: (params.get('university') ?? '').slice(0, 140),
+  country: (params.get('country') ?? '').slice(0, 90),
+  year: (params.get('year') ?? '').slice(0, 4),
+  page: Math.max(1, Number(params.get('page') ?? 1) || 1),
+};
+const [filters, results] = await Promise.all([
+  getFilterOptions(env.DB),
+  listPublishedEssays(env.DB, { ...query, pageSize: 9 }),
+]);
+const paginationHref = (page: number) => {
+  const next = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (key !== 'page' && value) next.set(key, String(value));
+  next.set('page', String(page));
+  return `/essays?${next.toString()}`;
+};
+---
+<SiteLayout title="Browse essays" description="Explore authentic college application essays by category, university, country and year." active="essays">
+  <section class="page-hero compact-hero">
+    <p class="eyebrow">The collection</p>
+    <h1>Find a story <em>that stays with you.</em></h1>
+    <p>Explore the words and experiences students have chosen to share. Every published essay appears with its author's permission.</p>
+  </section>
+  <section class="browse-layout">
+    <aside class="filter-panel">
+      <h2>Find an essay</h2>
+      <form method="get" action="/essays" class="filter-form">
+        <label for="q">Search the shelf</label>
+        <input id="q" name="q" type="search" placeholder="A topic, phrase, university…" value={query.q} />
+        <label for="category">Essay type</label>
+        <select id="category" name="category">
+          <option value="">All categories</option>
+          {filters.categories.map((value) => <option value={value} selected={value === query.category}>{value}</option>)}
+        </select>
+        <label for="university">University</label>
+        <select id="university" name="university">
+          <option value="">Any university</option>
+          {filters.universities.map((value) => <option value={value} selected={value === query.university}>{value}</option>)}
+        </select>
+        <label for="country">Country</label>
+        <select id="country" name="country">
+          <option value="">Everywhere</option>
+          {filters.countries.map((value) => <option value={value} selected={value === query.country}>{value}</option>)}
+        </select>
+        <label for="year">Application year</label>
+        <select id="year" name="year">
+          <option value="">Any year</option>
+          {filters.years.map((value) => <option value={value} selected={String(value) === query.year}>{value}</option>)}
+        </select>
+        <button class="button button-primary button-full" type="submit">Apply filters</button>
+        <a class="clear-filters" href="/essays">Clear filters</a>
+      </form>
+    </aside>
+    <div>
+      <div class="results-heading"><p>{results.total} {results.total === 1 ? 'essay' : 'essays'} on the shelf</p><span>Recently published</span></div>
+      {results.rows.length ? <div class="essay-grid">{results.rows.map((essay) => <EssayRow essay={essay} />)}</div> : (
+        <div class="empty-state"><h3>No stories found.</h3><p>Try a different search or remove a filter.</p><a href="/essays" class="text-link">Clear all filters →</a></div>
+      )}
+      {results.pages > 1 && <nav class="pagination" aria-label="Essay pages">
+        {results.page > 1 ? <a href={paginationHref(results.page - 1)}>← Previous</a> : <span class="page-disabled">← Previous</span>}
+        <span>Page {results.page} of {results.pages}</span>
+        {results.page < results.pages ? <a href={paginationHref(results.page + 1)}>Next →</a> : <span class="page-disabled">Next →</span>}
+      </nav>}
+    </div>
+  </section>
+</SiteLayout>

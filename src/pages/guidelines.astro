@@ -1,0 +1,15 @@
+---
+export const prerender = true;
+import SiteLayout from '../layouts/SiteLayout.astro';
+import ContentPage from '../components/ContentPage.astro';
+const blocks = [
+  { heading: 'Original work', body: 'Submit an essay you wrote or have the authority to share. Do not submit another student’s writing, paid work you do not have permission to publish, or text copied from a source.' },
+  { heading: 'Protect other people', body: 'Remove names, contact details, private medical information and other identifying details about people who have not agreed to appear.' },
+  { heading: 'What to include', body: 'Paste the essay text into the form. Include the original application prompt when you have it. Original document uploads are not enabled in this release.' },
+  { heading: 'Review and publication', body: 'Every submission is reviewed. We may ask for clarification, approve it, decline it or suggest formatting changes. Approval and public publication are separate steps.' },
+  { heading: 'Attribution', body: 'Choose full name, first name, preferred name or anonymous attribution. Your contact email is private and is never displayed on the public essay page.' },
+];
+---
+<SiteLayout title="Submission guidelines" description="What to know before sharing an essay with The Essay Shelf.">
+  <ContentPage title="A few things before you share." eyebrow="Submission guidelines" intro="We welcome honest writing and the context that helps readers understand it. A submission does not need to be polished for us to consider it." blocks={blocks} />
+</SiteLayout>

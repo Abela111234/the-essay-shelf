@@ -1,0 +1,18 @@
+---
+interface Props {
+  title: string;
+  eyebrow: string;
+  intro: string;
+  blocks: { heading: string; body: string }[];
+}
+const { title, eyebrow, intro, blocks } = Astro.props;
+---
+<section class="page-hero compact-hero">
+  <p class="eyebrow">{eyebrow}</p>
+  <h1>{title}</h1>
+  <p>{intro}</p>
+</section>
+<article class="prose-page">
+  {blocks.map((block) => <section class="prose-block"><h2>{block.heading}</h2><p>{block.body}</p></section>)}
+  <slot />
+</article>

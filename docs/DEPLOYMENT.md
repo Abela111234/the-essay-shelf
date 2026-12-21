@@ -1,0 +1,118 @@
+# Staging and production deployment runbook
+
+## Boundary
+
+Stage A does not create remote resources, upload secrets, modify public DNS, purchase a domain or deploy. This runbook is preparation only. Obtain explicit authorization before any remote resource creation, billing action or deployment.
+
+## Local prerequisites
+
+- Node.js 22.22.0 or newer (`.nvmrc`).
+- npm dependencies installed from a network-connected environment.
+- Cloudflare `cf` CLI 1.2.0 (pinned in `package.json`). This project uses `cloudflare.config.ts`, not a Wrangler config.
+- A separate `.env` for CLI configuration values/DB UUIDs and `.dev.vars` for local Worker secrets. Both are ignored by Git.
+
+```bash
+npm install
+cp .env.example .env
+cp .dev.vars.example .dev.vars
+```
+
+Create a UUID for the local D1 emulator (no remote database is created):
+
+```bash
+node -e "console.log(crypto.randomUUID())"
+```
+
+Set it as `TES_DEVELOPMENT_D1_DATABASE_ID` in `.env`. Then:
+
+```bash
+npm run cf:d1:migrate:local
+npm run cf:dev
+```
+
+`cf dev` defaults to the `development` mode. That mode has a local D1 binding (`dev.remote: false`) and `PUBLIC_INDEXING_ENABLED=false`. The non-production robots endpoint blocks crawling. The application must still not contain real contributor data in the development database.
+
+## Environment modes
+
+`cloudflare.config.ts` makes three complete, intentionally distinct configurations:
+
+| Mode | Worker | D1 | Indexing | Local `cf dev` behavior |
+|---|---|---|---|---|
+| development | `the-essay-shelf-development` | `tes-development` | disabled | local D1 emulator |
+| staging | `the-essay-shelf-staging` | `tes-staging` | disabled | remote staging only when explicitly run with `--mode staging` |
+| production | `the-essay-shelf` | `tes-production` | enabled | default `cf dev` does not attach to production DB |
+
+D1 UUIDs are in ignored `.env` as `TES_DEVELOPMENT_D1_DATABASE_ID`, `TES_STAGING_D1_DATABASE_ID` and `TES_PRODUCTION_D1_DATABASE_ID`. The development ID is a local emulator identifier; staging/production IDs come from the remote database creation response. Database identifiers are not credentials, but should still be kept in per-environment configuration.
+
+## Staging activation (Stage B only)
+
+1. Create or select the Cloudflare account. Set account access, billing limits and recovery contacts.
+2. Create the remote staging D1 database: `npm run cf:d1:create:staging`. Save its UUID as `TES_STAGING_D1_DATABASE_ID` in ignored `.env`.
+3. Review the D1 binding and apply migrations: `npm run cf:d1:migrate:staging`. The script asks you to type `tes-staging` before modifying the remote database.
+4. Create a staging Turnstile widget for the exact staging hostname. Configure public `TURNSTILE_SITE_KEY` and private `TURNSTILE_SECRET_KEY` for the staging Worker.
+5. Create a Cloudflare Access application for `/admin*` and `/api/admin/*` on the staging hostname. Require MFA where available. Set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` for staging.
+6. Configure the staging `PUBLIC_BASE_URL` and `EMAIL_FROM`. Keep indexing disabled in the staging configuration. Use a non-production sender/provider key or disable email until intentionally tested.
+7. Build/deploy only after explicit authorization:
+
+```bash
+npm run cf:deploy:staging
+```
+
+8. Run the staging acceptance matrix below. Do not move production secrets or contributor records into staging.
+
+## Production activation (separate authorization)
+
+1. Confirm ownership and price of `theessayshelf.org`; confirm renewal and payment route before purchase.
+2. Configure `PUBLIC_BASE_URL=https://theessayshelf.org` and production indexing flag in the production mode. The committed config defaults to this URL and indexes only in production mode.
+3. Create the remote production D1 database using `npm run cf:d1:create:production`, then store its returned UUID in ignored `.env` as `TES_PRODUCTION_D1_DATABASE_ID`.
+4. Inspect and apply the production migration only after the target UUID is confirmed: `npm run cf:d1:migrate:production`. The script requires typing `tes-production`.
+5. Create production Access app, Turnstile widget and verified Resend sender domain for the actual hostname. Keep these distinct from staging.
+6. Set the public configuration values (`PUBLIC_BASE_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `TURNSTILE_SITE_KEY`, `EMAIL_FROM`) in the production environment.
+7. Add Worker secrets interactively; never paste them into `cloudflare.config.ts` or tracked files:
+
+```bash
+cf workers secrets update DATA_ENCRYPTION_KEY --worker the-essay-shelf
+cf workers secrets update EMAIL_HASH_KEY --worker the-essay-shelf
+cf workers secrets update TURNSTILE_SECRET_KEY --worker the-essay-shelf
+cf workers secrets update RESEND_API_KEY --worker the-essay-shelf
+cf workers secrets update BOOTSTRAP_ADMIN_EMAIL --worker the-essay-shelf
+```
+
+8. Verify D1 migrations and production Worker configuration. Run `npm run cf:deploy` only after the staging result is approved and the user explicitly authorizes deployment.
+9. Bootstrap the first admin with the temporary Access allow rule and `BOOTSTRAP_ADMIN_EMAIL`; remove that secret and narrow the Access allow policy once the first active administrator is created.
+10. Verify sender SPF/DKIM and add DMARC only after sender alignment is confirmed. Monitor delivery failures and outbox retries.
+
+## CSP and Turnstile
+
+The site emits a restrictive CSP. Dynamic HTML receives the per-response nonce policy in Astro middleware/Worker; prerendered pages use `public/_headers` because static asset responses do not execute middleware. Keep both policies aligned. The only non-self script/frame/connect allowance is `https://challenges.cloudflare.com`, required for the Turnstile widget and Siteverify flow. Do not add wildcard sources or `unsafe-inline`/`unsafe-eval`. Any new external dependency must be added deliberately and justified; re-run the security and browser checks after changing the policy.
+
+## Staging acceptance matrix
+
+- Reader: homepage, filters (including university), pagination, essay reading and related essay links.
+- SEO: staging `robots.txt` says `Disallow: /`; staging sitemap is empty/noindex; production only lists published public essays.
+- Visibility: unpublished and withdrawn essays do not appear in search, sitemap or direct public routes.
+- Contributor: valid text submission, invalid Turnstile, replay token, wrong hostname/action, wrong Origin, rate limit and same idempotency retry.
+- Privacy: contributor email, prompts, notes and private submission text are absent from public page/API data.
+- Staff: Access allow/deny, first bootstrap once, invalid JWT, role mapping, reviewer assigned-only queue, no reviewer private email, editor approval/publish/unpublish, admin team/audit/requeue.
+- Removal: request, `removal_requested`, decline restoration and completion unpublish.
+- Mail: queued vs sent status, Resend success, retryable and permanent errors, idempotency on ambiguous retry.
+- Security: strict CSP response headers, XSS rendering, exact Origin/CSRF, body cap, security headers and no private records in logs.
+- Operations: D1 export/restore into a separate database, row-count check, key recovery procedure, backup hash/integrity validation.
+- Performance: Lighthouse mobile/desktop and field vitals; LCP ≤2.5 s, INP ≤200 ms, CLS ≤0.1 at p75.
+- Responsive: viewport checks at 320, 375, 768, 1024 and 1440 px; keyboard and assistive technology review.
+
+## D1 backup and restore
+
+Use Cloudflare's current D1 export tooling and Time Travel as documented in `BACKUPS_AND_RECOVERY.md`. Do not overwrite a live database to test restoration. Restore into an isolated database first and verify schema, foreign keys, row counts and public/private visibility before changing any production resource.
+
+## Rollback
+
+1. If submissions are misbehaving, disable public write access at the Worker/Access/config boundary while preserving read access if safe.
+2. Deploy the last known-good Worker version using the CLI's documented rollback/version mechanism.
+3. Use D1 Time Travel or a tested export only after restoring into a separate target and verifying it.
+4. Re-run health, public read, Access authorization, submission, outbox and removal tests.
+5. Keep prior encryption keys until every record encrypted with them is migrated or deleted.
+
+## Current status
+
+No remote resource, secret, domain, DNS record or deployment is activated. Astro `check/build`, `cf build`, workerd and live integration tests still need a network-connected Node 22.22+ environment. `Lighthouse` and real Core Web Vitals have not been measured.
