@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
   return {
     worker: {
       name: settings.workerName,
-      compatibilityDate: '2026-12-21',
+      compatibilityDate: '2026-12-20',
       env: {
         DB: bindings.d1({
           ...(settings.databaseId ? { id: settings.databaseId } : {}),
