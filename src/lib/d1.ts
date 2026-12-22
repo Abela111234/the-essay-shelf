@@ -21,6 +21,7 @@ export interface EssayFilters {
   year?: string;
   page?: number;
   pageSize?: number;
+  sort?: 'recent' | 'oldest' | 'title';
 }
 
 export interface EssayPageResult {
@@ -75,7 +76,12 @@ export async function listPublishedEssays(db: D1Database, filters: EssayFilters 
   const total = Number(count?.count ?? 0);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(pages, Math.max(1, Number(filters.page) || 1));
-  const rows = await db.prepare("SELECT id,slug,title,category,essay_text,university,country,application_year,attribution,contributor_note,substr(essay_text,1,320) AS excerpt,published_at FROM published_essays WHERE visibility=? AND (? IS NULL OR title LIKE ? ESCAPE '\\' OR essay_text LIKE ? ESCAPE '\\' OR university LIKE ? ESCAPE '\\') AND (? IS NULL OR category=?) AND (? IS NULL OR university=?) AND (? IS NULL OR country=?) AND (? IS NULL OR application_year=?) ORDER BY published_at DESC,title COLLATE NOCASE LIMIT ? OFFSET ?")
+  const selectSql = filters.sort === 'oldest'
+    ? "SELECT id,slug,title,category,essay_text,university,country,application_year,attribution,contributor_note,substr(essay_text,1,320) AS excerpt,published_at FROM published_essays WHERE visibility=? AND (? IS NULL OR title LIKE ? ESCAPE '\\' OR essay_text LIKE ? ESCAPE '\\' OR university LIKE ? ESCAPE '\\') AND (? IS NULL OR category=?) AND (? IS NULL OR university=?) AND (? IS NULL OR country=?) AND (? IS NULL OR application_year=?) ORDER BY published_at ASC,title COLLATE NOCASE,slug ASC LIMIT ? OFFSET ?"
+    : filters.sort === 'title'
+      ? "SELECT id,slug,title,category,essay_text,university,country,application_year,attribution,contributor_note,substr(essay_text,1,320) AS excerpt,published_at FROM published_essays WHERE visibility=? AND (? IS NULL OR title LIKE ? ESCAPE '\\' OR essay_text LIKE ? ESCAPE '\\' OR university LIKE ? ESCAPE '\\') AND (? IS NULL OR category=?) AND (? IS NULL OR university=?) AND (? IS NULL OR country=?) AND (? IS NULL OR application_year=?) ORDER BY title COLLATE NOCASE ASC,published_at DESC,slug ASC LIMIT ? OFFSET ?"
+      : "SELECT id,slug,title,category,essay_text,university,country,application_year,attribution,contributor_note,substr(essay_text,1,320) AS excerpt,published_at FROM published_essays WHERE visibility=? AND (? IS NULL OR title LIKE ? ESCAPE '\\' OR essay_text LIKE ? ESCAPE '\\' OR university LIKE ? ESCAPE '\\') AND (? IS NULL OR category=?) AND (? IS NULL OR university=?) AND (? IS NULL OR country=?) AND (? IS NULL OR application_year=?) ORDER BY published_at DESC,title COLLATE NOCASE,slug ASC LIMIT ? OFFSET ?";
+  const rows = await db.prepare(selectSql)
     .bind(...values, pageSize, (page - 1) * pageSize).all<PublishedEssay>();
 
   return { rows: rows.results, total, page, pages, pageSize };

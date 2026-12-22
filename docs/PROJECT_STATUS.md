@@ -1,75 +1,79 @@
 # Project status
 
 **Last updated:** 2026-12-21  
-**Stage:** A — local engineering and source verification; no remote activation  
-**Current build:** Astro/Cloudflare production target, local Node reference adapter retained  
-**Current automated test result:** 49 passed, 0 failed
+**Stage:** A — source implementation and local verification; no remote activation  
+**Current build target:** Astro 7.5.2 + Cloudflare Workers + D1  
+**Redesign branch:** `redesign/editorial-experience`  
+**Current automated test result:** 50 passed, 0 failed
 
-## Delivered product
+## Product direction
 
-- Astro public website with homepage, library, university/category/country/year filters, search, pagination and individual essay reading pages.
-- Static About, Guidelines, Privacy, Copyright, Contact and 404 pages.
-- Approved hand-drawn bookshelf assets preserved; WebP images live in `src/assets/brand` and use Astro `Image` with explicit dimensions/alt text.
-- Design system: two font families, 1.25 scale, 8 px derived spacing unit, restrained paper/ink/blue palette, reduced-motion behavior and native view transitions.
-- Account-free, text-only production contribution form with server validation, Turnstile Siteverify, idempotency, rate limits and consent version recording.
-- Editorial dashboard with Access JWT verification, TES roles, reviewer assignment scope, internal notes, approval/publish separation, unpublish/removal, team management, audit and email outbox operations.
-- D1 initial schema and indexes; separate private submissions and public essay projection.
-- AES-GCM private-field encryption, key IDs and previous-key support.
-- Resend outbox, five specific HTML/plain-text email templates, retry/idempotency and admin requeue.
-- Strict dynamic/static CSP, CSRF and origin checks, input bounds, SQL parameter binding, Web Crypto, edge-cached Access JWKS without module-level request state, and source-level audits.
-- Local Node/SQLite reference adapter and backup/restore tools for local QA.
-- Development/staging/production Cloudflare modes, mode-specific D1, staging noindex/robots and deployment runbook.
+The Essay Shelf is a free, author-respecting library of authentic college application essays voluntarily shared by their authors. It is not an admissions prediction service, essay-writing agency, ranking platform or social network. The public redesign puts the student's story and its own context first.
+
+## Public experience delivered
+
+- New warm editorial art direction with ivory, parchment, espresso, terracotta, olive and restrained gold.
+- System-available editorial display and interface/body typography with an 8-step 1.25 scale and tokenized spacing.
+- Responsive shared navigation with active-page state, native mobile disclosure, visible focus and skip link.
+- Re-composed homepage with existing local brand artwork, featured essay grid, principle band, discovery and contribution sections.
+- Visual Explore layout with typographic covers, search suggestions, narrowable filter options, combined URL-backed filters, removable filter chips, clear action, recent/oldest/title sorting and pagination.
+- Discover page generated only from published categories, countries, universities and application years.
+- Individual essay reading page with constrained reading layout, author attribution, read-time estimate, contribution note, progress element, save/share actions, related essays and the existing removal-request path.
+- Account-free local reading list stored in the visitor's browser; `/saved` is noindex.
+- Static public pages (About, Guidelines, Privacy, Copyright, Contact and 404) remain on the shared layout.
+- Existing typography-based cover art avoids implying that an unapproved photograph depicts an author's actual experience.
+
+## Product and backend architecture preserved
+
+- Astro server-rendered routes and Cloudflare Worker runtime.
+- D1 as the public essay source and admin data store.
+- Separate development, staging and production modes/bindings.
+- Protected editorial administration and Access JWT authorization.
+- Staff roles/capabilities, reviewer assignment scope, separate approval/publication steps, audit events, team management, removal workflow and email outbox.
+- Contributor consent, attribution controls, private email handling, encrypted private content, minor-permission safeguards, idempotency, rate limits and Turnstile.
+- Production document upload remains disabled; no new upload path has been introduced.
+- CSP/security headers and static SQL binding conventions.
 
 ## Actual verification
 
 | Check | Result | Scope / limitation |
 |---|---|---|
-| `node --test` | **49 passed, 0 failed** | 25 Node reference tests + 24 Worker adapter tests |
-| `node scripts/check-config.mjs` | Passed | Config structure, modes, secret boundary, CSP and Astro route checks; no Cloudflare resources accessed |
-| `node scripts/audit-design.mjs` | Passed | Exact 1.25 scale, two font tokens and display/body role split, 8px derived spacing, reduced motion, sized/labelled Astro images, no inline styles/public image bypasses or orphaned CSS/Astro components |
-| `node scripts/audit-d1.mjs` | Passed | Fixed SQL and bound parameter source audit across three data-access files |
-| D1 migration | Passed in harness | Actual migration SQL executed in SQLite compatibility test harness; not a real Cloudflare D1 instance |
-| SQL injection regression | Passed | University-filter SQL syntax attempt did not widen the result set; queries use fixed statements and bound values |
-| CSP response checks | Passed in unit/integration tests | Dynamic per-response nonce + JSON-LD nonce match; static Cloudflare `_headers` policy independently asserted; not a live browser violation report |
-| Local HTTP server | Passed in prior run | Actual Node server route/HEAD/security-header checks; not an Astro/Cloudflare runtime test |
-| Local backup/restore | Passed in prior run | Isolated SQLite integrity check and foreign-key validation; does not prove D1 production recovery |
-| Visual screenshots | Prior audit captured desktop/mobile renders | Those captures preceded the latest typography/CSP cleanup; a fresh browser run and Lighthouse are not available in this environment |
-| `astro check` / Astro build | Not run | Dependencies are not installed; npm registry DNS failed (`EAI_AGAIN`) |
-| `cf build` / workerd | Not run | `cf` package cannot be installed in current environment |
-| Real D1/Access/Turnstile/Resend | Not run | Requires Cloudflare account and external credentials |
-| Lighthouse scores / Core Web Vitals | Not measured | No Lighthouse run or public deployment; no scores claimed |
-
-## Product and production state
-
-| Feature | Classification |
-|---|---|
-| Public website and editorial reading templates | Implemented; reference route tests pass; Astro build still pending |
-| Live search/filter/pagination UI | Implemented; Node + Worker D1-compatible harness tests pass |
-| Individual essay pages and related essays | Implemented; Worker and reference tests pass |
-| Production text submission | Implemented in Worker; integration-tested with mocked Turnstile and D1-compatible harness; awaiting live keys/D1 verification |
-| Original document upload in production | Intentionally disabled |
-| Local reference file quarantine | Implemented; local tests exist; not a production service |
-| Authentication | Access JWT verification implemented; external Access app not configured |
-| Authorization | Roles/capabilities and reviewer assignment scope implemented and tested |
-| Email | Provider adapter/outbox/templates implemented; awaiting Resend key, verified sender and live delivery tests |
-| Database | D1 schema and data-access implemented; migration tested in SQLite harness, no real D1 created |
-| Image pipeline | Astro assets with explicit width/height/alt; build output not produced |
-| Staging environment | Configuration prepared; no remote staging resources created/deployed |
-| Production deployment | Not deployed |
+| `node --check public/js/editorial.js` | **Passed** | New public interaction script syntax |
+| `npm test` | **50 passed, 0 failed** | Existing Node reference and Worker-adapter tests plus deterministic sort/pagination regression |
+| `npm run audit:design` | **Passed** | Type scale, font roles, spacing, reduced motion, Astro asset and source hygiene checks |
+| `npm run audit:d1` | **Passed** | Fixed SQL and bound parameters across data-access files |
+| `npm run check:config` | **Passed** | Astro/Cloudflare configuration invariants and environment separation; no remote resources accessed |
+| D1 migrations | Prior harness tests pass | SQLite compatibility tests, not a real Cloudflare D1 instance |
+| CSP/security regression suite | Passed within automated tests | Not an actual browser CSP violation audit |
+| Astro compiler/build | **Not run** | Dependencies unavailable; Node is below declared minimum |
+| Cloudflare `cf build` / `cf dev` | **Not run** | CLI package unavailable in this environment |
+| Browser visual/functional QA | **Not run for this revision** | Fresh Astro output could not be built and inspected |
+| Lighthouse/Core Web Vitals | **Not measured** | No scores claimed |
+| Live D1/Access/Turnstile/Resend | **Not run** | No live environment or credentials were used |
 
 ## Environment blockers
 
-- The available Node runtime was 22.16.0, below the declared `.nvmrc`/`engines` minimum of 22.22.0.
-- Npm registry lookup failed with DNS `EAI_AGAIN`, so dependencies could not be installed.
-- Browser navigation to a local HTTP server was blocked earlier by sandbox policy; prior screenshot files exist, but no fresh Lighthouse score is available.
+- Available Node: `v22.16.0`; project requirement: `>=22.22.0`.
+- npm registry lookup failed with DNS `EAI_AGAIN`; dependencies could not be installed.
+- Astro `check`/build and Cloudflare `cf build` have not been run on this revision.
+- No real Cloudflare account, staging D1 database, Access application, Turnstile widget or mail-provider credentials have been used.
 
-## Remaining critical verification
+## Additional verification still required
 
-1. In a network-connected environment with Node 22.22+, install pinned dependencies; run `npm run check`, `npm run cf:build` and `npm run cf:dev`.
-2. Validate generated Worker assets, entry point, D1 binding types and runtime behavior using actual Cloudflare `cf` CLI/workerd.
-3. Create separate staging D1, Access, Turnstile and Resend test configuration only after Stage B authorization.
-4. Run staging end-to-end acceptance and D1 restore drill.
-5. Conduct fresh visual review, Lighthouse mobile/desktop and accessibility audit in a permitted browser environment.
-6. Obtain explicit activation authorization before domain purchase, secrets, DNS or public deploy.
+1. Clean dependency installation on Node 22.22+ and execute `npm run check` plus `npm run cf:build`.
+2. Local Worker/D1 fixture run with all public routes and private admin workflows isolated.
+3. Fresh browser inspection at 360 × 800, 390 × 844, 768 × 1024, 1440 × 900 and 1920 × 1080.
+4. Keyboard-only, screen-reader, zoom and reduced-motion review; contrast measurement and WCAG 2.2 AA assessment.
+5. Test search, combined filters, URL refresh, sort, pagination, empty state, saved list, clipboard/share, menu, reading progress, contribution, contact, removal and 404 journeys.
+6. Lighthouse runs on representative routes and Core Web Vitals collection at p75; targets LCP ≤2.5 s, INP ≤200 ms, CLS ≤0.1.
+7. Authorized staging D1/Worker/Access/Turnstile/mail setup and full staging acceptance matrix, with no production records or secrets copied.
+8. Explicit authorization before domain, secrets, DNS or production deployment activity.
 
-No public launch readiness is claimed.
+## Maintenance notes
+
+- `src/db.mjs` is the local Node reference adapter and uses experimental `node:sqlite`; it is not production persistence.
+- Local SQLite and D1 migrations are separate. Any future schema change must update and test both deliberately.
+- D1 query text must remain static; request values must be bound. `npm run audit:d1` enforces the source convention.
+- Saved essays live only in each reader's browser `localStorage`; they are not synced, backed up or accessible from other devices.
+- No essay cover image field is present in D1. Do not introduce an image association without a permissions, review, rights, alt-text and deletion workflow.
+- No remote resource was created or changed during this redesign work.

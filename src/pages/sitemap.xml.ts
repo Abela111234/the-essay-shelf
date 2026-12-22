@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 
 export const prerender = false;
 
-const fixedPaths = ['/', '/essays', '/about', '/guidelines', '/privacy', '/copyright', '/contact'];
+const fixedPaths = ['/', '/essays', '/discover', '/about', '/guidelines', '/privacy', '/copyright', '/contact'];
 function xml(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
 }

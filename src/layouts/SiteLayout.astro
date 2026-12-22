@@ -19,13 +19,21 @@ const canonicalUrl = canonical || `${baseUrl}${Astro.url.pathname}`;
 const absoluteLogo = new URL(logo.src, Astro.url).href;
 const schemaText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') : '';
 const year = new Date().getUTCFullYear();
+const navItems = [
+  { href: '/', label: 'Home', key: 'home' },
+  { href: '/essays', label: 'Explore', key: 'essays' },
+  { href: '/discover', label: 'Discover', key: 'discover' },
+  { href: '/about', label: 'Our story', key: 'about' },
+  { href: '/saved', label: 'Saved', key: 'saved' },
+];
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f4ec" />
+    <meta name="theme-color" content="#f4f0e7" />
+    <meta name="color-scheme" content="light" />
     <title>{title} · The Essay Shelf</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex,nofollow" /> : <link rel="canonical" href={canonicalUrl} />}
@@ -38,40 +46,51 @@ const year = new Date().getUTCFullYear();
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href={emblem.src} type="image/webp" />
     <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/redesign.css" />
     {turnstile && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
     {jsonLd && <script type="application/ld+json" nonce={Astro.locals.cspNonce} set:html={schemaText} />}
   </head>
-  <body>
+  <body data-page={active}>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header">
       <div class="nav-wrap">
         <a class="brand" href="/" aria-label="The Essay Shelf home">
           <Image src={emblem} alt="" width={48} height={48} loading="eager" />
-          <span>The Essay Shelf<small>Inspired by their stories.</small></span>
+          <span class="brand-copy">The Essay Shelf<small>AN OPEN LIBRARY OF REAL STORIES</small></span>
         </a>
         <details class="menu-disclosure">
-          <summary aria-label="Open site navigation">Menu</summary>
-          <nav class="primary-nav" aria-label="Main navigation">
-            <a href="/essays" aria-current={active === 'essays' ? 'page' : undefined}>Browse essays</a>
-            <a href="/contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Contribute</a>
-            <a href="/about" aria-current={active === 'about' ? 'page' : undefined}>Our story</a>
-            <a class="nav-cta" href="/contribute">Share your story <span aria-hidden="true">↗</span></a>
+          <summary aria-label="Toggle site navigation" aria-controls="primary-nav">
+            <span>Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span>
+          </summary>
+          <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+            {navItems.map((item) => (
+              <a href={item.href} aria-current={active === item.key ? 'page' : undefined}>
+                {item.label}
+                {item.key === 'saved' && <span class="saved-count" data-saved-count hidden>0</span>}
+              </a>
+            ))}
+            <a class="nav-cta" href="/contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Contribute <span aria-hidden="true">↗</span></a>
           </nav>
         </details>
       </div>
     </header>
     <main id="main-content"><slot /></main>
     <footer class="site-footer">
+      <div class="footer-topline"><span>THE ESSAY SHELF</span><span>FREE TO READ · SHARED WITH PERMISSION</span></div>
       <div class="footer-inner">
-        <div><a class="footer-brand" href="/">The Essay Shelf</a><p>A little more room for real voices.</p></div>
+        <div class="footer-identity">
+          <a class="footer-brand" href="/">Stories deserve room.</a>
+          <p>A public shelf for the experiences students choose to share. Read generously. Write honestly. Keep your own voice.</p>
+        </div>
         <nav class="footer-links" aria-label="Footer navigation">
-          <a href="/guidelines">Submission guidelines</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/copyright">Copyright & removal</a>
-          <a href="/contact">Contact</a>
+          <div><span>Explore</span><a href="/essays">All essays</a><a href="/discover">Discover</a><a href="/saved">Your reading list</a></div>
+          <div><span>Participate</span><a href="/contribute">Contribute</a><a href="/guidelines">Submission guidelines</a><a href="/about">Our story</a></div>
+          <div><span>Information</span><a href="/privacy">Privacy</a><a href="/copyright">Copyright & removal</a><a href="/contact">Contact</a></div>
         </nav>
       </div>
-      <div class="footer-bottom"><span>© {year} The Essay Shelf</span><span>Free to read. Shared with permission.</span></div>
+      <div class="footer-bottom"><span>© {year} The Essay Shelf</span><span>Real essays. Real voices. Freely shared.</span></div>
     </footer>
+    <script is:inline src="/js/editorial.js" defer></script>
     {interactive && <script is:inline src="/js/site.js" defer></script>}
   </body>
 </html>

@@ -1,31 +1,44 @@
 # Known issues and unverified work
 
-## Blocking production verification
+## Blocking verification before staging approval
 
-- The available runtime is Node 22.16.0; this project requires Node 22.22.0 or newer for the reviewed Astro 7.5 / `cf` CLI toolchain.
-- The npm registry could not resolve (`EAI_AGAIN registry.npmjs.org`). `node_modules` and `package-lock.json` are therefore absent. Astro type-check/build and `cf build` have not been executed in this environment.
-- Cloudflare's current `cf` CLI 1.2.0 is pinned in `package.json`, but could not be installed here. Real `cf dev`/workerd compatibility, Worker bundle size, CPU time and D1 binding generation are not verified.
-- No Cloudflare account, remote D1 databases, Access application, Turnstile widget, Resend sender or production secrets have been configured. No remote resources have been created and no deployment has happened.
-- Real D1 migration semantics, scheduled execution, Access allow/deny, Turnstile Siteverify replay/hostname checks, Resend delivery/retries and D1 export/restore still require staging verification.
-- Lighthouse Performance, Accessibility and Best Practices have not been measured. No score of 90+ is claimed. Current Core Web Vitals have not been measured in the field.
+- The current environment has Node `v22.16.0`, while the repository requires Node `>=22.22.0`.
+- npm registry lookup failed (`EAI_AGAIN registry.npmjs.org`); package dependencies could not be installed.
+- Astro `check`/build, Cloudflare `cf build`, `cf dev` and actual workerd execution are not verified for the redesign branch.
+- No browser inspection of the new Astro output has been completed. Responsive layout, CSS columns, featured grid, menu behavior, text wrapping and overflow require fresh visual review.
+- `localStorage`, share-sheet, clipboard fallback, cross-tab update, menu dismissal and reading-progress behavior need browser tests.
+- No full keyboard-only, screen-reader, zoom or independent WCAG 2.2 AA assessment has been completed.
+- Lighthouse Performance/Accessibility/Best Practices and Core Web Vitals have not been measured. No scores or p75 vitals are claimed.
+- Live D1 search/filter/sort behavior, Access, Turnstile Siteverify, Resend delivery, Worker limits, logs and D1 recovery still require staging tests.
+
+## Public experience caveats
+
+- Explore masonry is CSS-column based and the home page has a separate featured grid. Browser layout and focus order still need real viewport inspection.
+- Search/filter/sort use server-rendered GET navigation. This intentionally retains native URLs/history and fallback behavior; it does not yet update result sets through an in-place fetch.
+- Search suggestions use a `datalist`; browser rendering and keyboard selection vary, so a manual cross-browser usability pass is still needed.
+- The Saved page uses browser `localStorage`. It does not synchronize across devices, is cleared when browser storage is cleared, and may be unavailable in restricted/private modes. The script handles storage exceptions, but this should be exercised on target browsers.
+- Web Share and clipboard support varies by browser, origin and permissions; the fallback status must be tested manually.
+- CSS-column order is based on source order, but the visual composition should be checked with assistive technology and keyboard navigation.
+- Fonts are system stacks, not bundled fonts. Rendering differs by OS; check Android/Windows/macOS and adjust if typography shifts materially.
+- The first release intentionally uses typographic essay covers. No cover-image association is present in the D1 schema, and there is no image-rights review/upload path.
+- A branded blocking loader was deliberately not added. The site reaches content directly rather than simulating loading time.
 
 ## Deliberately unavailable in the first public release
 
-- Original document uploads are disabled in the Cloudflare submission path. They remain rejected until private R2, a real malware scanner, quarantine, authorized retrieval, deletion and retention behavior are implemented and verified together.
-- No reader accounts, comments, likes, paid memberships, AI scoring, admission predictions or native application.
+- Original document uploads remain disabled in the Cloudflare submission endpoint until private storage, scanning, quarantine, controlled retrieval, retention and deletion are implemented and verified together.
+- No reader accounts, comments, likes, paid memberships, messaging, AI essay scoring, admissions predictions, university rankings or public popularity rankings.
+- No infinite scroll or client-side router; the collection retains server-rendered pages and URL-backed navigation.
 
-## Additional QA still required
+## Security and operations still requiring staging proof
 
-- Fresh browser inspection of the built Astro site at mobile, tablet and desktop widths; previous screenshots were captured before this final typography/CSP pass.
-- Lighthouse runs on representative public routes and a separate authenticated admin audit.
-- Full keyboard-only and screen-reader journey review, and an independent WCAG 2.2 AA assessment.
-- Load/concurrency tests, race testing for editorial transitions/outbox claiming, and independent penetration testing.
-- Full D1 Time Travel and export/restore drill with key-ring recovery.
-- Domain availability, registrar payment options, external account registration and current service prices at activation.
+- No Cloudflare account, remote staging D1, Access application, Turnstile widget, Resend sender or production secret has been configured by this redesign work.
+- Real D1 migration semantics, backup/restore, concurrent admin transitions, outbox claiming, Access allow/deny, Turnstile replay/hostname checks and Resend delivery/retry behavior require staging verification.
+- Production resources, production D1, secrets, domain routing and DNS were not changed.
 
 ## Maintenance notes
 
-- The Node reference adapter uses experimental `node:sqlite`; it is for local tests only, not production persistence.
-- Local SQLite migrations and D1 migrations are separate. Update both intentionally and add tests for both whenever the schema changes.
-- D1 query text must remain static; all user-selected values are passed through `.bind(...)`. `npm run audit:d1` enforces the current source convention.
-- D1-backed rate limiting is intentionally simple. Reassess a stronger limiter only if measured abuse or volume warrants a Durable Object or another dedicated control.
+- Local Node reference adapter uses experimental `node:sqlite`; do not treat it as production persistence.
+- Keep SQL statements fixed and bind all dynamic values. Run `npm run audit:d1` when touching data access.
+- Keep `public/_headers`, dynamic CSP middleware and Worker security headers aligned; do not add `unsafe-inline`, `unsafe-eval`, wildcards or unreviewed third-party scripts.
+- If adding cover images later, require a complete author permission and editorial review workflow, safe storage, derivatives, alt text and deletion lifecycle before schema changes.
+- Reassess D1 rate limiting only in response to measured abuse or real traffic.
