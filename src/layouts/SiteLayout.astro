@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import BrandMark from '../components/BrandMark.astro';
 import emblem from '../assets/brand/tes-bookshelf-emblem.webp';
 import logo from '../assets/brand/the-essay-shelf-logo.webp';
 
@@ -56,7 +56,7 @@ const navItems = [
     <header class="site-header" data-scroll-header>
       <div class="nav-wrap">
         <a class="brand" href="/" aria-label="The Essay Shelf home">
-          <span class="brand-mark"><Image src={emblem} alt="" width={42} height={42} loading="eager" /></span>
+          <span class="brand-mark"><BrandMark id="tes-header-mark" image={emblem} size={42} class="brand-mark-svg" /></span>
           <span class="brand-copy">The Essay Shelf</span>
         </a>
         <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
@@ -75,7 +75,7 @@ const navItems = [
       <div class="footer-inner">
         <div class="footer-identity">
           <a class="footer-brand" href="/">
-            <Image src={emblem} alt="" width={42} height={42} loading="lazy" />
+            <BrandMark id="tes-footer-mark" image={emblem} size={42} class="brand-mark-svg" />
             <span>The Essay Shelf</span>
           </a>
           <p>A free collection of college application essays shared by their authors.</p>
