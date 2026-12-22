@@ -33,6 +33,7 @@ const categories = [
         <strong>Your email stays private.</strong>
         <p>Only authorized TES reviewers can access it. It is never displayed on the public essay page.</p>
       </div>
+      <p class="form-trust-note">Your essay is stored in the private editorial queue. A confirmation email is added to the email queue; delivery status is tracked separately under Admin → Email queue.</p>
       <a href="/guidelines" class="text-link">Read submission guidelines <span aria-hidden="true">↗</span></a>
       <a href="/preview/sample-essay" class="text-link sample-preview-link">View sample essay layout <span aria-hidden="true">↗</span></a>
     </aside>
@@ -50,6 +51,10 @@ const categories = [
         <label for="title">Essay title <span class="required">*</span></label>
         <input id="title" name="title" required maxlength="180" />
         <label for="category">Essay category <span class="required">*</span></label>
+        <div class="select-search-field">
+          <label for="category-search">Search categories</label>
+          <input id="category-search" type="search" data-filter-select="category" autocomplete="off" placeholder="Type a category name" aria-controls="category" />
+        </div>
         <select id="category" name="category" required>
           <option value="">Choose a category</option>
           {categories.map((category) => <option value={category}>{category}</option>)}
@@ -97,6 +102,10 @@ const categories = [
         <p class="eyebrow">03 · Attribution</p>
         <h2>Choose your public credit</h2>
         <label for="attributionType">How should we credit you? <span class="required">*</span></label>
+        <div class="select-search-field">
+          <label for="attribution-search">Search attribution options</label>
+          <input id="attribution-search" type="search" data-filter-select="attributionType" autocomplete="off" placeholder="Type an option" aria-controls="attributionType" />
+        </div>
         <select id="attributionType" name="attributionType" required>
           <option value="anonymous">Anonymous</option>
           <option value="first_name">First name only</option>
@@ -108,6 +117,10 @@ const categories = [
           <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" />
         </div>
         <label for="ageGroup">Age confirmation <span class="required">*</span></label>
+        <div class="select-search-field">
+          <label for="age-search">Search age options</label>
+          <input id="age-search" type="search" data-filter-select="ageGroup" autocomplete="off" placeholder="Type an option" aria-controls="ageGroup" />
+        </div>
         <select id="ageGroup" name="ageGroup" required>
           <option value="">Choose one</option>
           <option value="adult">I am 18 or older</option>
