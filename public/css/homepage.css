@@ -29,6 +29,9 @@ body[data-page="home"] summary:focus-visible {
   outline: 3px solid var(--room-iris);
   outline-offset: 4px;
 }
+body[data-page="home"] a:active { opacity: .78; }
+body[data-page="home"] button:active,
+body[data-page="home"] summary:active { transform: scale(.97); }
 
 /* Shared masthead. The disclosure becomes a real menu on small screens. */
 body[data-page="home"] .site-header {
@@ -316,7 +319,12 @@ body[data-page="home"] .home-feature-copy h2 {
   letter-spacing: -.04em;
   line-height: 1.12;
 }
-body[data-page="home"] .home-feature-copy h2 a { text-decoration: none; }
+body[data-page="home"] .home-feature-copy h2 a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  text-decoration: none;
+}
 body[data-page="home"] .home-feature-copy p {
   margin: .75rem 0 0;
   color: var(--room-muted);
@@ -448,7 +456,12 @@ body[data-page="home"] .home-story-title {
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
-body[data-page="home"] .home-story-title a { text-decoration: none; }
+body[data-page="home"] .home-story-title a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  text-decoration: none;
+}
 body[data-page="home"] .home-story-title a:active { color: var(--room-iris); }
 body[data-page="home"] .home-story-context {
   display: flex;
@@ -585,6 +598,12 @@ body[data-page="home"] .site-footer {
 body[data-page="home"] .footer-brand { color: var(--room-white); font-family: Georgia, "Times New Roman", serif; }
 body[data-page="home"] .footer-identity p,
 body[data-page="home"] .footer-links a { color: rgba(250, 251, 248, .76); }
+body[data-page="home"] .footer-links a,
+body[data-page="home"] .footer-bottom a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
 body[data-page="home"] .footer-links > div > span { color: var(--room-marigold); }
 body[data-page="home"] .footer-bottom { border-color: rgba(250, 251, 248, .2); color: rgba(250, 251, 248, .62); }
 body[data-page="home"] .footer-bottom a { color: rgba(250, 251, 248, .82); }
