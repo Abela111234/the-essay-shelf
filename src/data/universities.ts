@@ -264,7 +264,7 @@ export const UNIVERSITIES = [
   "Harvey Mudd College",
   "United States Naval Academy",
   "United States Military Academy",
-  "United States Air Force Academy"
+  "United States Air Force Academy",
   "Adelaide University",
   "Aarhus University",
   "Ain Shams University",
