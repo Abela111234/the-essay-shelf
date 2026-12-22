@@ -2,13 +2,15 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 const root = process.cwd();
-const css = await readFile(join(root, 'public/css/site.css'), 'utf8');
+const baseCss = await readFile(join(root, 'public/css/site.css'), 'utf8');
+const redesignCss = await readFile(join(root, 'public/css/redesign.css'), 'utf8');
+const css = `${baseCss}\n${redesignCss}`;
 const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 
 // Elite Design Core / Typography: 1.25 Major Third from a 16px base.
 const expected = [0.8, 1, 1.25, 1.5625, 1.953125, 2.44140625, 3.0517578125, 3.814697265625];
-const tokenBlock = css.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+const tokenBlock = redesignCss.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
 const actual = [];
 for (let index = 0; index < expected.length; index += 1) {
   const name = `--type-${index}`;
@@ -23,7 +25,7 @@ for (let index = 0; index < expected.length; index += 1) {
 check(tokenBlock.includes('--body-line: calc(var(--type-1) * var(--leading-normal))'), 'Body line-height must derive from base type and body leading.');
 check(tokenBlock.includes('--leading-normal: 1.5'), 'Body line-height must use the 1.5 reading baseline.');
 check(tokenBlock.includes('--space-unit: calc(var(--body-line) / 3)'), 'Base spacing unit must be one third of the body line-height (8px).');
-check(tokenBlock.includes('--font-display: Georgia, serif') && tokenBlock.includes('--font-body: system-ui, sans-serif'), 'The design must use only the approved editorial display and system body font stacks.');
+check(tokenBlock.includes('--font-display: \"Iowan Old Style\", \"Baskerville\", \"Palatino Linotype\", \"Book Antiqua\", Georgia, serif') && tokenBlock.includes('--font-body: \"Avenir Next\", \"Segoe UI\", \"Helvetica Neue\", system-ui, sans-serif'), 'The design must use the approved locally available editorial and system fallback font stacks.');
 for (const selector of ['.intro-strip p', '.essay-excerpt', '.reading-author', '.essay-body', '.admin-essay-text']) {
   const rule = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]+)\\}`))?.[1] ?? '';
   check(rule.includes('font-family: var(--font-body)'), `${selector} is reading/supporting copy and must use the body font, not the display face.`);

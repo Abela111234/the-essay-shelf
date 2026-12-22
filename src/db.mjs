@@ -31,7 +31,7 @@ export function createStaffUser(db, { email, displayName, passwordSalt, password
   return db.prepare('SELECT id,email,display_name,role,is_active,created_at FROM staff_users WHERE id=?').get(id);
 }
 
-export function listPublishedEssays(db, { q = '', category = '', university = '', country = '', year = '', page = 1, pageSize = 9 } = {}) {
+export function listPublishedEssays(db, { q = '', category = '', university = '', country = '', year = '', page = 1, pageSize = 9, sort = 'recent' } = {}) {
   const normalizedQuery = String(q).trim().slice(0, 100);
   const pattern = normalizedQuery ? `%${escapeLike(normalizedQuery)}%` : null;
   const categoryValue = category ? String(category).slice(0, 80) : null;
@@ -43,8 +43,11 @@ export function listPublishedEssays(db, { q = '', category = '', university = ''
   const safePageSize = Math.min(30, Math.max(1, Number(pageSize) || 9));
   const pages = Math.max(1, Math.ceil(total / safePageSize));
   const currentPage = Math.min(pages, Math.max(1, Number(page) || 1));
-  const rows = db.prepare("SELECT id,slug,title,category,university,country,application_year,attribution,contributor_note,substr(essay_text,1,320) AS excerpt,published_at FROM published_essays WHERE visibility='published' AND (? IS NULL OR title LIKE ? ESCAPE '\\' OR essay_text LIKE ? ESCAPE '\\' OR university LIKE ? ESCAPE '\\') AND (? IS NULL OR category=?) AND (? IS NULL OR university=?) AND (? IS NULL OR country=?) AND (? IS NULL OR application_year=?) ORDER BY published_at DESC, title COLLATE NOCASE LIMIT ? OFFSET ?")
-    .all(...values, safePageSize, (currentPage - 1) * safePageSize);
+  const recentSql = "SELECT id,slug,title,category,university,country,application_year,attribution,contributor_note,substr(essay_text,1,320) AS excerpt,published_at FROM published_essays WHERE visibility='published' AND (? IS NULL OR title LIKE ? ESCAPE '\\' OR essay_text LIKE ? ESCAPE '\\' OR university LIKE ? ESCAPE '\\') AND (? IS NULL OR category=?) AND (? IS NULL OR university=?) AND (? IS NULL OR country=?) AND (? IS NULL OR application_year=?) ORDER BY published_at DESC, title COLLATE NOCASE, slug ASC LIMIT ? OFFSET ?";
+  const oldestSql = "SELECT id,slug,title,category,university,country,application_year,attribution,contributor_note,substr(essay_text,1,320) AS excerpt,published_at FROM published_essays WHERE visibility='published' AND (? IS NULL OR title LIKE ? ESCAPE '\\' OR essay_text LIKE ? ESCAPE '\\' OR university LIKE ? ESCAPE '\\') AND (? IS NULL OR category=?) AND (? IS NULL OR university=?) AND (? IS NULL OR country=?) AND (? IS NULL OR application_year=?) ORDER BY published_at ASC, title COLLATE NOCASE, slug ASC LIMIT ? OFFSET ?";
+  const titleSql = "SELECT id,slug,title,category,university,country,application_year,attribution,contributor_note,substr(essay_text,1,320) AS excerpt,published_at FROM published_essays WHERE visibility='published' AND (? IS NULL OR title LIKE ? ESCAPE '\\' OR essay_text LIKE ? ESCAPE '\\' OR university LIKE ? ESCAPE '\\') AND (? IS NULL OR category=?) AND (? IS NULL OR university=?) AND (? IS NULL OR country=?) AND (? IS NULL OR application_year=?) ORDER BY title COLLATE NOCASE ASC, published_at DESC, slug ASC LIMIT ? OFFSET ?";
+  const selectSql = sort === 'oldest' ? oldestSql : sort === 'title' ? titleSql : recentSql;
+  const rows = db.prepare(selectSql).all(...values, safePageSize, (currentPage - 1) * safePageSize);
   return { rows, total, page: currentPage, pages, pageSize: safePageSize };
 }
 

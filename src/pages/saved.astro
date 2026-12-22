@@ -1,0 +1,18 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+export const prerender = true;
+---
+<SiteLayout title="Your saved essays" description="Return to the essays you have saved on this device." active="saved" noindex={true}>
+  <section class="page-hero compact-hero saved-hero">
+    <p class="eyebrow">A reading list on this device</p>
+    <h1>Keep the stories<br /><em>you want to return to.</em></h1>
+    <p>Your saved essays stay in this browser only. You do not need an account, and the reading list is not sent to The Essay Shelf.</p>
+  </section>
+  <section class="saved-page section">
+    <div class="saved-heading"><div><p class="eyebrow">Your shelf</p><h2><span data-saved-total>0</span> saved <span data-saved-noun>essays</span></h2></div><button class="text-button" type="button" data-clear-saved hidden>Clear reading list</button></div>
+    <div class="saved-list" data-saved-list aria-live="polite">
+      <div class="empty-state saved-empty"><p class="eyebrow">Nothing saved yet</p><h3>Leave a bookmark for later.</h3><p>When an essay catches your attention, use the Save control beside it. It will appear here on this device.</p><a class="button button-secondary" href="/essays">Explore the collection <span aria-hidden="true">↗</span></a></div>
+    </div>
+    <noscript><p class="field-help">Turn on JavaScript to view and manage your local reading list.</p></noscript>
+  </section>
+</SiteLayout>

@@ -9,6 +9,7 @@ const essay = await getPublishedEssay(env.DB, slug);
 if (!essay) Astro.response.status = 404;
 const related = essay ? await getRelatedEssays(env.DB, essay, 3) : [];
 const baseUrl = String(env.PUBLIC_BASE_URL || 'https://theessayshelf.org').replace(/\/$/, '');
+const shareUrl = `${baseUrl}/essays/${encodeURIComponent(essay?.slug ?? '')}`;
 const articleSchema = essay ? {
   '@context': 'https://schema.org',
   '@type': 'Article',
@@ -17,13 +18,14 @@ const articleSchema = essay ? {
   author: essay.attribution && essay.attribution !== 'Anonymous' ? { '@type': 'Person', name: essay.attribution } : undefined,
   publisher: { '@type': 'Organization', name: 'The Essay Shelf' },
   datePublished: essay.published_at,
-  mainEntityOfPage: `${baseUrl}/essays/${encodeURIComponent(essay.slug)}`,
+  mainEntityOfPage: shareUrl,
 } : undefined;
 ---
 {essay ? (
-  <SiteLayout title={essay.title} description={`Read “${essay.title}”, an authentic ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`} active="essays" interactive={true} canonical={`${baseUrl}/essays/${encodeURIComponent(essay.slug)}`} jsonLd={articleSchema}>
-    <article class="reading-page">
-      <a class="back-link" href="/essays">← Back to the shelf</a>
+  <SiteLayout title={essay.title} description={`Read “${essay.title}”, an authentic ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`} active="essays" interactive={true} canonical={shareUrl} jsonLd={articleSchema}>
+    <progress class="reading-progress" data-reading-progress max="100" value="0" aria-label="Reading progress"></progress>
+    <article class="reading-page" data-reading-article>
+      <a class="back-link" href="/essays"><span aria-hidden="true">←</span> Back to the collection</a>
       <header class="reading-header">
         <p class="eyebrow">{essay.category}</p>
         <h1>{essay.title}</h1>
@@ -34,13 +36,19 @@ const articleSchema = essay ? {
           <span>{readingMinutes(essay.essay_text)} min read</span>
         </p>
         <p class="reading-author">Shared by <strong>{essay.attribution}</strong></p>
+        <div class="reading-actions">
+          <button class="save-toggle" type="button" data-save-essay data-slug={essay.slug} data-title={essay.title} data-category={essay.category} data-url={`/essays/${encodeURIComponent(essay.slug)}`} aria-pressed="false">Save for later <span aria-hidden="true">＋</span></button>
+          <button class="text-button" type="button" data-share-essay data-share-url={shareUrl}>Share this essay <span aria-hidden="true">↗</span></button>
+          <span class="share-status" data-share-status role="status" aria-live="polite"></span>
+        </div>
       </header>
       {essay.contributor_note && <aside class="author-note"><p class="eyebrow">A note from the contributor</p><p>{essay.contributor_note}</p></aside>}
-      <div class="essay-body">{essay.essay_text}</div>
-      <div class="reading-end"><p>Thank you to the author for sharing this piece.</p><a href="/copyright">Read our approach to authorship and removal</a></div>
+      <div class="essay-body" id="essayText">{essay.essay_text}</div>
+      <div class="reading-end"><span aria-hidden="true">✳</span><p>Thank you to the author for sharing this piece.</p><a href="/copyright">Our approach to authorship and removal</a></div>
       <section class="removal-box">
-        <p class="eyebrow">A concern about this essay?</p>
-        <h2>Ask us to review or remove it.</h2>
+        <p class="eyebrow">Respect for the author</p>
+        <h2>A concern about this essay?</h2>
+        <p>Authors and readers can ask us to review or remove a published piece.</p>
         <form id="removal-form" action="/api/removal-requests" method="post">
           <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off" /></label>
           <input type="hidden" name="slug" value={essay.slug} />
@@ -53,8 +61,8 @@ const articleSchema = essay ? {
         </form>
       </section>
     </article>
-    {related.length > 0 && <section class="related-section">
-      <div class="section-heading"><div><p class="eyebrow">Keep reading</p><h2>More from the shelf</h2></div><a href="/essays" class="text-link">Browse all →</a></div>
+    {related.length > 0 && <section class="related-section section">
+      <div class="section-heading"><div><p class="eyebrow">Keep exploring</p><h2>Another voice <em>to spend time with.</em></h2></div><a href="/essays" class="text-link">All essays <span aria-hidden="true">↗</span></a></div>
       <div class="essay-grid">{related.map((item) => <EssayRow essay={item} />)}</div>
     </section>}
   </SiteLayout>

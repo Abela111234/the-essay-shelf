@@ -1,0 +1,41 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { env } from 'cloudflare:workers';
+import { getFilterOptions } from '../lib/d1';
+
+const filters = await getFilterOptions(env.DB);
+const filterUrl = (key: string, value: string | number) => `/essays?${new URLSearchParams({ [key]: String(value) }).toString()}`;
+const hasAny = filters.categories.length + filters.countries.length + filters.universities.length + filters.years.length > 0;
+---
+<SiteLayout title="Discover stories by theme and place" description="Explore the essays on The Essay Shelf through their themes, universities, countries and application years." active="discover">
+  <section class="page-hero compact-hero discover-hero">
+    <p class="eyebrow">A different way to wander</p>
+    <h1>There is no single<br /><em>way into a story.</em></h1>
+    <p>Begin with a theme, a place or a year. These pathways are built from the essays currently published on the Shelf—nothing is filled in just to make the collection look larger.</p>
+  </section>
+  {hasAny ? (
+    <section class="discovery-groups section">
+      <div class="discovery-group discovery-group-wide">
+        <div class="discovery-group-intro"><p class="eyebrow">01 / By subject</p><h2>What are people writing about?</h2><p>Choose an essay category to see the work shared under that theme.</p></div>
+        <div class="discovery-link-grid">
+          {filters.categories.map((value) => <a class="discovery-link" href={filterUrl('category', value)}><span>{value}</span><span aria-hidden="true">↗</span></a>)}
+        </div>
+      </div>
+      <div class="discovery-group">
+        <div class="discovery-group-intro"><p class="eyebrow">02 / By place</p><h2>Where are the stories connected?</h2><p>Countries and universities appear only when authors have chosen to include them.</p></div>
+        {filters.countries.length > 0 ? <div class="discovery-link-list">{filters.countries.map((value) => <a href={filterUrl('country', value)}><span>{value}</span><span aria-hidden="true">↗</span></a>)}</div> : <p class="discovery-empty">No country details have been included yet.</p>}
+      </div>
+      <div class="discovery-group">
+        <div class="discovery-group-intro"><p class="eyebrow">03 / By school</p><h2>Universities in the collection</h2><p>School names are descriptive metadata, not a ranking.</p></div>
+        {filters.universities.length > 0 ? <div class="discovery-link-list">{filters.universities.map((value) => <a href={filterUrl('university', value)}><span>{value}</span><span aria-hidden="true">↗</span></a>)}</div> : <p class="discovery-empty">No university names have been included yet.</p>}
+      </div>
+      <div class="discovery-group discovery-years">
+        <div class="discovery-group-intro"><p class="eyebrow">04 / By time</p><h2>Application years</h2><p>Read across different moments and application cycles.</p></div>
+        {filters.years.length > 0 ? <div class="year-links">{filters.years.map((value) => <a href={filterUrl('year', value)}>{value}<span aria-hidden="true">↗</span></a>)}</div> : <p class="discovery-empty">No application years have been included yet.</p>}
+      </div>
+    </section>
+  ) : (
+    <section class="section"><div class="empty-state"><p class="eyebrow">The collection is still growing</p><h3>There are no published stories to browse yet.</h3><p>As students choose to share their essays, this page will open up new paths through the collection. No categories or places are invented to fill the space.</p><a class="button button-secondary" href="/contribute">Share a story <span aria-hidden="true">↗</span></a></div></section>
+  )}
+  <section class="discovery-end"><p class="eyebrow">Keep your own pace</p><h2>Read for the story.<br /><em>Not for a shortcut.</em></h2><a href="/essays" class="text-link">Return to all essays <span aria-hidden="true">↗</span></a></section>
+</SiteLayout>

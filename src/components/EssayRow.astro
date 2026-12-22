@@ -3,17 +3,28 @@ import type { PublishedEssay } from '../lib/d1';
 interface Props { essay: PublishedEssay; }
 const { essay } = Astro.props;
 const details = [essay.university, essay.country, essay.application_year].filter(Boolean).join(' · ');
+const excerpt = (essay.excerpt ?? essay.essay_text).replace(/\s+/g, ' ').trim();
+const url = `/essays/${encodeURIComponent(essay.slug)}`;
 ---
-<article class="essay-card">
-  <div class="card-topline">
-    <p class="eyebrow">{essay.category}</p>
-    <span class="card-arrow" aria-hidden="true">↗</span>
-  </div>
-  <h3><a href={`/essays/${encodeURIComponent(essay.slug)}`}>{essay.title}</a></h3>
-  <p class="essay-meta">{details || 'Shared by a student'}</p>
-  <p class="essay-excerpt">{(essay.excerpt ?? essay.essay_text).replace(/\s+/g, ' ').slice(0, 180)}{(essay.excerpt ?? essay.essay_text).length > 180 ? '…' : ''}</p>
-  <div class="card-foot">
-    <span>{essay.attribution}</span>
-    <a href={`/essays/${encodeURIComponent(essay.slug)}`}>Read essay <span aria-hidden="true">→</span></a>
+<article class="essay-card" data-essay-card>
+  <a class="essay-cover" href={url} aria-label={`Read ${essay.title}`} data-cover-category={essay.category}>
+    <span class="cover-kicker">THE ESSAY SHELF <span>·</span> A READING</span>
+    <span class="cover-mark" aria-hidden="true">“</span>
+    <span class="cover-category">{essay.category}</span>
+    <span class="cover-rule" aria-hidden="true"></span>
+    <span class="cover-footer">AN OPEN LIBRARY <span aria-hidden="true">↗</span></span>
+  </a>
+  <div class="essay-card-main">
+    <div class="card-topline"><p class="eyebrow">{essay.category}</p><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <h3><a href={url}>{essay.title}</a></h3>
+    {details && <p class="essay-meta">{details}</p>}
+    <p class="essay-excerpt">{excerpt.slice(0, 180)}{excerpt.length > 180 ? '…' : ''}</p>
+    <div class="card-foot">
+      <span>Shared by {essay.attribution}</span>
+      <div class="card-actions">
+        <button class="save-toggle" type="button" data-save-essay data-slug={essay.slug} data-title={essay.title} data-category={essay.category} data-url={url} aria-pressed="false">Save <span aria-hidden="true">＋</span></button>
+        <a href={url}>Read essay <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
   </div>
 </article>
