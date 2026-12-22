@@ -1,0 +1,28 @@
+---
+import emblem from '../assets/brand/tes-bookshelf-emblem.webp';
+interface ImageSource { src: string; width: number; height: number; }
+interface Props { id: string; image?: ImageSource; size?: number; class?: string; label?: string; }
+const { id, image = emblem, size = 42, class: className = '', label = 'The Essay Shelf original logo' } = Astro.props;
+const gradientId = `${id}-gradient`;
+const filterId = `${id}-invert`;
+const maskId = `${id}-mask`;
+const width = image.width || 1024;
+const height = image.height || 1024;
+---
+<svg class={className} width={size} height={size} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id={gradientId} x1="5%" y1="0%" x2="95%" y2="100%">
+      <stop offset="0" stop-color="#182d45" />
+      <stop offset=".38" stop-color="#315e68" />
+      <stop offset=".72" stop-color="#756778" />
+      <stop offset="1" stop-color="#b9a77b" />
+    </linearGradient>
+    <filter id={filterId} color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="-0.2126 -0.7152 -0.0722 0 1 -0.2126 -0.7152 -0.0722 0 1 -0.2126 -0.7152 -0.0722 0 1 0 0 0 1 0" />
+    </filter>
+    <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height} mask-type="luminance">
+      <image href={image.src} x="0" y="0" width={width} height={height} preserveAspectRatio="xMidYMid meet" filter={`url(#${filterId})`} />
+    </mask>
+  </defs>
+  <rect width={width} height={height} fill={`url(#${gradientId})`} mask={`url(#${maskId})`} />
+</svg>
