@@ -32,7 +32,7 @@ const navItems = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#faf7f7" />
+    <meta name="theme-color" content={active === 'home' ? '#F0F3EF' : '#faf7f7'} />
     <meta name="color-scheme" content="light" />
     <title>{title} · The Essay Shelf</title>
     <meta name="description" content={description} />
@@ -48,6 +48,7 @@ const navItems = [
     <link rel="stylesheet" href="/css/site.css" />
     <link rel="stylesheet" href="/css/redesign.css" />
     <link rel="stylesheet" href="/css/experience.css" />
+    {active === 'home' && <link rel="stylesheet" href="/css/homepage.css" />}
     {turnstile && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
     {jsonLd && <script type="application/ld+json" nonce={Astro.locals.cspNonce} set:html={schemaText} />}
   </head>
@@ -59,15 +60,21 @@ const navItems = [
           <span class="brand-mark"><BrandMark id="tes-header-mark" image={emblem} size={42} class="brand-mark-svg" /></span>
           <span class="brand-copy">The Essay Shelf</span>
         </a>
-        <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
-          {navItems.map((item) => (
-            <a href={item.href} aria-current={active === item.key ? 'page' : undefined}>
-              {item.label}
-              {item.key === 'saved' && <span class="saved-count" data-saved-count hidden>0</span>}
-            </a>
-          ))}
-          <a class="nav-cta" href="/contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Submit an essay <span aria-hidden="true">↗</span></a>
-        </nav>
+        <details class="menu-disclosure">
+          <summary aria-label="Open navigation menu">
+            <span>Menu</span>
+            <span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+          </summary>
+          <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+            {navItems.map((item) => (
+              <a href={item.href} aria-current={active === item.key ? 'page' : undefined}>
+                {item.label}
+                {item.key === 'saved' && <span class="saved-count" data-saved-count hidden>0</span>}
+              </a>
+            ))}
+            <a class="nav-cta" href="/contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Submit an essay</a>
+          </nav>
+        </details>
       </div>
     </header>
     <main id="main-content"><slot /></main>
