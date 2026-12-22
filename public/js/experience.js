@@ -1,4 +1,8 @@
 (() => {
+  document.querySelectorAll('.cinema-backdrop img, .home-image-break > img').forEach((img) => {
+    if (img.complete && img.naturalWidth === 0) img.hidden = true;
+    img.addEventListener('error', () => { img.hidden = true; });
+  });
   const hero = document.querySelector('[data-cinema-hero]');
   if (!hero) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
