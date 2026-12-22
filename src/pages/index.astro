@@ -1,53 +1,133 @@
 ---
-import { Image } from 'astro:assets';
-import BrandMark from '../components/BrandMark.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import EssayRow from '../components/EssayRow.astro';
-import logo from '../assets/brand/the-essay-shelf-logo.webp';
-import heroImage from '../assets/photography/tes-hero-library.jpg';
-import readingImage from '../assets/photography/tes-reading-detail.jpg';
 import { env } from 'cloudflare:workers';
 import { listPublishedEssays } from '../lib/d1';
 
 const baseUrl = String(env.PUBLIC_BASE_URL || 'https://theessayshelf.org').replace(/\/$/, '');
-const featured = await listPublishedEssays(env.DB, { page: 1, pageSize: 3 });
-const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'The Essay Shelf', url: `${baseUrl}/`, description: 'A free library of college application essays shared by their authors.' };
+const featured = await listPublishedEssays(env.DB, { page: 1, pageSize: 5 });
+const leadEssay = featured.rows[0] ?? null;
+const collectionEssays = featured.rows.slice(1);
+const essayUrl = (slug: string) => `/essays/${encodeURIComponent(slug)}`;
+const excerptFor = (value: string | null | undefined, limit = 150) => {
+  const clean = (value ?? '').replace(/\s+/g, ' ').trim();
+  return clean.length > limit ? `${clean.slice(0, limit).trimEnd()}…` : clean;
+};
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'The Essay Shelf',
+  url: `${baseUrl}/`,
+  description: 'A free library of college application essays shared by their authors.',
+};
 ---
-<SiteLayout title="The Essay Shelf — College essays shared by students" description="Read college application essays shared by the people who wrote them." active="home" jsonLd={schema}>
-  <section class="cinema-hero" data-cinema-hero>
-    <div class="cinema-backdrop" aria-hidden="true">
-      <Image src={heroImage} alt="" width={2400} height={1600} loading="eager" fetchpriority="high" />
-    </div>
-    <div class="cinema-shade" aria-hidden="true"></div>
-    <div class="cinema-content">
-      <div class="cinema-logo-wrap">
-        <BrandMark id="tes-home-logo" image={logo} size={180} class="cinema-logo" label="The Essay Shelf original logo" />
+<SiteLayout
+  title="The Essay Shelf: real college application essays, shared by students"
+  description="Read real college application essays shared by the students who wrote them. A free library for learning, perspective, and encouragement."
+  active="home"
+  jsonLd={schema}
+>
+  <section class="reading-room-hero" aria-labelledby="home-title">
+    <div class="home-introduction">
+      <p class="home-kicker">For students finding their own way</p>
+      <h1 class="home-title" id="home-title">Before it was an application, it was someone's story.</h1>
+      <p class="home-introduction-copy">
+        Read college essays written by students who have been where you are. Their experiences are different, their voices are their own, and each one has something to share.
+      </p>
+      <div class="home-actions">
+        <a class="home-action-primary" href="/essays">Explore the essays</a>
+        <a class="home-action-secondary" href="/about">Get to know the shelf</a>
       </div>
-      <h1>College essays,<br /><em>shared by students.</em></h1>
-      <a class="cinema-enter" href="/essays">Explore the collection <span aria-hidden="true">↗</span></a>
+      <p class="home-reassurance">Free to read. Shared by choice. Written by students.</p>
     </div>
-    <div class="cinema-bottom"><span>THE ESSAY SHELF</span><span>FREE TO READ</span></div>
-    <div class="cinema-scroll-cue" aria-hidden="true"><span></span></div>
-  </section>
 
-  <section class="home-collection" id="collection">
-    <div class="home-section-head">
-      <div><span class="section-index">THE COLLECTION</span><h2>Latest essays</h2></div>
-    </div>
-    {featured.rows.length > 0 ? (
-      <div class="essay-grid essay-grid-featured">{featured.rows.map((essay) => <EssayRow essay={essay} />)}</div>
+    {leadEssay ? (
+      <article class="home-featured" aria-label="Featured student essay">
+        <a class="home-feature-art" data-theme={leadEssay.category} href={essayUrl(leadEssay.slug)} aria-label={`Read ${leadEssay.title}`}>
+          <span class="home-feature-art-label">{leadEssay.category}</span>
+          <blockquote class="home-feature-art-quote">{excerptFor(leadEssay.excerpt ?? leadEssay.essay_text, 132)}</blockquote>
+          <span class="home-feature-art-signature">An excerpt from a student essay</span>
+        </a>
+        <div class="home-feature-copy">
+          <h2><a href={essayUrl(leadEssay.slug)}>{leadEssay.title}</a></h2>
+          {leadEssay.university && <p>{leadEssay.university}</p>}
+          <p>Shared by {leadEssay.attribution}</p>
+          <a class="home-feature-link" href={essayUrl(leadEssay.slug)}>Read this essay</a>
+        </div>
+      </article>
     ) : (
-      <div class="collection-empty"><p>New essays will appear here after review.</p><a href="/contribute">Submit an essay ↗</a></div>
+      <aside class="home-featured">
+        <div class="home-feature-art" aria-hidden="true">
+          <span class="home-feature-art-label">The first pages are waiting</span>
+          <blockquote class="home-feature-art-quote">Every story starts somewhere.</blockquote>
+          <span class="home-feature-art-signature">The Essay Shelf</span>
+        </div>
+        <div class="home-feature-copy">
+          <h2>The collection is growing.</h2>
+          <p>New essays will appear here after their authors choose to share them and the TES team reviews them.</p>
+          <a class="home-feature-link" href="/contribute">Share an essay</a>
+        </div>
+      </aside>
     )}
   </section>
 
-  <section class="home-image-break">
-    <Image src={readingImage} alt="An open book and handwritten notes on a desk" width={2000} height={1300} loading="lazy" />
+  <section class="home-library" id="collection" aria-labelledby="home-library-title">
+    <div class="home-library-heading">
+      <div>
+        <p>Stories from different paths</p>
+        <h2 id="home-library-title">Find a story that stays with you.</h2>
+      </div>
+      <a class="home-library-all" href="/essays">Browse every essay</a>
+    </div>
+
+    {collectionEssays.length > 0 ? (
+      <div class="home-essay-masonry" aria-label="Recently published essays">
+        {collectionEssays.map((essay) => (
+          <article class="home-story">
+            <a class="home-story-art" data-theme={essay.category} href={essayUrl(essay.slug)} aria-label={`Read ${essay.title}`}>
+              <span class="home-story-art-label">{essay.category}</span>
+              <blockquote class="home-story-art-quote">{excerptFor(essay.excerpt ?? essay.essay_text, 112)}</blockquote>
+            </a>
+            <div class="home-story-details">
+              <h3 class="home-story-title"><a href={essayUrl(essay.slug)}>{essay.title}</a></h3>
+              <p class="home-story-context">
+                {essay.university && <span>{essay.university}</span>}
+                {essay.country && <span>{essay.country}</span>}
+                {essay.application_year && <span>{essay.application_year}</span>}
+              </p>
+              <p class="home-story-byline">Shared by {essay.attribution}</p>
+              <div class="home-story-actions">
+                <a class="home-story-read" href={essayUrl(essay.slug)}>Read essay</a>
+                <button
+                  class="home-story-save"
+                  type="button"
+                  data-save-essay
+                  data-slug={essay.slug}
+                  data-title={essay.title}
+                  data-category={essay.category}
+                  data-url={essayUrl(essay.slug)}
+                  aria-pressed="false"
+                >Save</button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <div class="home-empty">
+        <h3>A shelf is made one story at a time.</h3>
+        <p>There are no other published essays to browse just yet. You can explore the first story above or help the collection grow by sharing your own.</p>
+      </div>
+    )}
+  </section>
+
+  <section class="home-invitation" aria-labelledby="home-invitation-title">
     <div>
-      <span class="section-index">CONTRIBUTE</span>
-      <h2>Have an essay<br /><em>to share?</em></h2>
-      <p>Submit your writing for review. You keep your copyright and choose how you are credited.</p>
-      <a href="/contribute">Submit an essay <span aria-hidden="true">↗</span></a>
+      <h2 id="home-invitation-title">Someone else's experience might help you find your own words.</h2>
+      <p>Have an essay you're proud of? Share it with students who are starting their own journey. You keep your copyright and choose how your name appears.</p>
+      <a class="home-invitation-link" href="/contribute">Share your essay</a>
+    </div>
+    <div class="home-paper-object" aria-hidden="true">
+      <p>Your story belongs here, too.</p>
     </div>
   </section>
 </SiteLayout>

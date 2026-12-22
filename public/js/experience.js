@@ -8,7 +8,7 @@
   const header = document.querySelector('[data-scroll-header]');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (header && !reduceMotion) {
+  if (header && !reduceMotion && document.body.dataset.page !== 'home') {
     let previousY = window.scrollY;
     let previousTime = performance.now();
     let direction = 0;
@@ -115,4 +115,17 @@
     });
     applyFilter();
   });
+  const menu = document.querySelector('body[data-page="home"] .menu-disclosure');
+  if (menu) {
+    document.addEventListener('click', (event) => {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+    menu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    });
+  }
+
 })();
