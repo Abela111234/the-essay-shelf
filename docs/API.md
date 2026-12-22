@@ -61,3 +61,10 @@ All admin POSTs require exact Origin and double-submit CSRF validation. A valid 
 ## HTTP behavior
 
 `HEAD` mirrors `GET` status and headers without a response body. Unsupported methods receive an appropriate error. The Worker attaches security headers to public, admin and error responses.
+
+
+## Public contact messages and contributor submissions
+
+- Contact form messages are encrypted and stored in the private `contact_messages` D1 table. Staff with the `team:manage` capability can read them at `/admin/messages`.
+- The contact route does not send an email notification or automatic reply. Staff use the reply-to address shown in the admin inbox and respond through their usual email client.
+- Essay submissions are stored separately in the private editorial queue. Confirmation and other transactional emails are tracked in `email_outbox`; delivery depends on the configured email provider.
