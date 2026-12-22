@@ -727,18 +727,19 @@ body[data-page="home"] .footer-bottom a { color: rgba(250, 251, 248, .82); }
   body[data-page="home"] .home-library-heading { align-items: start; flex-direction: column; margin-bottom: 1.5rem; }
   body[data-page="home"] .home-library-heading h2 { font-size: clamp(2.15rem, 9vw, 3.2rem); }
   body[data-page="home"] .home-essay-masonry {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: auto;
-    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 2.9rem;
+    gap: .85rem;
   }
   body[data-page="home"] .home-story:nth-child(n) {
-    grid-column: 1;
-    grid-row: auto;
+    grid-column: span 1;
+    grid-row: span 4;
     min-height: 0;
   }
-  body[data-page="home"] .home-story-art { min-height: 11rem; aspect-ratio: 1.55 / 1; }
+  body[data-page="home"] .home-story:nth-child(3n + 1) { grid-row: span 5; }
+  body[data-page="home"] .home-story-art { min-height: 10rem; aspect-ratio: auto; }
   body[data-page="home"] .home-story:nth-child(4n + 2) .home-story-art,
-  body[data-page="home"] .home-story:nth-child(4n + 3) .home-story-art { min-height: 12rem; }
+  body[data-page="home"] .home-story:nth-child(4n + 3) .home-story-art { min-height: 11rem; }
   body[data-page="home"] .home-invitation {
     width: min(100% - 2rem, 42rem);
     grid-template-columns: minmax(0, 1fr);
@@ -747,6 +748,22 @@ body[data-page="home"] .footer-bottom a { color: rgba(250, 251, 248, .82); }
     padding: 1.6rem;
   }
   body[data-page="home"] .home-paper-object { width: min(78%, 17rem); min-height: 10rem; justify-self: end; }
+}
+
+/* Narrow phones: return to one comfortable reading column. */
+@media (max-width: 40rem) {
+  body[data-page="home"] .home-essay-masonry {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 1rem;
+  }
+  body[data-page="home"] .home-story:nth-child(n) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  body[data-page="home"] .home-story-art { min-height: 11rem; aspect-ratio: 1.55 / 1; }
+  body[data-page="home"] .home-story:nth-child(4n + 2) .home-story-art,
+  body[data-page="home"] .home-story:nth-child(4n + 3) .home-story-art { min-height: 12rem; }
 }
 
 /* Small phones */
