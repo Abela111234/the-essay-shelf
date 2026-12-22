@@ -3,19 +3,19 @@ export const prerender = true;
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ContentPage from '../components/ContentPage.astro';
 const blocks = [
-  { heading: 'A note is enough', body: 'Questions about a submission, a published essay, corrections or the project itself are welcome. Please do not send sensitive documents or private information about other people.' },
+  { heading: 'What you can contact us about', body: 'Questions about a submission, a published essay, a correction, a rights request or the project itself are welcome. Please include the relevant essay link when your message concerns a specific page.' },
 ];
 ---
-<SiteLayout title="Contact" description="Get in touch with The Essay Shelf about the collection, a contribution or a correction." interactive={true}>
-  <ContentPage title="We are listening." eyebrow="Contact" intro="Send a question, correction or note about The Essay Shelf." blocks={blocks}>
-    <section class="removal-box">
+<SiteLayout title="Contact The Essay Shelf" description="Contact The Essay Shelf about submissions, published essays, corrections or rights requests." active="about" interactive={true}>
+  <ContentPage title="Contact us" eyebrow="Contact" intro="Send a question, correction or request. We will review your message and reply by email." blocks={blocks}>
+    <section class="removal-box contact-card">
       <form id="contact-form" action="/api/contact" method="post">
         <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off" /></label>
-        <label for="messageEmail">Your email</label>
+        <label for="messageEmail">Email address</label>
         <input id="messageEmail" name="email" type="email" autocomplete="email" required maxlength="254" />
         <label for="messageBody">Your message</label>
-        <textarea id="messageBody" name="message" rows="5" required minlength="10" maxlength="3000"></textarea>
-        <button class="button button-primary" type="submit">Send message</button>
+        <textarea id="messageBody" name="message" rows="5" required minlength="10" maxlength="3000" placeholder="How can we help?"></textarea>
+        <button class="button button-primary" type="submit">Send message <span aria-hidden="true">↗</span></button>
         <div class="form-result" role="status" aria-live="polite"></div>
       </form>
     </section>

@@ -8,14 +8,11 @@ const url = `/essays/${encodeURIComponent(essay.slug)}`;
 ---
 <article class="essay-card" data-essay-card>
   <a class="essay-cover" href={url} aria-label={`Read ${essay.title}`} data-cover-category={essay.category}>
-    <span class="cover-kicker">THE ESSAY SHELF <span>·</span> A READING</span>
-    <span class="cover-mark" aria-hidden="true">“</span>
-    <span class="cover-category">{essay.category}</span>
-    <span class="cover-rule" aria-hidden="true"></span>
-    <span class="cover-footer">AN OPEN LIBRARY <span aria-hidden="true">↗</span></span>
+    <span class="cover-kicker">{essay.category}</span>
+    <span class="cover-mark" aria-hidden="true">✳</span>
+    <span class="cover-footer">Read essay <span aria-hidden="true">↗</span></span>
   </a>
   <div class="essay-card-main">
-    <div class="card-topline"><p class="eyebrow">{essay.category}</p><span class="card-arrow" aria-hidden="true">↗</span></div>
     <h3><a href={url}>{essay.title}</a></h3>
     {details && <p class="essay-meta">{details}</p>}
     <p class="essay-excerpt">{excerpt.slice(0, 180)}{excerpt.length > 180 ? '…' : ''}</p>

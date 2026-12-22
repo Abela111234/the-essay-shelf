@@ -3,24 +3,25 @@ export const prerender = true;
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ContentPage from '../components/ContentPage.astro';
 const blocks = [
-  { heading: 'Authors keep their copyright', body: 'Submitting an essay does not transfer ownership. If TES approves and publishes it, the author grants a non-exclusive permission to display the essay on this website. The author remains free to use the work elsewhere.' },
-  { heading: 'What TES may change', body: 'We may make ordinary formatting changes for readability. Substantive edits to the author’s words require the contributor’s approval.' },
-  { heading: 'Corrections and removal', body: 'An author, or someone with a genuine rights or privacy concern, can ask TES to review an essay. Tell us which page is involved and what needs attention. We review requests and may temporarily unpublish an essay while a concern is checked.' },
-  { heading: 'Report a concern', body: 'Use the form below or write to the contact address. Include the essay URL and enough detail for us to understand the concern. We will not publish the requester’s email address.' },
+  { heading: 'Copyright stays with the author', body: 'Submitting an essay does not transfer copyright. If TES approves and publishes it, the author grants a non-exclusive permission to display the essay on this website. The author remains free to use the work elsewhere.' },
+  { heading: 'Editorial changes', body: 'TES may make ordinary formatting changes for readability. Changes to the substance or meaning of an author’s words require the contributor’s approval.' },
+  { heading: 'Corrections and removal', body: 'An author, or someone with a genuine rights or privacy concern, can request a review. Include the essay URL and explain the issue. TES may temporarily unpublish an essay while a request is reviewed.' },
+  { heading: 'How to report a concern', body: 'Use the form below or contact TES. Include the essay URL and enough detail for us to understand the request. The requester’s email address is kept private.' },
 ];
 ---
-<SiteLayout title="Copyright and removal" description="How authorship, publication permission, corrections and removal requests work on The Essay Shelf." interactive={true}>
-  <ContentPage title="Your work remains yours." eyebrow="Copyright & removal" intro="TES asks for permission to display an essay, not ownership of the writing." blocks={blocks}>
+<SiteLayout title="Copyright and removal" description="Information about authorship, publication permission, corrections and removal requests." interactive={true}>
+  <ContentPage title="Copyright and removal" eyebrow="Author rights" intro="Authors keep ownership of their essays and choose whether TES may display them." blocks={blocks}>
     <section class="removal-box">
+      <p class="eyebrow">Rights request</p>
       <h2>Request a review or removal</h2>
       <form id="removal-form" action="/api/removal-requests" method="post">
         <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off" /></label>
         <input type="hidden" name="slug" value="" />
-        <label for="removal-email">Your email</label>
+        <label for="removal-email">Email address</label>
         <input id="removal-email" name="email" type="email" autocomplete="email" required maxlength="254" />
-        <label for="removal-message">Essay URL and what should we know?</label>
-        <textarea id="removal-message" name="message" rows="4" required minlength="10" maxlength="3000"></textarea>
-        <button class="button button-secondary" type="submit">Send request</button>
+        <label for="removal-message">Essay URL and request details</label>
+        <textarea id="removal-message" name="message" rows="4" required minlength="10" maxlength="3000" placeholder="Include the essay URL and explain what needs attention."></textarea>
+        <button class="button button-secondary" type="submit">Send request <span aria-hidden="true">↗</span></button>
         <div class="form-result" role="status" aria-live="polite"></div>
       </form>
     </section>

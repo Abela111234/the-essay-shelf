@@ -1,8 +1,4 @@
 ---
-import { Image } from 'astro:assets';
-import emblem from '../assets/brand/tes-bookshelf-emblem.webp';
-import logo from '../assets/brand/the-essay-shelf-logo.webp';
-
 interface Props {
   title: string;
   description: string;
@@ -16,7 +12,8 @@ interface Props {
 const { title, description, active = '', canonical, noindex = false, interactive = false, turnstile = false, jsonLd } = Astro.props;
 const baseUrl = String(Astro.site || 'https://theessayshelf.org').replace(/\/$/, '');
 const canonicalUrl = canonical || `${baseUrl}${Astro.url.pathname}`;
-const absoluteLogo = new URL(logo.src, Astro.url).href;
+const logoPath = '/images/tes-color-mark.svg';
+const absoluteLogo = new URL(logoPath, Astro.url).href;
 const schemaText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') : '';
 const year = new Date().getUTCFullYear();
 const navItems = [
@@ -32,7 +29,7 @@ const navItems = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101a2a" />
+    <meta name="theme-color" content="#faf7f7" />
     <meta name="color-scheme" content="light" />
     <title>{title} · The Essay Shelf</title>
     <meta name="description" content={description} />
@@ -44,7 +41,7 @@ const navItems = [
     <meta property="og:description" content={description} />
     <meta property="og:image" content={absoluteLogo} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href={emblem.src} type="image/webp" />
+    <link rel="icon" href={logoPath} type="image/svg+xml" />
     <link rel="stylesheet" href="/css/site.css" />
     <link rel="stylesheet" href="/css/redesign.css" />
     <link rel="stylesheet" href="/css/experience.css" />
@@ -53,10 +50,10 @@ const navItems = [
   </head>
   <body data-page={active}>
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <header class="site-header">
+    <header class="site-header" data-scroll-header>
       <div class="nav-wrap">
         <a class="brand" href="/" aria-label="The Essay Shelf home">
-          <Image src={emblem} alt="" width={42} height={42} loading="eager" />
+          <span class="brand-mark"><img src={logoPath} alt="" width="42" height="42" /></span>
           <span class="brand-copy">The Essay Shelf</span>
         </a>
         <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
@@ -66,25 +63,27 @@ const navItems = [
               {item.key === 'saved' && <span class="saved-count" data-saved-count hidden>0</span>}
             </a>
           ))}
-          <a class="nav-cta" href="/contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Contribute <span aria-hidden="true">↗</span></a>
+          <a class="nav-cta" href="/contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Submit an essay <span aria-hidden="true">↗</span></a>
         </nav>
       </div>
     </header>
     <main id="main-content"><slot /></main>
     <footer class="site-footer">
-      <div class="footer-topline"><span>THE ESSAY SHELF</span><span>FREE TO READ · SHARED WITH PERMISSION</span></div>
       <div class="footer-inner">
         <div class="footer-identity">
-          <a class="footer-brand" href="/">The Essay Shelf</a>
-          <p>A library of essays, shared by the people who wrote them.</p>
+          <a class="footer-brand" href="/">
+            <img src={logoPath} alt="" width="42" height="42" />
+            <span>The Essay Shelf</span>
+          </a>
+          <p>A free collection of college application essays shared by their authors.</p>
         </div>
         <nav class="footer-links" aria-label="Footer navigation">
-          <div><span>Library</span><a href="/essays">Essays</a><a href="/discover">Discover</a><a href="/saved">Saved</a></div>
-          <div><span>Take part</span><a href="/contribute">Contribute</a><a href="/guidelines">Guidelines</a><a href="/about">About</a></div>
-          <div><span>More</span><a href="/privacy">Privacy</a><a href="/copyright">Copyright & removal</a><a href="/contact">Contact</a></div>
+          <div><span>Browse</span><a href="/essays">All essays</a><a href="/discover">Discover</a><a href="/saved">Saved essays</a></div>
+          <div><span>Contribute</span><a href="/contribute">Submit an essay</a><a href="/guidelines">Guidelines</a><a href="/about">About TES</a></div>
+          <div><span>Information</span><a href="/privacy">Privacy</a><a href="/copyright">Copyright & removal</a><a href="/contact">Contact</a></div>
         </nav>
       </div>
-      <div class="footer-bottom"><span>© {year} The Essay Shelf</span><span>Made for the stories worth sharing.</span></div>
+      <div class="footer-bottom"><span>© {year} The Essay Shelf</span><a href="/contact">Questions or corrections? Contact us.</a></div>
     </footer>
     <script is:inline src="/js/editorial.js" defer></script>
     <script is:inline src="/js/experience.js" defer></script>

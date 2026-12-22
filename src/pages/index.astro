@@ -1,16 +1,14 @@
 ---
-import { Image } from 'astro:assets';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import EssayRow from '../components/EssayRow.astro';
-import logo from '../assets/brand/the-essay-shelf-logo.webp';
 import { env } from 'cloudflare:workers';
 import { listPublishedEssays } from '../lib/d1';
 
 const baseUrl = String(env.PUBLIC_BASE_URL || 'https://theessayshelf.org').replace(/\/$/, '');
 const featured = await listPublishedEssays(env.DB, { page: 1, pageSize: 3 });
-const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'The Essay Shelf', url: `${baseUrl}/`, description: 'A free library of authentic college application essays voluntarily shared by their authors.' };
+const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'The Essay Shelf', url: `${baseUrl}/`, description: 'A free library of college application essays shared by their authors.' };
 ---
-<SiteLayout title="The Essay Shelf — Essays worth reading" description="Read college application essays shared by the people who wrote them." active="home" jsonLd={schema}>
+<SiteLayout title="The Essay Shelf — College essays shared by students" description="Read college application essays shared by the people who wrote them." active="home" jsonLd={schema}>
   <section class="cinema-hero" data-cinema-hero>
     <div class="cinema-backdrop" aria-hidden="true">
       <img src="/images/tes-hero-library.jpg" alt="" fetchpriority="high" />
@@ -18,29 +16,34 @@ const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Th
     <div class="cinema-shade" aria-hidden="true"></div>
     <div class="cinema-content">
       <div class="cinema-logo-wrap">
-        <Image src={logo} alt="The Essay Shelf" width={480} height={480} loading="eager" class="cinema-logo" />
+        <img src="/images/tes-color-mark.svg" alt="The Essay Shelf" width="480" height="480" class="cinema-logo" />
       </div>
-      <h1>Stories, in<br /><em>their own words.</em></h1>
-      <a class="cinema-enter" href="/essays">Explore the essays <span aria-hidden="true">↗</span></a>
+      <h1>College essays,<br /><em>shared by students.</em></h1>
+      <a class="cinema-enter" href="/essays">Browse essays <span aria-hidden="true">↗</span></a>
     </div>
-    <div class="cinema-bottom"><span>THE ESSAY SHELF</span><span>SCROLL TO EXPLORE</span></div>
+    <div class="cinema-bottom"><span>THE ESSAY SHELF</span><span>FREE TO READ</span></div>
     <div class="cinema-scroll-cue" aria-hidden="true"><span></span></div>
   </section>
 
   <section class="home-collection" id="collection">
     <div class="home-section-head">
-      <div><span class="section-index">01 / THE COLLECTION</span><h2>Recently shared</h2></div>
-      <a href="/essays" class="quiet-link">All essays <span aria-hidden="true">↗</span></a>
+      <div><span class="section-index">THE COLLECTION</span><h2>Latest essays</h2></div>
+      <a href="/essays" class="quiet-link">Browse all essays <span aria-hidden="true">↗</span></a>
     </div>
     {featured.rows.length > 0 ? (
       <div class="essay-grid essay-grid-featured">{featured.rows.map((essay) => <EssayRow essay={essay} />)}</div>
     ) : (
-      <div class="collection-empty"><p>The collection is just getting started.</p><a href="/contribute">Share an essay ↗</a></div>
+      <div class="collection-empty"><p>New essays will appear here after review.</p><a href="/contribute">Submit an essay ↗</a></div>
     )}
   </section>
 
   <section class="home-image-break">
-    <img src="/images/tes-reading-detail.jpg" alt="A close-up of an open book and handwritten notes on a desk" loading="lazy" />
-    <div><span class="section-index">02 / PASS IT ON</span><h2>One story can<br /><em>stay with someone.</em></h2><a href="/contribute">Contribute an essay ↗</a></div>
+    <img src="/images/tes-reading-detail.jpg" alt="An open book and handwritten notes on a desk" loading="lazy" />
+    <div>
+      <span class="section-index">CONTRIBUTE</span>
+      <h2>Have an essay<br /><em>to share?</em></h2>
+      <p>Submit your writing for review. You keep your copyright and choose how you are credited.</p>
+      <a href="/contribute">Submit an essay <span aria-hidden="true">↗</span></a>
+    </div>
   </section>
 </SiteLayout>

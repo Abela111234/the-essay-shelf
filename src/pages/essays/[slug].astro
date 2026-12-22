@@ -22,10 +22,10 @@ const articleSchema = essay ? {
 } : undefined;
 ---
 {essay ? (
-  <SiteLayout title={essay.title} description={`Read “${essay.title}”, an authentic ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`} active="essays" interactive={true} canonical={shareUrl} jsonLd={articleSchema}>
+  <SiteLayout title={essay.title} description={`Read “${essay.title}”, a ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`} active="essays" interactive={true} canonical={shareUrl} jsonLd={articleSchema}>
     <progress class="reading-progress" data-reading-progress max="100" value="0" aria-label="Reading progress"></progress>
     <article class="reading-page" data-reading-article>
-      <a class="back-link" href="/essays"><span aria-hidden="true">←</span> Back to the collection</a>
+      <a class="back-link" href="/essays"><span aria-hidden="true">←</span> All essays</a>
       <header class="reading-header">
         <p class="eyebrow">{essay.category}</p>
         <h1>{essay.title}</h1>
@@ -37,37 +37,37 @@ const articleSchema = essay ? {
         </p>
         <p class="reading-author">Shared by <strong>{essay.attribution}</strong></p>
         <div class="reading-actions">
-          <button class="save-toggle" type="button" data-save-essay data-slug={essay.slug} data-title={essay.title} data-category={essay.category} data-url={`/essays/${encodeURIComponent(essay.slug)}`} aria-pressed="false">Save for later <span aria-hidden="true">＋</span></button>
-          <button class="text-button" type="button" data-share-essay data-share-url={shareUrl}>Share this essay <span aria-hidden="true">↗</span></button>
+          <button class="save-toggle" type="button" data-save-essay data-slug={essay.slug} data-title={essay.title} data-category={essay.category} data-url={`/essays/${encodeURIComponent(essay.slug)}`} aria-pressed="false">Save essay <span aria-hidden="true">＋</span></button>
+          <button class="text-button" type="button" data-share-essay data-share-url={shareUrl}>Share <span aria-hidden="true">↗</span></button>
           <span class="share-status" data-share-status role="status" aria-live="polite"></span>
         </div>
       </header>
-      {essay.contributor_note && <aside class="author-note"><p class="eyebrow">A note from the contributor</p><p>{essay.contributor_note}</p></aside>}
+      {essay.contributor_note && <aside class="author-note"><p class="eyebrow">Author's note</p><p>{essay.contributor_note}</p></aside>}
       <div class="essay-body" id="essayText">{essay.essay_text}</div>
-      <div class="reading-end"><span aria-hidden="true">✳</span><p>Thank you to the author for sharing this piece.</p><a href="/copyright">Our approach to authorship and removal</a></div>
+      <div class="reading-end"><span class="reading-end-mark" aria-hidden="true">✓</span><p>End of essay</p><a href="/copyright">Copyright and removal requests</a></div>
       <section class="removal-box">
-        <p class="eyebrow">Respect for the author</p>
-        <h2>A concern about this essay?</h2>
-        <p>Authors and readers can ask us to review or remove a published piece.</p>
+        <p class="eyebrow">Author support</p>
+        <h2>Report a concern about this essay</h2>
+        <p>Authors and readers can request a review or removal.</p>
         <form id="removal-form" action="/api/removal-requests" method="post">
           <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off" /></label>
           <input type="hidden" name="slug" value={essay.slug} />
-          <label for="removal-email">Your email</label>
+          <label for="removal-email">Email address</label>
           <input id="removal-email" name="email" type="email" autocomplete="email" required maxlength="254" />
-          <label for="removal-message">What should we know?</label>
-          <textarea id="removal-message" name="message" rows="3" required minlength="10" maxlength="3000"></textarea>
-          <button class="button button-secondary" type="submit">Send a rights request</button>
+          <label for="removal-message">Details</label>
+          <textarea id="removal-message" name="message" rows="3" required minlength="10" maxlength="3000" placeholder="Tell us what needs attention."></textarea>
+          <button class="button button-secondary" type="submit">Send request</button>
           <div class="form-result" role="status" aria-live="polite"></div>
         </form>
       </section>
     </article>
     {related.length > 0 && <section class="related-section section">
-      <div class="section-heading"><div><p class="eyebrow">Keep exploring</p><h2>Another voice <em>to spend time with.</em></h2></div><a href="/essays" class="text-link">All essays <span aria-hidden="true">↗</span></a></div>
+      <div class="section-heading"><div><p class="eyebrow">More to read</p><h2>Related essays</h2></div><a href="/essays" class="text-link">All essays <span aria-hidden="true">↗</span></a></div>
       <div class="essay-grid">{related.map((item) => <EssayRow essay={item} />)}</div>
     </section>}
   </SiteLayout>
 ) : (
   <SiteLayout title="Essay not found" description="This essay is not available." noindex={true}>
-    <section class="page-hero"><p class="eyebrow">Not on the shelf</p><h1>We couldn't find that essay.</h1><p>It may have been removed or the address may be incorrect.</p><a class="button button-primary" href="/essays">Return to the essay library</a></section>
+    <section class="page-hero"><p class="eyebrow">Essay unavailable</p><h1>We couldn't find that essay.</h1><p>The essay may have been removed, or the address may be incorrect.</p><a class="button button-primary" href="/essays">Browse essays</a></section>
   </SiteLayout>
 )}

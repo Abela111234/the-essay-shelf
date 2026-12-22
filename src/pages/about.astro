@@ -3,12 +3,12 @@ export const prerender = true;
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ContentPage from '../components/ContentPage.astro';
 const blocks = [
-  { heading: 'Why a shelf?', body: 'Application essays are personal. They carry details, doubts, choices and moments that rarely fit inside a formula. TES gives students a place to read these pieces as writing by real people, not as secret recipes for admission.' },
-  { heading: 'Whose stories belong here?', body: 'Stories from different universities, countries, schools and paths belong here. An essay does not become useful only because its author attended a famous institution. Different experiences can teach different things.' },
-  { heading: 'What this is not', body: 'The Essay Shelf does not promise admission outcomes, sell essay-writing services or encourage imitation. Published work is here to be read, understood and learned from—not copied.' },
-  { heading: 'An independent project', body: 'TES is an independent, student-led educational initiative. It is not affiliated with a university. The collection is free to read.' },
+  { heading: 'What TES does', body: 'The Essay Shelf collects college application essays that students choose to share. Readers can explore published work by topic, university, country and application year.' },
+  { heading: 'Who the collection is for', body: 'Students can read essays from a range of backgrounds and application experiences. Each published essay includes the context its author chose to share.' },
+  { heading: 'How essays are used', body: 'Essays are published for reading and learning. Readers should respect the author’s work and use each piece as an example of one person’s experience.' },
+  { heading: 'Our status', body: 'The Essay Shelf is an independent, student-led educational project. It is not affiliated with any university. Reading the collection is free.' },
 ];
 ---
-<SiteLayout title="About The Essay Shelf" description="Why The Essay Shelf exists and whose stories belong here." active="about">
-  <ContentPage title="A shelf built around people." eyebrow="A little about us" intro="The Essay Shelf began with a simple belief: real writing can be more helpful than another list of instructions." blocks={blocks} />
+<SiteLayout title="About The Essay Shelf" description="Learn what The Essay Shelf publishes, how the collection works and who runs the project." active="about">
+  <ContentPage title="About The Essay Shelf" eyebrow="About TES" intro="The Essay Shelf is a free collection of college application essays shared by their authors." blocks={blocks} />
 </SiteLayout>
