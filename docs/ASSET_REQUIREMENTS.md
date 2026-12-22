@@ -1,12 +1,16 @@
 # TES visual assets
 
-| Asset | Location | Use |
-|---|---|---|
-| Original bookshelf emblem | `src/assets/brand/tes-bookshelf-emblem.webp` | Header, footer and original mark source |
-| Original full logo | `src/assets/brand/the-essay-shelf-logo.webp` | Homepage logo source and Open Graph identity |
-| Hero photography | `src/assets/photography/tes-hero-library.jpg` | Homepage background |
-| Reading photography | `src/assets/photography/tes-reading-detail.jpg` | Homepage contribution section |
+Keep publishable photography in `src/assets/photography/` and import it through Astro's asset pipeline. Do not move these files to `public/` or reference them by guessed runtime URLs.
 
-`src/components/BrandMark.astro` preserves the source logo artwork and recolors its original shapes with a restrained midnight, mineral teal, muted plum and antique brass palette. The logo artwork itself is retained.
+| Asset | Use |
+|---|---|
+| `tes-bookshelf-emblem.webp` in `src/assets/brand/` | Header and footer mark |
+| `the-essay-shelf-logo.webp` in `src/assets/brand/` | Logo source and Open Graph identity |
+| `tes-home-hero-paper.jpg` | Homepage featured-story artwork |
+| `tes-home-reading-desk.jpg` | Homepage contribution section |
+| `tes-about-window-study.jpg` | About page |
+| `tes-essays-index-paper.jpg` | Essays index introduction |
 
-Keep image assets in `src/assets` and import them through Astro's asset pipeline. Do not place image files in `public/`. Use photos TES owns or has permission to publish, and keep source and permission records.
+The earlier `tes-hero-library.jpg` and `tes-reading-detail.jpg` files remain in the photography directory as legacy assets; the current homepage no longer depends on them.
+
+Only publish photos TES owns or has permission to use. Keep source and permission records with the project documentation. Give each meaningful image concise, accurate alt text; decorative images should use empty alt text.
