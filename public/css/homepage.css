@@ -96,6 +96,11 @@ body[data-page="home"] .primary-nav a[aria-current="page"] {
   box-shadow: none;
   transform: none;
 }
+body[data-page="home"] .primary-nav a:active {
+  background: rgba(104, 119, 165, .12);
+  color: var(--room-fjord);
+  transform: scale(.97);
+}
 body[data-page="home"] .primary-nav .nav-cta {
   min-height: 2.9rem;
   margin-left: .25rem;
@@ -225,6 +230,12 @@ body[data-page="home"] .home-feature-art {
   background-color: var(--art-bg);
   color: var(--art-ink);
   isolation: isolate;
+  transition: transform 150ms ease, filter 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-page="home"] .home-feature-art:active {
+  transform: scale(.985);
+  filter: saturate(.88);
 }
 body[data-page="home"] .home-feature-art::before,
 body[data-page="home"] .home-story-art::before {
@@ -403,6 +414,11 @@ body[data-page="home"] .home-story-art {
   background-color: var(--art-bg, #DCE5DD);
   color: var(--art-ink, #20434A);
   isolation: isolate;
+  transition: filter 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-page="home"] .home-story-art:active {
+  filter: saturate(.82) brightness(.97);
 }
 body[data-page="home"] .home-story:nth-child(4n + 2) .home-story-art { min-height: 11rem; }
 body[data-page="home"] .home-story:nth-child(4n + 3) .home-story-art { min-height: 13rem; }
