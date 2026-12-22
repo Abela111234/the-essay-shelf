@@ -85,4 +85,34 @@
     window.addEventListener('resize', onScroll, { passive: true });
     updateHero();
   }
+
+  document.querySelectorAll('[data-filter-select]').forEach((search) => {
+    const select = document.getElementById(search.dataset.filterSelect || '');
+    if (!select) return;
+    const normalise = (value) => String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase().trim();
+    const applyFilter = () => {
+      const query = normalise(search.value);
+      let visible = 0;
+      Array.from(select.options).forEach((option) => {
+        if (!option.value || option.selected) { option.hidden = false; return; }
+        const matches = !query || normalise(option.textContent).includes(query);
+        option.hidden = !matches;
+        if (matches) visible += 1;
+      });
+      search.dataset.noResults = String(visible === 0);
+    };
+    search.addEventListener('input', applyFilter);
+    search.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const match = Array.from(select.options).find((option) => option.value && !option.hidden);
+      if (!match) return;
+      select.value = match.value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    select.addEventListener('change', () => {
+      if (select.hasAttribute('data-auto-submit') && select.form) select.form.requestSubmit();
+    });
+    applyFilter();
+  });
 })();
