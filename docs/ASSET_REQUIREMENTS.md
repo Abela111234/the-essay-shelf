@@ -1,14 +1,12 @@
-# TES asset requirements
+# TES visual assets
 
-| Asset | Location | Current use |
+| Asset | Location | Use |
 |---|---|---|
-| Original bookshelf emblem | `src/assets/brand/tes-bookshelf-emblem.webp` | Favicon, navigation, footer |
-| Original Essay Shelf wordmark | `src/assets/brand/the-essay-shelf-logo.webp` | Homepage hero and Open Graph image |
+| Original bookshelf emblem | `src/assets/brand/tes-bookshelf-emblem.webp` | Header, footer and original mark source |
+| Original full logo | `src/assets/brand/the-essay-shelf-logo.webp` | Homepage logo source and Open Graph identity |
 | Hero photography | `src/assets/photography/tes-hero-library.jpg` | Homepage background |
 | Reading photography | `src/assets/photography/tes-reading-detail.jpg` | Homepage contribution section |
 
-The original bookshelf illustration and wordmark remain unchanged. The visual identity uses a premium jewel palette around them: midnight, oxblood, emerald, sapphire and antique brass. Do not substitute a flower or unrelated generic icon.
+`src/components/BrandMark.astro` preserves the source logo artwork and recolors its original shapes with a restrained midnight, mineral teal, muted plum and antique brass palette. The logo artwork itself is retained.
 
-Keep image files inside `src/assets` and import them through `astro:assets`. Do not place image files in `public/`; this keeps them in the build's image optimization pipeline.
-
-Use images that TES owns or has permission to publish. Retain source and permission information for each photograph.
+Keep image assets in `src/assets` and import them through Astro's asset pipeline. Do not place image files in `public/`. Use photos TES owns or has permission to publish, and keep source and permission records.
