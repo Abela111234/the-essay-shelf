@@ -49,3 +49,8 @@ The Email page shows provider configuration and outbox status. `queued` means TE
 ## Local prototype
 
 For local Node development only, use `npm run admin:create` to create a local staff user. This local login is not used by the Cloudflare Worker production deployment.
+
+
+## Contact inbox and email queue
+
+Contact form messages are encrypted and stored in D1. Staff with team-management permission can read them at `/admin/messages`. Use the reply-to address shown in the inbox to respond through your normal email client. The contact form does not send an email alert or automatic reply. Contributor confirmation emails are separate and appear in `/admin/email`; delivery depends on the configured provider.
