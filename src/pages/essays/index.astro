@@ -3,6 +3,8 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import EssayRow from '../../components/EssayRow.astro';
 import { env } from 'cloudflare:workers';
 import { getFilterOptions, listPublishedEssays } from '../../lib/d1';
+import { COUNTRIES } from '../../data/countries';
+import { UNIVERSITIES } from '../../data/universities';
 
 const params = Astro.url.searchParams;
 const allowedSorts = ['recent', 'oldest', 'title'] as const;
@@ -33,6 +35,8 @@ const clearFilterHref = (key: string) => {
   const search = next.toString();
   return `/essays${search ? `?${search}` : ''}`;
 };
+const universityOptions = [...new Set([...filters.universities, ...UNIVERSITIES])].sort((a, b) => a.localeCompare(b));
+const countryOptions = [...new Set([...filters.countries, ...COUNTRIES])].sort((a, b) => a.localeCompare(b));
 const activeFilters = [
   ['q', query.q, 'Search'], ['category', query.category, 'Category'], ['university', query.university, 'University'],
   ['country', query.country, 'Country'], ['year', query.year, 'Year'],
@@ -67,17 +71,17 @@ const activeFilters = [
         </div>
         <div class="filter-field">
           <label for="university">University</label>
-          <select id="university" name="university">
-            <option value="">All universities</option>
-            {filters.universities.map((value) => <option value={value} selected={value === query.university}>{value}</option>)}
-          </select>
+          <input id="university" name="university" list="university-filter-options" placeholder="Search universities" value={query.university} autocomplete="off" />
+          <datalist id="university-filter-options">
+            {universityOptions.map((value) => <option value={value} />)}
+          </datalist>
         </div>
         <div class="filter-field">
           <label for="country">Country</label>
-          <select id="country" name="country">
-            <option value="">All countries</option>
-            {filters.countries.map((value) => <option value={value} selected={value === query.country}>{value}</option>)}
-          </select>
+          <input id="country" name="country" list="country-filter-options" placeholder="Search countries" value={query.country} autocomplete="off" />
+          <datalist id="country-filter-options">
+            {countryOptions.map((value) => <option value={value} />)}
+          </datalist>
         </div>
         <div class="filter-field">
           <label for="year">Application year</label>

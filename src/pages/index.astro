@@ -2,7 +2,7 @@
 import { Image } from 'astro:assets';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import EssayRow from '../components/EssayRow.astro';
-import logoMark from '../assets/brand/tes-color-mark.svg';
+import logo from '../assets/brand/the-essay-shelf-logo.webp';
 import heroImage from '../assets/photography/tes-hero-library.jpg';
 import readingImage from '../assets/photography/tes-reading-detail.jpg';
 import { env } from 'cloudflare:workers';
@@ -20,10 +20,10 @@ const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Th
     <div class="cinema-shade" aria-hidden="true"></div>
     <div class="cinema-content">
       <div class="cinema-logo-wrap">
-        <Image src={logoMark} alt="The Essay Shelf" width={480} height={480} loading="eager" class="cinema-logo" />
+        <Image src={logo} alt="The Essay Shelf" width={480} height={480} loading="eager" class="cinema-logo" />
       </div>
       <h1>College essays,<br /><em>shared by students.</em></h1>
-      <a class="cinema-enter" href="/essays">Browse essays <span aria-hidden="true">↗</span></a>
+      <a class="cinema-enter" href="/essays">Explore the collection <span aria-hidden="true">↗</span></a>
     </div>
     <div class="cinema-bottom"><span>THE ESSAY SHELF</span><span>FREE TO READ</span></div>
     <div class="cinema-scroll-cue" aria-hidden="true"><span></span></div>
@@ -32,7 +32,6 @@ const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Th
   <section class="home-collection" id="collection">
     <div class="home-section-head">
       <div><span class="section-index">THE COLLECTION</span><h2>Latest essays</h2></div>
-      <a href="/essays" class="quiet-link">Browse all essays <span aria-hidden="true">↗</span></a>
     </div>
     {featured.rows.length > 0 ? (
       <div class="essay-grid essay-grid-featured">{featured.rows.map((essay) => <EssayRow essay={essay} />)}</div>

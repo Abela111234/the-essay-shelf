@@ -1,0 +1,38 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+---
+<SiteLayout title="Sample essay — reading layout preview" description="A fictional sample essay used to review the reading experience." active="essays" noindex={true}>
+  <article class="reading-page sample-reading-page" data-reading-article>
+    <div class="sample-essay-banner">
+      <span class="sample-label">TEST CONTENT</span>
+      <p>This essay is fictional. It is here only to test the reading layout and is not a real student's application essay.</p>
+    </div>
+    <a class="back-link" href="/essays"><span aria-hidden="true">←</span> Back to essays</a>
+    <header class="reading-header">
+      <p class="eyebrow">Academic interest</p>
+      <h1>The Question I Kept Measuring</h1>
+      <p class="reading-meta"><span>Fictional sample</span><span>Test institution</span><span>2026</span><span>3 min read</span></p>
+      <p class="reading-author">Shared by <strong>Sample Author</strong></p>
+    </header>
+    <aside class="author-note">
+      <p class="eyebrow">Preview note</p>
+      <p>Use this page to inspect typography, reading width, metadata, spacing and mobile behavior. The text below is invented for interface testing.</p>
+    </aside>
+    <div class="essay-body" id="essayText">The first graph looked convincing. It had a clean curve, a clear label, and exactly the result I expected to find. I printed it and pinned it above my desk.
+
+A week later, I noticed that I had measured the wrong quantity.
+
+I had been recording the time it took for a small object to travel across a table, but I had started the stopwatch when I released it and stopped it when it reached a mark that was not in the same position in every trial. My graph was consistent because my mistake was consistent.
+
+I started again. This time I marked the table carefully, wrote down the procedure before collecting data, and asked a classmate to repeat the experiment without watching my first attempt. The measurements did not line up perfectly. That was useful. The differences gave me something real to investigate.
+
+I changed one variable at a time. I checked the units. I kept the results that did not fit my prediction. The final graph was less elegant than the first one, but I could explain where every point came from.
+
+The project was small. It did not produce a new discovery or solve a difficult problem. It did change how I approached questions. I now try to separate what I want to be true from what the evidence can support.
+
+When I get stuck, I return to the measurements. Sometimes the problem is in the calculation. Sometimes it is in the experiment. Sometimes I have asked a question that the data cannot answer.
+
+I still enjoy finding a neat result. I just want to know that I have earned it.</div>
+    <div class="reading-end"><span class="reading-end-mark" aria-hidden="true">✓</span><p>End of sample essay</p><a href="/essays">Return to the collection</a></div>
+  </article>
+</SiteLayout>

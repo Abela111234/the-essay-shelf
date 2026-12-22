@@ -1,6 +1,8 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { env } from 'cloudflare:workers';
+import { COUNTRIES } from '../data/countries';
+import { UNIVERSITIES } from '../data/universities';
 
 const siteKey = String(env.TURNSTILE_SITE_KEY ?? '');
 const submissionEnabled = Boolean(siteKey && env.TURNSTILE_SECRET_KEY);
@@ -19,19 +21,20 @@ const categories = [
   </section>
   <section class="form-page">
     <aside class="form-aside">
-      <p class="eyebrow">Before you submit</p>
-      <h2>What to prepare</h2>
+      <p class="eyebrow">Submission guide</p>
+      <h2>Before you begin</h2>
       <ul>
-        <li>Your essay text and title.</li>
-        <li>The category and any useful application details.</li>
-        <li>Your preferred public attribution.</li>
-        <li>Confirmation that you have permission to share the work.</li>
+        <li>Prepare the essay title and text.</li>
+        <li>Add the application details you know.</li>
+        <li>Choose how your name appears publicly.</li>
+        <li>Confirm you have permission to share the work.</li>
       </ul>
       <div class="privacy-note">
         <strong>Your email stays private.</strong>
-        <p>It is used for submission updates and is never shown on the public essay page.</p>
+        <p>Only authorized TES reviewers can access it. It is never displayed on the public essay page.</p>
       </div>
       <a href="/guidelines" class="text-link">Read submission guidelines <span aria-hidden="true">↗</span></a>
+      <a href="/preview/sample-essay" class="text-link sample-preview-link">View sample essay layout <span aria-hidden="true">↗</span></a>
     </aside>
     <form id="submission-form" class="submission-form" action="/api/submissions" method="post" enctype="multipart/form-data">
       <div class="form-section">
@@ -39,7 +42,7 @@ const categories = [
         <h2>Your contact details</h2>
         <label for="contactEmail">Email address <span class="required">*</span></label>
         <input type="email" id="contactEmail" name="contactEmail" autocomplete="email" required maxlength="254" />
-        <p class="field-help">We use this address for updates about your submission.</p>
+        <p class="field-help">Used for updates about your submission. It will not appear publicly.</p>
       </div>
       <div class="form-section">
         <p class="eyebrow">02 · Essay details</p>
@@ -52,8 +55,32 @@ const categories = [
           {categories.map((category) => <option value={category}>{category}</option>)}
         </select>
         <div class="field-row">
-          <div><label for="university">University (optional)</label><input id="university" name="university" maxlength="140" /></div>
-          <div><label for="country">Country (optional)</label><input id="country" name="country" maxlength="90" /></div>
+          <div class="autocomplete-field">
+            <label for="university">University (optional)</label>
+            <input id="university" name="university" list="university-options" maxlength="140" autocomplete="off" placeholder="Search or enter a university" data-other-field="university" />
+            <datalist id="university-options">
+              {UNIVERSITIES.map((university) => <option value={university} />)}
+              <option value="Other" />
+            </datalist>
+            <p class="field-help">Search the list or type any institution.</p>
+            <div class="other-entry" id="university-other-wrap" hidden>
+              <label for="universityOther">Enter university name</label>
+              <input id="universityOther" name="universityOther" maxlength="140" placeholder="University or institution name" data-other-value="university" />
+            </div>
+          </div>
+          <div class="autocomplete-field">
+            <label for="country">Country (optional)</label>
+            <input id="country" name="country" list="country-options" maxlength="90" autocomplete="off" placeholder="Search or enter a country" data-other-field="country" />
+            <datalist id="country-options">
+              {COUNTRIES.map((country) => <option value={country} />)}
+              <option value="Other" />
+            </datalist>
+            <p class="field-help">All countries are included. You can also type a territory or region.</p>
+            <div class="other-entry" id="country-other-wrap" hidden>
+              <label for="countryOther">Enter country or territory</label>
+              <input id="countryOther" name="countryOther" maxlength="90" placeholder="Country or territory" data-other-value="country" />
+            </div>
+          </div>
         </div>
         <div class="field-row">
           <div><label for="applicationYear">Application year (optional)</label><input id="applicationYear" name="applicationYear" type="number" min="2000" max="2100" inputmode="numeric" /></div>
@@ -63,8 +90,8 @@ const categories = [
         <textarea id="essayText" name="essayText" required minlength="80" maxlength="30000" rows="14" placeholder="Paste your essay here."></textarea>
         <div class="field-bottom"><span id="word-count" aria-live="polite">0 words</span><span>80–30,000 characters</span></div>
         <label for="contributorNote">Note for readers (optional)</label>
-        <textarea id="contributorNote" name="contributorNote" rows="3" maxlength="1200" placeholder="Add context that will help readers understand the essay."></textarea>
-        <p class="field-help">Paste the essay text into the field above. Document uploads are currently disabled.</p>
+        <textarea id="contributorNote" name="contributorNote" rows="3" maxlength="1200" placeholder="Add brief context that will help readers understand the essay."></textarea>
+        <p class="field-help">Paste the essay text directly. Document uploads are not enabled.</p>
       </div>
       <div class="form-section">
         <p class="eyebrow">03 · Attribution</p>
@@ -86,12 +113,12 @@ const categories = [
           <option value="adult">I am 18 or older</option>
           <option value="minor">I am under 18</option>
         </select>
-        <p class="field-help">Submissions from contributors under 18 are held for an additional permission check.</p>
+        <p class="field-help">Submissions from contributors under 18 receive an additional permission review.</p>
       </div>
       <div class="form-section">
         <p class="eyebrow">04 · Permission</p>
         <h2>Publication permission</h2>
-        <p>By submitting, you confirm that this is your work or that you have authority to share it. You keep your copyright. If approved, you give The Essay Shelf non-exclusive permission to display the essay publicly. We may adjust formatting. Substantive edits require your approval. You can request removal at any time.</p>
+        <p>By submitting, you confirm that this is your work or that you have authority to share it. You keep your copyright. If approved, you give The Essay Shelf non-exclusive permission to display the essay publicly. Formatting changes may be made; substantive edits require your approval. You can request removal at any time.</p>
         <label class="checkbox-label"><input type="checkbox" name="consent" value="yes" required /><span>I have read this permission statement and agree to it. <span class="required">*</span></span></label>
         <label class="checkbox-label"><input type="checkbox" name="thirdPartyCheck" value="yes" required /><span>I have removed private or identifying details about other people, or have permission to include them. <span class="required">*</span></span></label>
         <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off" /></label>
@@ -100,7 +127,7 @@ const categories = [
         {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} data-action="tes_contribute"></div>}
         {!submissionEnabled && <p class="form-result error" role="status">Online submissions are temporarily unavailable while spam protection is being configured. The form will remain disabled until it is ready.</p>}
         <button class="button button-primary button-full submit-button" type="submit" disabled={!submissionEnabled} aria-disabled={!submissionEnabled}>Submit for review <span aria-hidden="true">↗</span></button>
-        <p class="submit-note">A reference number appears after a successful submission. Email confirmation is handled separately.</p>
+        <p class="submit-note">After a successful submission, you receive a reference number. Email delivery is shown separately in the system's email queue.</p>
         <div id="submission-result" class="form-result" role="status" aria-live="polite"></div>
       </div>
     </form>

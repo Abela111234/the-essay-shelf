@@ -14,27 +14,54 @@
     attributionType.addEventListener('change', update); update();
   }
 
+
+  const otherFieldPairs = ['university', 'country'];
+  const updateOtherField = (name) => {
+    const field = document.querySelector('[data-other-field="' + name + '"]');
+    const wrap = document.querySelector('#' + name + '-other-wrap');
+    const other = document.querySelector('[data-other-value="' + name + '"]');
+    if (!field || !wrap || !other) return;
+    const show = field.value.trim().toLocaleLowerCase() === 'other';
+    wrap.hidden = !show;
+    other.required = show;
+    if (!show) other.value = '';
+  };
+  otherFieldPairs.forEach(name => {
+    const field = document.querySelector('[data-other-field="' + name + '"]');
+    const other = document.querySelector('[data-other-value="' + name + '"]');
+    field?.addEventListener('input', () => updateOtherField(name));
+    other?.addEventListener('input', () => updateOtherField(name));
+    updateOtherField(name);
+  });
+
   const resultText = (node, message, kind = '') => { if (!node) return; node.textContent = message; node.className = `form-result ${kind}`.trim(); };
   const submissionForm = document.querySelector('#submission-form');
   if (submissionForm) submissionForm.addEventListener('submit', async event => {
     event.preventDefault();
     const result = document.querySelector('#submission-result');
     const button = submissionForm.querySelector('button[type=submit]');
+    otherFieldPairs.forEach(updateOtherField);
     if (!submissionForm.reportValidity()) return;
     button.disabled = true; button.textContent = 'Sending…';
     try {
       const formData = new FormData(submissionForm);
+      otherFieldPairs.forEach(name => {
+        const field = submissionForm.querySelector('[data-other-field="' + name + '"]');
+        const other = submissionForm.querySelector('[data-other-value="' + name + '"]');
+        if (field?.value.trim().toLocaleLowerCase() === 'other') formData.set(name, other?.value.trim() || '');
+      });
       // Keep the same idempotency key after an ambiguous network failure; rotate only after confirmed success.
       const response = await fetch(submissionForm.action,{method:'POST',body:formData,headers:{'accept':'application/json'}});
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Your submission could not be sent.');
       submissionForm.reset();
+      otherFieldPairs.forEach(updateOtherField);
       const idempotency = submissionForm.querySelector('input[name=\"idempotencyKey\"]');
       if (idempotency) idempotency.value = Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
       resultText(result,`Thank you. Your reference is ${payload.reference}. ${payload.message || ''}`,'success');
       const counter = document.querySelector('#word-count'); if (counter) counter.textContent='0 words';
     } catch (error) { resultText(result,error.message || 'A network error occurred. Please try again.','error'); }
-    finally { button.disabled=false; button.innerHTML='Send my essay <span aria-hidden="true">→</span>'; }
+    finally { button.disabled=false; button.innerHTML='Submit for review <span aria-hidden="true">↗</span>'; }
   });
 
   const removalForm = document.querySelector('#removal-form');
