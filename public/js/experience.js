@@ -8,7 +8,7 @@
   const header = document.querySelector('[data-scroll-header]');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (header && !reduceMotion) {
+  if (header && !reduceMotion && document.body.dataset.page !== 'home') {
     let previousY = window.scrollY;
     let previousTime = performance.now();
     let direction = 0;
