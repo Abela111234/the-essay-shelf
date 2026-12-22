@@ -1,4 +1,10 @@
 ---
+import { Image } from 'astro:assets';
+import logoMark from '../assets/brand/tes-color-mark.svg';
+// Legacy WebP marks remain in src/assets/brand for older compatibility routes.
+import legacyEmblem from '../assets/brand/tes-bookshelf-emblem.webp';
+import legacyLogo from '../assets/brand/the-essay-shelf-logo.webp';
+
 interface Props {
   title: string;
   description: string;
@@ -12,8 +18,7 @@ interface Props {
 const { title, description, active = '', canonical, noindex = false, interactive = false, turnstile = false, jsonLd } = Astro.props;
 const baseUrl = String(Astro.site || 'https://theessayshelf.org').replace(/\/$/, '');
 const canonicalUrl = canonical || `${baseUrl}${Astro.url.pathname}`;
-const logoPath = '/images/tes-color-mark.svg';
-const absoluteLogo = new URL(logoPath, Astro.url).href;
+const absoluteLogo = new URL(logoMark.src, Astro.url).href;
 const schemaText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') : '';
 const year = new Date().getUTCFullYear();
 const navItems = [
@@ -41,7 +46,7 @@ const navItems = [
     <meta property="og:description" content={description} />
     <meta property="og:image" content={absoluteLogo} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href={logoPath} type="image/svg+xml" />
+    <link rel="icon" href={logoMark.src} type="image/svg+xml" />
     <link rel="stylesheet" href="/css/site.css" />
     <link rel="stylesheet" href="/css/redesign.css" />
     <link rel="stylesheet" href="/css/experience.css" />
@@ -53,7 +58,7 @@ const navItems = [
     <header class="site-header" data-scroll-header>
       <div class="nav-wrap">
         <a class="brand" href="/" aria-label="The Essay Shelf home">
-          <span class="brand-mark"><img src={logoPath} alt="" width="42" height="42" /></span>
+          <span class="brand-mark"><Image src={logoMark} alt="" width={42} height={42} /></span>
           <span class="brand-copy">The Essay Shelf</span>
         </a>
         <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
@@ -72,7 +77,7 @@ const navItems = [
       <div class="footer-inner">
         <div class="footer-identity">
           <a class="footer-brand" href="/">
-            <img src={logoPath} alt="" width="42" height="42" />
+            <Image src={logoMark} alt="" width={42} height={42} />
             <span>The Essay Shelf</span>
           </a>
           <p>A free collection of college application essays shared by their authors.</p>

@@ -1,6 +1,10 @@
 ---
+import { Image } from 'astro:assets';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import EssayRow from '../components/EssayRow.astro';
+import logoMark from '../assets/brand/tes-color-mark.svg';
+import heroImage from '../assets/photography/tes-hero-library.jpg';
+import readingImage from '../assets/photography/tes-reading-detail.jpg';
 import { env } from 'cloudflare:workers';
 import { listPublishedEssays } from '../lib/d1';
 
@@ -11,12 +15,12 @@ const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Th
 <SiteLayout title="The Essay Shelf — College essays shared by students" description="Read college application essays shared by the people who wrote them." active="home" jsonLd={schema}>
   <section class="cinema-hero" data-cinema-hero>
     <div class="cinema-backdrop" aria-hidden="true">
-      <img src="/images/tes-hero-library.jpg" alt="" fetchpriority="high" />
+      <Image src={heroImage} alt="" width={2400} height={1600} loading="eager" fetchpriority="high" />
     </div>
     <div class="cinema-shade" aria-hidden="true"></div>
     <div class="cinema-content">
       <div class="cinema-logo-wrap">
-        <img src="/images/tes-color-mark.svg" alt="The Essay Shelf" width="480" height="480" class="cinema-logo" />
+        <Image src={logoMark} alt="The Essay Shelf" width={480} height={480} loading="eager" class="cinema-logo" />
       </div>
       <h1>College essays,<br /><em>shared by students.</em></h1>
       <a class="cinema-enter" href="/essays">Browse essays <span aria-hidden="true">↗</span></a>
@@ -38,7 +42,7 @@ const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Th
   </section>
 
   <section class="home-image-break">
-    <img src="/images/tes-reading-detail.jpg" alt="An open book and handwritten notes on a desk" loading="lazy" />
+    <Image src={readingImage} alt="An open book and handwritten notes on a desk" width={2000} height={1300} loading="lazy" />
     <div>
       <span class="section-index">CONTRIBUTE</span>
       <h2>Have an essay<br /><em>to share?</em></h2>
