@@ -1,4 +1,7 @@
 ---
+import { Image } from 'astro:assets';
+import homeHeroImage from '../assets/photography/tes-home-hero-paper.jpg';
+import homeReadingImage from '../assets/photography/tes-home-reading-desk.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { env } from 'cloudflare:workers';
 import { listPublishedEssays } from '../lib/d1';
@@ -42,7 +45,8 @@ const schema = {
 
     {leadEssay ? (
       <article class="home-featured" aria-label="Featured student essay">
-        <a class="home-feature-art" data-theme={leadEssay.category} href={essayUrl(leadEssay.slug)} aria-label={`Read ${leadEssay.title}`}>
+        <a class="home-feature-art has-photo" data-theme={leadEssay.category} href={essayUrl(leadEssay.slug)} aria-label={`Read ${leadEssay.title}`}>
+          <Image src={homeHeroImage} alt="A quiet reading space with open pages and natural light." class="home-feature-photo" loading="eager" />
           <span class="home-feature-art-label">{leadEssay.category}</span>
           <blockquote class="home-feature-art-quote">{excerptFor(leadEssay.excerpt ?? leadEssay.essay_text, 132)}</blockquote>
           <span class="home-feature-art-signature">An excerpt from a student essay</span>
@@ -126,8 +130,8 @@ const schema = {
       <p>Have an essay you're proud of? Share it with students who are starting their own journey. You keep your copyright and choose how your name appears.</p>
       <a class="home-invitation-link" href="/contribute">Share your essay</a>
     </div>
-    <div class="home-paper-object" aria-hidden="true">
-      <p>Your story belongs here, too.</p>
-    </div>
+    <figure class="home-paper-object">
+      <Image src={homeReadingImage} alt="An open notebook and reading materials arranged on a desk." class="home-reading-photo" loading="lazy" />
+    </figure>
   </section>
 </SiteLayout>

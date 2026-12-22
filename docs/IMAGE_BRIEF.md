@@ -1,20 +1,24 @@
 # The Essay Shelf — image brief
 
-Place the following original, properly licensed images in `public/images/` using these exact filenames.
+## Current approved file locations
 
-## 1. `tes-hero-library.jpg` — required
-- Wide landscape photograph, ideally 2400 × 1600 px or larger.
-- A beautiful, contemporary reading room or intimate independent library: tall windows, soft daylight, shelves, a table with a few open books.
-- Composition: keep the central area relatively uncluttered because the headline and logo sit in the middle. Put visual detail toward the edges.
-- Mood: cinematic, calm, intelligent, quietly aspirational. Cool daylight, natural shadows, deep blue-grey tones.
-- Avoid: people looking at camera, staged graduation caps, obvious stock-photo smiles, visible brand names, text, watermarks.
+Store the supplied, original images in `src/assets/photography/` under these exact names:
 
-## 2. `tes-reading-detail.jpg` — recommended
-- Wide landscape photograph, ideally 2000 × 1300 px or larger.
-- Close-up of an open notebook or book, handwritten annotations, a pen, and natural window light.
-- Composition: subject weighted to the left or right with some darker negative space for the text overlay.
-- Mood: tactile, thoughtful, real; restrained blue-grey and warm paper tones.
-- Avoid legible private information, visible names, watermarks, or fake handwriting overlays.
+| Filename | Intended placement | Visual role |
+|---|---|---|
+| `tes-home-hero-paper.jpg` | Homepage featured-story panel | Paper, books or a quiet reading scene behind the featured essay excerpt |
+| `tes-home-reading-desk.jpg` | Homepage contribution section | Reading desk detail; supports the invitation to contribute |
+| `tes-about-window-study.jpg` | About page | Quiet study scene with natural window light |
+| `tes-essays-index-paper.jpg` | Essays index introduction | Printed pages or notes that visually introduce the collection |
+
+## Image handling
+
+- Import images from `src/assets/photography/` using `astro:assets`; do not reference these files as hard-coded public URLs.
+- Preserve the source image and its original dimensions. Use CSS cropping only where the layout requires it.
+- Write descriptive alt text for meaningful images. Use empty alt text only for images that are genuinely decorative.
+- Prefer responsive crops that keep books, paper and other focal objects visible on narrow screens.
+- Avoid text embedded in the photograph, watermarks, brand marks, or identifiable private information.
 
 ## Image rights
-Pinterest is an inspiration source, not permission to reuse an image. Use images you own, have permission to use, or that are explicitly licensed for website publication. Save the original source and license/permission details alongside the asset.
+
+Use images TES owns, has permission to publish, or that carry a licence permitting this use. Pinterest and other inspiration sources are not permission to reproduce a photograph. Record the source and licence or permission details before publication.

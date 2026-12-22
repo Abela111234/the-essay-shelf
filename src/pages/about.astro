@@ -1,5 +1,7 @@
 ---
 export const prerender = true;
+import { Image } from 'astro:assets';
+import aboutImage from '../assets/photography/tes-about-window-study.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ContentPage from '../components/ContentPage.astro';
 const blocks = [
@@ -10,5 +12,12 @@ const blocks = [
 ];
 ---
 <SiteLayout title="About The Essay Shelf" description="Learn what The Essay Shelf publishes, how the collection works and who runs the project." active="about">
-  <ContentPage title="About The Essay Shelf" eyebrow="About TES" intro="The Essay Shelf is a free collection of college application essays shared by their authors." blocks={blocks} />
+  <div class="about-page-layout">
+    <div class="about-page-copy">
+      <ContentPage title="About The Essay Shelf" eyebrow="About TES" intro="The Essay Shelf is a free collection of college application essays shared by their authors." blocks={blocks} />
+    </div>
+    <figure class="about-page-image">
+      <Image src={aboutImage} alt="A quiet study space beside a window, with soft natural light." loading="lazy" />
+    </figure>
+  </div>
 </SiteLayout>
