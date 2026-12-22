@@ -37,6 +37,8 @@ const clearFilterHref = (key: string) => {
 };
 const universityOptions = [...new Set([...filters.universities, ...UNIVERSITIES])].sort((a, b) => a.localeCompare(b));
 const countryOptions = [...new Set([...filters.countries, ...COUNTRIES])].sort((a, b) => a.localeCompare(b));
+const categories = ['Personal statement', 'Community and identity', 'Academic interest', 'Challenge and growth', 'Why this university', 'Extracurricular experience', 'Other supplement'];
+const categoryOptions = [...new Set([...filters.categories, ...categories])].sort((a, b) => a.localeCompare(b));
 const activeFilters = [
   ['q', query.q, 'Search'], ['category', query.category, 'Category'], ['university', query.university, 'University'],
   ['country', query.country, 'Country'], ['year', query.year, 'Year'],
@@ -64,9 +66,13 @@ const activeFilters = [
         </div>
         <div class="filter-field">
           <label for="category">Category</label>
+          <div class="select-search-field">
+            <label for="category-filter-search">Search categories</label>
+            <input id="category-filter-search" type="search" data-filter-select="category" autocomplete="off" placeholder="Type a category" aria-controls="category" />
+          </div>
           <select id="category" name="category">
             <option value="">All categories</option>
-            {filters.categories.map((value) => <option value={value} selected={value === query.category}>{value}</option>)}
+            {categoryOptions.map((value) => <option value={value} selected={value === query.category}>{value}</option>)}
           </select>
         </div>
         <div class="filter-field">
@@ -85,6 +91,10 @@ const activeFilters = [
         </div>
         <div class="filter-field">
           <label for="year">Application year</label>
+          <div class="select-search-field">
+            <label for="year-filter-search">Search years</label>
+            <input id="year-filter-search" type="search" data-filter-select="year" autocomplete="off" placeholder="Type a year" aria-controls="year" />
+          </div>
           <select id="year" name="year">
             <option value="">All years</option>
             {filters.years.map((value) => <option value={value} selected={String(value) === query.year}>{value}</option>)}
