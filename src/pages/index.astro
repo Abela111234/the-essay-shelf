@@ -1,5 +1,6 @@
 ---
 import { Image } from 'astro:assets';
+import BrandMark from '../components/BrandMark.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import EssayRow from '../components/EssayRow.astro';
 import logo from '../assets/brand/the-essay-shelf-logo.webp';
@@ -20,7 +21,7 @@ const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Th
     <div class="cinema-shade" aria-hidden="true"></div>
     <div class="cinema-content">
       <div class="cinema-logo-wrap">
-        <Image src={logo} alt="The Essay Shelf" width={480} height={480} loading="eager" class="cinema-logo" />
+        <BrandMark id="tes-home-logo" image={logo} size={180} class="cinema-logo" label="The Essay Shelf original logo" />
       </div>
       <h1>College essays,<br /><em>shared by students.</em></h1>
       <a class="cinema-enter" href="/essays">Explore the collection <span aria-hidden="true">↗</span></a>
