@@ -64,6 +64,7 @@ const initSiteInteractions = () => {
       if (!response.ok) throw new Error(payload.error || 'Your submission could not be sent.');
       submissionForm.reset();
       otherFieldPairs.forEach(updateOtherField);
+      attributionType?.dispatchEvent(new Event('change', { bubbles: true }));
       const idempotency = submissionForm.querySelector('input[name=\"idempotencyKey\"]');
       if (idempotency) idempotency.value = Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
       resultText(result,`Thank you. Your reference is ${payload.reference}. ${payload.message || ''}`,'success');
