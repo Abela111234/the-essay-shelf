@@ -337,3 +337,26 @@ body[data-page="home"] .home-invitation {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Long-form copy and section introductions share the same reading measure. */
+main .page-hero > p:last-child,
+main .prose-block p,
+body[data-page="home"] .home-library-heading p,
+body[data-page="home"] .home-invitation p {
+  max-width: 60ch;
+}
+
+/* Keep the About introduction a card while using the same card inset. */
+.about-page-copy .content-hero {
+  margin-bottom: var(--layout-space-32);
+  padding: var(--layout-card-padding);
+}
+
+/* Two form columns need enough width for both cards to breathe. */
+@media (max-width: 899px) {
+  main .form-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--layout-space-32);
+  }
+}
