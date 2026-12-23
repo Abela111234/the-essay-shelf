@@ -1,11 +1,85 @@
 (() => {
   if (document.documentElement.dataset.tesSiteHandlersInstalled === 'true') return;
   document.documentElement.dataset.tesSiteHandlersInstalled = 'true';
-  let lastSitePageKey = '';
+  let dirtySubmission = false;
+  let currentSubmissionUrl = '';
+  let pendingNavigation = null;
+  let pendingBackNavigation = false;
+  let allowBackOnce = false;
+
+  const showUnsavedDialog = () => {
+    const dialog = document.querySelector('#unsaved-confirm-dialog');
+    if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+  };
+
+  const initPersistentFormGuards = () => {
+    document.addEventListener('input', (event) => {
+      if (event.target instanceof Element && event.target.closest('#submission-form')) dirtySubmission = true;
+    });
+    document.addEventListener('change', (event) => {
+      if (event.target instanceof Element && event.target.closest('#submission-form')) dirtySubmission = true;
+    });
+
+    window.addEventListener('beforeunload', (event) => {
+      if (!dirtySubmission) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!dirtySubmission || !(event.target instanceof Element)) return;
+      const link = event.target.closest('a[href]');
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      const destination = new URL(link.href, window.location.href);
+      if (destination.origin !== window.location.origin) return;
+      if (destination.href === window.location.href) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      pendingNavigation = destination.href;
+      pendingBackNavigation = false;
+      showUnsavedDialog();
+    }, true);
+
+    window.addEventListener('popstate', (event) => {
+      if (allowBackOnce) {
+        allowBackOnce = false;
+        return;
+      }
+      if (!dirtySubmission || !currentSubmissionUrl) return;
+      event.stopImmediatePropagation();
+      history.pushState({ ...(history.state || {}), __tesDirtyGuard: true }, '', currentSubmissionUrl);
+      pendingNavigation = null;
+      pendingBackNavigation = true;
+      showUnsavedDialog();
+    }, true);
+  };
+
+  initPersistentFormGuards();
+
+  document.addEventListener('close', (event) => {
+    const dialog = event.target;
+    if (!(dialog instanceof HTMLDialogElement) || dialog.id !== 'unsaved-confirm-dialog') return;
+    if (dialog.returnValue === 'leave') {
+      dirtySubmission = false;
+      if (pendingBackNavigation) {
+        allowBackOnce = true;
+        history.back();
+      } else if (pendingNavigation) {
+        window.location.assign(pendingNavigation);
+      }
+    }
+    pendingNavigation = null;
+    pendingBackNavigation = false;
+  }, true);
+
 const initSiteInteractions = () => {
+  dirtySubmission = false;
   const pageKey = window.location.pathname + window.location.search;
-  if (pageKey === lastSitePageKey) return;
-  lastSitePageKey = pageKey;
+  currentSubmissionUrl = document.querySelector('#submission-form') ? window.location.href : '';
+  const submissionForm = document.querySelector('#submission-form');
+  if (submissionForm && !history.state?.__tesDirtyGuard) {
+    history.pushState({ ...(history.state || {}), __tesDirtyGuard: true }, '', window.location.href);
+  }
   const essayText = document.querySelector('#essayText');
   const wordCount = document.querySelector('#word-count');
   if (essayText && wordCount) {
@@ -13,14 +87,23 @@ const initSiteInteractions = () => {
     essayText.addEventListener('input', update); update();
   }
 
-  const attributionType = document.querySelector('#attributionType');
-  const attributionValue = document.querySelector('#attributionType-value');
+  const attributionTypes = Array.from(document.querySelectorAll('input[name="attributionType"]'));
   const attributionWrap = document.querySelector('#attribution-name-wrap');
   const attributionName = document.querySelector('#attributionName');
-  if (attributionType && attributionValue && attributionWrap && attributionName) {
-    const update = () => { const show = Boolean(attributionValue.value) && attributionValue.value !== 'anonymous'; attributionWrap.hidden = !show; attributionName.required = show; };
-    attributionType.addEventListener('change', update); attributionType.addEventListener('input', update); update();
-  }
+  const updateCredit = () => {
+    if (!attributionTypes.length || !attributionWrap || !attributionName) return;
+    const creditByName = attributionTypes.some((radio) => radio.checked && radio.value === 'preferred_name');
+    attributionWrap.classList.toggle('is-visible', creditByName);
+    attributionWrap.setAttribute('aria-hidden', String(!creditByName));
+    attributionName.disabled = !creditByName;
+    attributionName.required = creditByName;
+    if (!creditByName) {
+      attributionName.value = '';
+      attributionName.setCustomValidity('');
+    }
+  };
+  attributionTypes.forEach((radio) => radio.addEventListener('change', updateCredit));
+  updateCredit();
 
 
   const otherFieldPairs = ['university', 'country'];
@@ -44,12 +127,65 @@ const initSiteInteractions = () => {
   });
 
   const resultText = (node, message, kind = '') => { if (!node) return; node.textContent = message; node.className = `form-result ${kind}`.trim(); };
-  const submissionForm = document.querySelector('#submission-form');
+  if (submissionForm) {
+    submissionForm.querySelectorAll('[maxlength]').forEach((field) => {
+      const max = Number(field.getAttribute('maxlength'));
+      if (!max || field.dataset.counterReady === 'true') return;
+      field.dataset.counterReady = 'true';
+      const counter = document.createElement('span');
+      counter.className = 'tes-character-count';
+      counter.hidden = true;
+      counter.setAttribute('aria-live', 'polite');
+      counter.textContent = `0/${max}`;
+      field.insertAdjacentElement('afterend', counter);
+      const updateCounter = () => {
+        if (field.value.length > max) field.value = field.value.slice(0, max);
+        const length = field.value.length;
+        counter.textContent = `${length}/${max}`;
+        counter.hidden = length < Math.ceil(max * .8);
+        counter.classList.toggle('is-near-limit', length >= Math.ceil(max * .8));
+        counter.classList.toggle('is-at-limit', length >= max);
+      };
+      field.addEventListener('input', updateCounter);
+      updateCounter();
+    });
+  }
   if (submissionForm) submissionForm.addEventListener('submit', async event => {
     event.preventDefault();
     const result = document.querySelector('#submission-result');
     const button = submissionForm.querySelector('button[type=submit]');
     otherFieldPairs.forEach(updateOtherField);
+    submissionForm.querySelectorAll('input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]), textarea').forEach((field) => {
+      if (!field.disabled) field.value = field.value.trim();
+    });
+    const meaningful = (value, minCount, minDistinct, maxDominantShare) => {
+      const chars = Array.from(value.normalize('NFKC').toLocaleLowerCase().match(/[\\p{L}\\p{N}]/gu) || []);
+      const counts = new Map();
+      chars.forEach((char) => counts.set(char, (counts.get(char) || 0) + 1));
+      const dominant = chars.length ? Math.max(...counts.values()) / chars.length : 1;
+      return chars.length >= minCount && counts.size >= minDistinct && dominant <= maxDominantShare;
+    };
+    submissionForm.querySelectorAll('[data-meaningful-field]').forEach((field) => {
+      if (field.disabled) { field.setCustomValidity(''); return; }
+      let valid = true;
+      let message = '';
+      if (field.dataset.meaningfulField === 'title') {
+        valid = meaningful(field.value, 3, 3, .82);
+        message = 'Use a meaningful title with at least three different letters or numbers.';
+      } else if (field.dataset.meaningfulField === 'name') {
+        valid = meaningful(field.value, 2, 2, .85);
+        message = 'Enter a display name with at least two different letters or numbers.';
+      } else if (field.dataset.meaningfulField === 'essay') {
+        valid = field.value.length >= 120 && meaningful(field.value, 60, 8, .45);
+        message = 'Paste a genuine essay of at least 120 characters. Emoji-only or repeated-character text is not accepted.';
+      }
+      field.setCustomValidity(valid ? '' : message);
+    });
+    const email = submissionForm.querySelector('#contactEmail');
+    if (email) {
+      const strictEmail = /^[A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
+      email.setCustomValidity(strictEmail.test(email.value) && email.value.length <= 254 ? '' : 'Enter a valid email address.');
+    }
     if (!submissionForm.reportValidity()) return;
     button.disabled = true; button.textContent = 'Sending…';
     try {
@@ -65,7 +201,8 @@ const initSiteInteractions = () => {
       if (!response.ok) throw new Error(payload.error || 'Your submission could not be sent.');
       submissionForm.reset();
       otherFieldPairs.forEach(updateOtherField);
-      attributionType?.dispatchEvent(new Event('change', { bubbles: true }));
+      attributionTypes.forEach((radio) => radio.dispatchEvent(new Event('change', { bubbles: true })));
+      dirtySubmission = false;
       const idempotency = submissionForm.querySelector('input[name=\"idempotencyKey\"]');
       if (idempotency) idempotency.value = Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
       resultText(result,`Thank you. Your reference is ${payload.reference}. ${payload.message || ''}`,'success');
@@ -138,5 +275,4 @@ const initSiteInteractions = () => {
 };
 
 document.addEventListener('astro:page-load', initSiteInteractions);
-initSiteInteractions();
 })();
