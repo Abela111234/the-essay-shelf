@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
-const baseUrl = 'http://127.0.0.1:4321';
+const baseUrl = 'http://localhost:4321';
 const widths = [375, 414];
 const routes = [
   { path: '/', name: 'home' },
