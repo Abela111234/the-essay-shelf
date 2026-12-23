@@ -1,4 +1,8 @@
-(() => {
+let lastSitePageKey = '';
+const initSiteInteractions = () => {
+  const pageKey = window.location.pathname + window.location.search;
+  if (pageKey === lastSitePageKey) return;
+  lastSitePageKey = pageKey;
   const essayText = document.querySelector('#essayText');
   const wordCount = document.querySelector('#word-count');
   if (essayText && wordCount) {
@@ -126,4 +130,7 @@
     try {const response=await fetch(`/api/admin/submissions/${encodeURIComponent(ref)}/${action}`,{method:'POST',headers:{'x-csrf-token':csrf,accept:'application/json'}});const data=await response.json();if(!response.ok)throw new Error(data.error||'Action failed.');resultText(result,data.message,'success');setTimeout(()=>location.reload(),650);}
     catch(error){resultText(result,error.message,'error');actionButton.disabled=false;}
   });
-})();
+};
+
+document.addEventListener('astro:page-load', initSiteInteractions);
+initSiteInteractions();
