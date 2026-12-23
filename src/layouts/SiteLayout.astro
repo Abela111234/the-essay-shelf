@@ -59,7 +59,7 @@ const navItems = [
     {turnstile && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
     {jsonLd && <script type="application/ld+json" nonce={Astro.locals.cspNonce} set:html={schemaText} />}
   </head>
-  <body data-page={active}>
+  <body data-page={active} data-interactive-page={interactive ? 'true' : 'false'}>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="header-top-sentinel" data-header-sentinel aria-hidden="true"></div>
     <header class="site-header" data-scroll-header>
