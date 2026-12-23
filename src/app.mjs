@@ -290,7 +290,7 @@ export function createApp({ db, env = process.env, privateDir = './var/private',
         if (!rateLimit(db,getClientHash(request,env),'contact',5,60)) return jsonResponse({error:'Too many messages. Try again later.'},429);
         db.prepare("INSERT INTO contact_messages (id,sender_email_enc,message,status,created_at,updated_at) VALUES (?,?,?,'received',?,?)")
           .run(newId(),encryptPrivate(email,env),encryptPrivate(message,env),isoNow(),isoNow());
-        return jsonResponse({ok:true,message:'Your message has been saved in The Essay Shelf’s private contact inbox. I read messages there; no automatic email is sent.'},201);
+        return jsonResponse({ok:true,message:'Your message has been received. The TES team will review it.'},201);
       }
       if (method === 'POST' && path === '/api/removal-requests') {
         if (!isSameOrigin(request,env)) return jsonResponse({error:'Cross-origin request rejected.'},403);
