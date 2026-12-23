@@ -321,3 +321,19 @@ main .form-section {
 @media (prefers-reduced-motion: reduce) {
   .page-container { scroll-behavior: auto; }
 }
+
+
+/* Full-bleed sections delegate all horizontal spacing to their inner container. */
+main .page-hero.full-bleed {
+  padding-inline: 0;
+}
+
+body[data-page="home"] .home-invitation {
+  padding-inline: 0;
+}
+
+@media (max-width: 639px) {
+  main .form-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
