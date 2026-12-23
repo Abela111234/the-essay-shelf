@@ -12,6 +12,45 @@ const failures = [];
 const records = [];
 await mkdir('artifacts', { recursive: true });
 
+async function verifyMobileMenu(page, route, width) {
+  const failures = [];
+  const menu = page.locator('.menu-disclosure');
+  const summary = menu.locator('summary');
+  if (!(await summary.isVisible())) {
+    return [`${route.path} at ${width}px does not expose the mobile menu control`];
+  }
+
+  const isOpen = () => menu.evaluate(node => node.open);
+  if (await isOpen()) failures.push(`${route.path} at ${width}px initializes the navigation menu open`);
+
+  await summary.click();
+  if (!(await isOpen())) failures.push(`${route.path} at ${width}px did not open from the menu control`);
+
+  // Outside press must close an open disclosure.
+  await page.locator('main').click({ position: { x: 6, y: 6 } });
+  if (await isOpen()) failures.push(`${route.path} at ${width}px did not close after an outside click`);
+
+  // Escape must close the disclosure and return focus to the summary.
+  await summary.click();
+  await page.keyboard.press('Escape');
+  if (await isOpen()) failures.push(`${route.path} at ${width}px did not close on Escape`);
+  const focusReturned = await summary.evaluate(node => document.activeElement === node);
+  if (!focusReturned) failures.push(`${route.path} at ${width}px did not return focus to the menu control after Escape`);
+
+  // Follow a real same-origin navigation from an open menu and confirm the
+  // destination starts with a closed disclosure.
+  const destination = route.path === '/essays' ? '/about' : '/essays';
+  await summary.click();
+  await Promise.all([
+    page.waitForURL(url => url.pathname === destination, { timeout: 15000 }),
+    menu.locator(`a[href="${destination}"]`).click(),
+  ]);
+  const destinationOpen = await page.locator('.menu-disclosure').evaluate(node => node.open);
+  if (destinationOpen) failures.push(`${route.path} at ${width}px navigated to ${destination} with the menu still open`);
+
+  return failures;
+}
+
 const browser = await chromium.launch({ headless: true });
 try {
   for (const width of widths) {
@@ -87,6 +126,7 @@ try {
         }
       }
       if (pageErrors.length) failures.push(`${route.path} at ${width}px had browser errors: ${pageErrors.join('; ')}`);
+      failures.push(...await verifyMobileMenu(page, route, width));
     }
     await page.close();
   }
