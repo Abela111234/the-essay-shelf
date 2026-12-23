@@ -61,3 +61,28 @@ export function safeText(value, max, field, { min = 0, optional = false } = {}) 
   if (text.length < min || text.length > max) throw Object.assign(new Error(`${field} must be between ${min} and ${max} characters.`), { status:400 });
   return text;
 }
+
+export function requireMeaningfulText(value, field, {
+  minLettersOrNumbers = 2,
+  minDistinct = 2,
+  maxDominantShare = 0.85,
+} = {}) {
+  const text = String(value ?? '').trim();
+  const characters = [...(text.normalize('NFKC').toLocaleLowerCase().match(/[\\p{L}\\p{N}]/gu) || [])];
+  const counts = new Map();
+  for (const character of characters) counts.set(character, (counts.get(character) || 0) + 1);
+  const dominantShare = characters.length
+    ? Math.max(...counts.values()) / characters.length
+    : 1;
+  if (
+    characters.length < minLettersOrNumbers
+    || counts.size < minDistinct
+    || dominantShare > maxDominantShare
+  ) {
+    throw Object.assign(
+      new Error(`${field} needs meaningful letters or numbers. Emoji-only, symbol-only, and repeated-character entries are not accepted.`),
+      { status: 400 },
+    );
+  }
+  return text;
+}
