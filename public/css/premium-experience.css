@@ -283,7 +283,7 @@ body[data-page="home"] .home-invitation::after {
   position: absolute;
   z-index: 0;
   inset: 0;
-  background-image: url("/images/film-grain.svg"));
+  background-image: url("/images/film-grain.svg");
   background-size: 180px 180px;
   content: "";
   mix-blend-mode: soft-light;
