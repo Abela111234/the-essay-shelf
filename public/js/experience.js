@@ -33,10 +33,10 @@
   const refreshPersistentHeader = () => {
     const header = document.querySelector('[data-scroll-header]');
     if (!header) return;
-    const currentPath = window.location.pathname.replace(/\\/$/, '') || '/';
+    const currentPath = window.location.pathname.endsWith('/') ? window.location.pathname.slice(0, -1) || '/' : window.location.pathname;
     header.querySelectorAll('nav a[href]').forEach((link) => {
       const url = new URL(link.href, window.location.origin);
-      const path = url.pathname.replace(/\\/$/, '') || '/';
+      const path = url.pathname.endsWith('/') ? url.pathname.slice(0, -1) || '/' : url.pathname;
       const active = path === currentPath && url.origin === window.location.origin;
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -64,52 +64,56 @@
   };
 
   const initialiseComboboxes = (signal) => {
-    document.querySelectorAll('[data-combobox]').forEach((combobox) => {
+    const pending = new Set(document.querySelectorAll('[data-combobox]'));
+    let comboObserver = null;
+
+    const setup = (combobox) => {
+      if (!pending.has(combobox)) return;
+      pending.delete(combobox);
+      comboObserver?.unobserve(combobox);
       const input = combobox.querySelector('[data-combobox-input]');
       const valueField = combobox.querySelector('[data-combobox-value]');
       const panel = combobox.querySelector('[data-combobox-panel]');
-      const options = Array.from(combobox.querySelectorAll('[data-combobox-option]'));
       const empty = combobox.querySelector('[data-combobox-empty]');
       if (!input || !valueField || !panel) return;
 
+      const options = Array.from(combobox.querySelectorAll('[data-combobox-option]'));
       const allowCustom = combobox.dataset.allowCustom === 'true';
-      const normalise = (value) => String(value || '').normalize('NFKD')
-        .replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase().trim();
+      const normalise = (value) => String(value || '').normalize('NFKD').toLocaleLowerCase().trim();
+      const indexed = options.map((node) => ({
+        node,
+        label: normalise(node.dataset.label || node.textContent),
+        value: normalise(node.dataset.value),
+      }));
       let activeIndex = -1;
-      const visibleOptions = () => options.filter((option) => !option.hidden);
+      const visible = () => indexed.filter((entry) => !entry.node.hidden);
 
       const updateSelection = () => {
-        const typed = input.value.trim();
-        const typedNormal = normalise(typed);
-        const match = options.find((option) =>
-          normalise(option.dataset.value) === typedNormal
-          || normalise(option.dataset.label || option.textContent) === typedNormal
-        );
+        const typed = normalise(input.value);
+        const match = indexed.find((entry) => entry.label === typed || entry.value === typed);
         if (match) {
-          valueField.value = match.dataset.value || '';
+          valueField.value = match.node.dataset.value || '';
           input.setCustomValidity('');
         } else if (allowCustom) {
-          valueField.value = typed;
+          valueField.value = input.value.trim();
           input.setCustomValidity('');
         } else {
           valueField.value = '';
-          input.setCustomValidity(typed ? 'Choose an option from the list.' : '');
+          input.setCustomValidity(input.value.trim() ? 'Choose an option from the list.' : '');
         }
-        options.forEach((option) => option.setAttribute('aria-selected', String(option === match)));
+        indexed.forEach((entry) => entry.node.setAttribute('aria-selected', String(entry === match)));
       };
 
       const filterOptions = () => {
         const query = normalise(input.value);
-        const currentLabel = options.find((option) => option.dataset.value === valueField.value)?.dataset.label;
-        const effectiveQuery = currentLabel && normalise(currentLabel) === query ? '' : query;
+        const chosen = indexed.find((entry) => entry.node.dataset.value === valueField.value);
+        const needle = chosen && chosen.label === query ? '' : query;
         let count = 0;
-        options.forEach((option) => {
-          const matches = !effectiveQuery
-            || normalise(option.dataset.label || option.textContent).includes(effectiveQuery)
-            || normalise(option.dataset.value).includes(effectiveQuery);
-          option.hidden = !matches;
-          option.toggleAttribute('data-active', false);
-          if (matches) count += 1;
+        indexed.forEach((entry) => {
+          const match = !needle || entry.label.includes(needle) || entry.value.includes(needle);
+          entry.node.hidden = !match;
+          entry.node.removeAttribute('data-active');
+          if (match) count += 1;
         });
         if (empty) empty.hidden = count > 0;
         activeIndex = -1;
@@ -123,26 +127,26 @@
         else {
           activeIndex = -1;
           input.removeAttribute('aria-activedescendant');
-          options.forEach((option) => option.removeAttribute('data-active'));
+          options.forEach((node) => node.removeAttribute('data-active'));
         }
       };
 
       const setActive = (index) => {
-        const visible = visibleOptions();
-        if (!visible.length) return;
-        activeIndex = Math.max(0, Math.min(index, visible.length - 1));
-        visible.forEach((option, i) => option.toggleAttribute('data-active', i === activeIndex));
-        const active = visible[activeIndex];
-        input.setAttribute('aria-activedescendant', active.id || '');
-        active.scrollIntoView({ block: 'nearest' });
+        const candidates = visible();
+        if (!candidates.length) return;
+        activeIndex = Math.max(0, Math.min(index, candidates.length - 1));
+        candidates.forEach((entry, i) => entry.node.toggleAttribute('data-active', i === activeIndex));
+        const node = candidates[activeIndex].node;
+        input.setAttribute('aria-activedescendant', node.id || '');
+        node.scrollIntoView({ block: 'nearest' });
       };
 
-      const choose = (option) => {
-        if (!option || option.hidden) return;
-        input.value = option.dataset.label || option.textContent.trim();
-        valueField.value = option.dataset.value || '';
+      const choose = (node) => {
+        if (!node || node.hidden) return;
+        input.value = node.dataset.label || node.textContent.trim();
+        valueField.value = node.dataset.value || '';
         input.setCustomValidity('');
-        options.forEach((item) => item.setAttribute('aria-selected', String(item === option)));
+        options.forEach((option) => option.setAttribute('aria-selected', String(option === node)));
         setOpen(false);
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -164,27 +168,33 @@
         } else if (event.key === 'ArrowUp') {
           event.preventDefault();
           if (combobox.dataset.open !== 'true') setOpen(true);
-          setActive(activeIndex < 0 ? visibleOptions().length - 1 : activeIndex - 1);
+          setActive(activeIndex < 0 ? visible().length - 1 : activeIndex - 1);
         } else if (event.key === 'Enter' && combobox.dataset.open === 'true') {
-          const visible = visibleOptions();
-          if (activeIndex >= 0 && visible[activeIndex]) {
+          const candidates = visible();
+          if (activeIndex >= 0 && candidates[activeIndex]) {
             event.preventDefault();
-            choose(visible[activeIndex]);
-          } else if (visible.length === 1) {
+            choose(candidates[activeIndex].node);
+          } else if (candidates.length === 1) {
             event.preventDefault();
-            choose(visible[0]);
+            choose(candidates[0].node);
           } else updateSelection();
         } else if (event.key === 'Escape' && combobox.dataset.open === 'true') {
           event.preventDefault();
           setOpen(false);
-          input.value = options.find((option) => option.dataset.value === valueField.value)?.dataset.label
+          input.value = indexed.find((entry) => entry.node.dataset.value === valueField.value)?.node.dataset.label
             || (allowCustom ? valueField.value : '');
         }
       }, { signal });
-      options.forEach((option) => {
-        option.addEventListener('pointerdown', (event) => event.preventDefault(), { signal });
-        option.addEventListener('click', () => choose(option), { signal });
-      });
+
+      panel.addEventListener('pointerdown', (event) => {
+        if (event.target instanceof Element && event.target.closest('[data-combobox-option]')) event.preventDefault();
+      }, { signal });
+      panel.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const option = event.target.closest('[data-combobox-option]');
+        if (option && panel.contains(option)) choose(option);
+      }, { signal });
+
       input.addEventListener('blur', () => {
         window.setTimeout(() => {
           if (!combobox.contains(document.activeElement)) setOpen(false);
@@ -192,14 +202,31 @@
       }, { signal });
       input.closest('form')?.addEventListener('reset', () => {
         window.requestAnimationFrame(() => {
-          input.value = options.find((option) => option.dataset.value === valueField.value)?.dataset.label
+          input.value = indexed.find((entry) => entry.node.dataset.value === valueField.value)?.node.dataset.label
             || (allowCustom ? valueField.value : '');
           input.setCustomValidity('');
-          options.forEach((option) => option.setAttribute('aria-selected', String(option.dataset.value === valueField.value)));
+          options.forEach((node) => node.setAttribute('aria-selected', String(node.dataset.value === valueField.value)));
           setOpen(false);
         });
       }, { signal });
+
       updateSelection();
+      if (document.activeElement === input) setOpen(true);
+    };
+
+    if ('IntersectionObserver' in window) {
+      comboObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setup(entry.target);
+        });
+      }, { threshold: 0 });
+      observers.push(comboObserver);
+      pending.forEach((combobox) => comboObserver.observe(combobox));
+    } else {
+      pending.forEach(setup);
+    }
+    pending.forEach((combobox) => {
+      combobox.addEventListener('focusin', () => setup(combobox), { once: true, signal });
     });
 
     document.addEventListener('pointerdown', (event) => {
@@ -211,7 +238,7 @@
         input?.setAttribute('aria-expanded', 'false');
         input?.removeAttribute('aria-activedescendant');
         combobox.querySelector('[data-combobox-panel]')?.setAttribute('aria-hidden', 'true');
-        combobox.querySelectorAll('[data-combobox-option]').forEach((option) => option.removeAttribute('data-active'));
+        combobox.querySelectorAll('[data-combobox-option]').forEach((node) => node.removeAttribute('data-active'));
       });
     }, { signal });
   };
