@@ -13,6 +13,6 @@ Keep publishable photography in `src/assets/photography/` and import it through 
 | `isaac-benhesed-RqtElNpHcs8-unsplash.jpg` | Additional photography asset |
 | `maxime-galliot-BIqZgKZmu7w-unsplash.jpg` | Additional photography asset |
 
-Use Astro's `Picture` component with 800px and 1920px responsive widths, AVIF and WebP source sets, and the original JPEG as the fallback. The old `tes-home-hero-paper.jpg`, `tes-home-reading-desk.jpg`, `tes-about-window-study.jpg`, and `tes-essays-index-paper.jpg` source assets have been retired and removed.
+Use Astro's `Picture` component with 800px and 1920px responsive widths, AVIF and WebP source sets, and the original JPEG as the fallback. The four previous hero and page-introduction source assets have been retired and removed.
 
 Only publish photos TES owns or has permission to use. Keep source and permission records with the project documentation. Give each meaningful image concise, accurate alt text; decorative images should use empty alt text.
