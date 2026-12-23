@@ -428,3 +428,9 @@ main .form-section label {
 .footer-links > div > span {
   margin-bottom: var(--layout-space-8);
 }
+
+
+.about-page-copy .content-hero > p:last-child,
+.about-page-copy .prose-block p {
+  max-width: 60ch;
+}
