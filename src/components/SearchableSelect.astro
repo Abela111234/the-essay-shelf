@@ -1,0 +1,78 @@
+---
+type Option = string | { value: string; label: string };
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  options: Option[];
+  value?: string;
+  placeholder?: string;
+  required?: boolean;
+  allowCustom?: boolean;
+  otherField?: string;
+}
+const {
+  id,
+  name,
+  label,
+  options,
+  value = '',
+  placeholder = 'Choose an option',
+  required = false,
+  allowCustom = false,
+  otherField,
+} = Astro.props;
+const items = options.map((option) => typeof option === 'string' ? { value: option, label: option } : option);
+const selected = items.find((option) => option.value === value);
+const displayValue = selected?.label ?? (allowCustom ? value : '');
+---
+<div
+  class="tes-combobox"
+  data-combobox
+  data-combobox-id={id}
+  data-allow-custom={allowCustom ? 'true' : 'false'}
+>
+  <label class="tes-combobox-label" for={id}>
+    {label}{required && <span class="required" aria-hidden="true"> *</span>}
+  </label>
+  <div class="tes-combobox-control">
+    <input
+      id={id}
+      class="tes-combobox-input"
+      type="text"
+      value={displayValue}
+      placeholder={placeholder}
+      autocomplete="off"
+      autocapitalize="none"
+      spellcheck="false"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-haspopup="listbox"
+      aria-expanded="false"
+      aria-controls={`${id}-listbox`}
+      aria-required={required ? 'true' : 'false'}
+      required={required}
+      data-combobox-input
+      data-other-field={otherField}
+    />
+    <input type="hidden" id={`${id}-value`} name={name} value={value} data-combobox-value />
+    <span class="tes-combobox-chevron" aria-hidden="true">
+      <svg viewBox="0 0 20 20" fill="none"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </span>
+  </div>
+  <div class="tes-combobox-panel" id={`${id}-listbox`} role="listbox" aria-label={`${label} options`} data-combobox-panel aria-hidden="true">
+    {items.map((option, index) => (
+      <button
+        class="tes-combobox-option"
+        id={`${id}-option-${index}`}
+        type="button"
+        role="option"
+        aria-selected={option.value === value ? 'true' : 'false'}
+        data-combobox-option
+        data-value={option.value}
+        data-label={option.label}
+      >{option.label}</button>
+    ))}
+    <p class="tes-combobox-empty" data-combobox-empty hidden>No matching options.</p>
+  </div>
+</div>
