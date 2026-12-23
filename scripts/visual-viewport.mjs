@@ -1,0 +1,88 @@
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const baseUrl = 'http://127.0.0.1:8787';
+const widths = [375, 414];
+const routes = [
+  { path: '/', name: 'home' },
+  { path: '/about', name: 'about' },
+  { path: '/essays', name: 'essays' },
+];
+const failures = [];
+const records = [];
+await mkdir('artifacts', { recursive: true });
+
+const browser = await chromium.launch({ headless: true });
+try {
+  for (const width of widths) {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    for (const route of routes) {
+      const response = await page.goto(new URL(route.path, baseUrl).href, { waitUntil: 'networkidle', timeout: 45000 });
+      if (!response || !response.ok()) {
+        failures.push(`${route.path} at ${width}px returned ${response?.status() ?? 'no response'}`);
+      }
+
+      await page.screenshot({ path: `artifacts/${route.name}-${width}.png`, fullPage: true, animations: 'disabled' });
+      const metrics = await page.evaluate(() => {
+        const selectors = [
+          '.reading-room-hero',
+          '.home-invitation',
+          '.about-page-layout',
+          '.library-hero-with-image',
+        ];
+        const sections = {};
+        for (const selector of selectors) {
+          const node = document.querySelector(selector);
+          if (!node) continue;
+          const rect = node.getBoundingClientRect();
+          const before = getComputedStyle(node, '::before');
+          const image = node.querySelector('img') || (selector === '.reading-room-hero' ? document.querySelector('.home-hero-photo') : null);
+          sections[selector] = {
+            left: Math.round(rect.left * 10) / 10,
+            width: Math.round(rect.width * 10) / 10,
+            right: Math.round(rect.right * 10) / 10,
+            height: Math.round(rect.height * 10) / 10,
+            scrim: before.backgroundImage,
+            image: image ? {
+              position: getComputedStyle(image).position,
+              objectFit: getComputedStyle(image).objectFit,
+              objectPosition: getComputedStyle(image).objectPosition,
+              naturalWidth: image.naturalWidth,
+              naturalHeight: image.naturalHeight,
+              rectWidth: Math.round(image.getBoundingClientRect().width * 10) / 10,
+              rectHeight: Math.round(image.getBoundingClientRect().height * 10) / 10,
+            } : null,
+          };
+        }
+        return {
+          viewportWidth: innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          title: document.querySelector('h1')?.textContent?.trim() ?? null,
+          sections,
+        };
+      });
+      const record = { route: route.path, width, status: response?.status() ?? null, ...metrics, pageErrors };
+      records.push(record);
+      console.log(JSON.stringify(record));
+      if (metrics.documentWidth > width || metrics.bodyWidth > width) {
+        failures.push(`${route.path} at ${width}px has horizontal overflow (document ${metrics.documentWidth}px, body ${metrics.bodyWidth}px)`);
+      }
+      if (pageErrors.length) failures.push(`${route.path} at ${width}px had browser errors: ${pageErrors.join('; ')}`);
+    }
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+
+await import('node:fs/promises').then(({ writeFile }) => writeFile('artifacts/metrics.json', JSON.stringify(records, null, 2)));
+if (failures.length) {
+  console.error('VISUAL CHECK FAILURES:\n' + failures.map(item => '- ' + item).join('\n'));
+  process.exitCode = 1;
+} else {
+  console.log('All mobile route renders completed without horizontal overflow or uncaught browser errors.');
+}
