@@ -11,7 +11,7 @@ body[data-page="home"] {
   --room-white: #FAFBF8;
   --room-muted: #667579;
   --room-line: #D4DEDA;
-  --room-width: 84rem;
+  --room-width: 76rem;
   background: var(--room-mist);
   color: var(--room-graphite);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -591,7 +591,7 @@ body[data-page="home"] .home-paper-object p {
 /* Footer shares the new homepage palette without changing other routes. */
 body[data-page="home"] .site-footer {
   margin-top: 0;
-  padding: 2.5rem max(1rem, calc((100% - var(--room-width)) / 2)) 1.25rem;
+  padding: 2.5rem 0 1.25rem;
   background: #193A40;
   color: var(--room-white);
 }
