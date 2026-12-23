@@ -199,7 +199,7 @@ body[data-page="home"] .home-invitation-media {
 }
 
 body[data-page="home"] .home-hero-media {
-  transform: translate3d(0, var(--hero-parallax-y, 0px), 0) scale(1.06);
+  transform: translate3d(0, 0, 0) scale(1.06);
   will-change: transform;
 }
 
@@ -458,3 +458,19 @@ body[data-page="home"] .home-invitation-media .home-invitation-photo img {
   width: auto;
   height: auto;
 }
+
+
+/* Quantized parallax and magnetic states use classes, not inline styles (strict CSP). */
+body[data-page="home"] .home-hero-media.tes-parallax-1 { transform: translate3d(0, 9px, 0) scale(1.06); }
+body[data-page="home"] .home-hero-media.tes-parallax-2 { transform: translate3d(0, 18px, 0) scale(1.06); }
+body[data-page="home"] .home-hero-media.tes-parallax-3 { transform: translate3d(0, 27px, 0) scale(1.06); }
+body[data-page="home"] .home-hero-media.tes-parallax-4 { transform: translate3d(0, 36px, 0) scale(1.06); }
+
+.tes-magnet-x-neg2 { --tes-magnet-x: -7px; }
+.tes-magnet-x-neg1 { --tes-magnet-x: -3.5px; }
+.tes-magnet-x-pos1 { --tes-magnet-x: 3.5px; }
+.tes-magnet-x-pos2 { --tes-magnet-x: 7px; }
+.tes-magnet-y-neg2 { --tes-magnet-y: -7px; }
+.tes-magnet-y-neg1 { --tes-magnet-y: -3.5px; }
+.tes-magnet-y-pos1 { --tes-magnet-y: 3.5px; }
+.tes-magnet-y-pos2 { --tes-magnet-y: 7px; }
