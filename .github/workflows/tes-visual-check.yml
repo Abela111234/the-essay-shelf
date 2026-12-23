@@ -32,6 +32,8 @@ jobs:
           npx cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --dir database/cloudflare/migrations --local
       - name: Start local Cloudflare Worker
         run: |
+          export TES_DEVELOPMENT_D1_DATABASE_ID=00000000-0000-4000-8000-000000000001
+          export PUBLIC_BASE_URL=http://localhost:4321
           npm run cf:dev > /tmp/tes-cf-dev.log 2>&1 &
           echo $! > /tmp/tes-cf-dev.pid
           for attempt in $(seq 1 30); do
@@ -50,6 +52,9 @@ jobs:
           exit 1
       - name: Render actual Astro pages at 375px and 414px
         run: node scripts/visual-viewport.mjs
+      - name: Include Astro server logs
+        if: always()
+        run: cat /tmp/tes-cf-dev.log || true
       - name: Upload screenshots and render metrics
         if: always()
         uses: actions/upload-artifact@v4
