@@ -47,6 +47,10 @@
     if (!items.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-state saved-empty';
+      const mark = document.createElement('span');
+      mark.className = 'empty-state-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.innerHTML = '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 11.5c5.2-2 10.8-1.2 16 2.3v24c-5.2-3.5-10.8-4.3-16-2.3v-24Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M40 11.5c-5.2-2-10.8-1.2-16 2.3v24c5.2-3.5 10.8-4.3 16-2.3v-24Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 18c3.1-.8 6.1-.4 8.8 1.1M12 24c3.1-.8 6.1-.4 8.8 1.1M36 18c-3.1-.8-6.1-.4-8.8 1.1M36 24c-3.1-.8-6.1-.4-8.8 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
       const eyebrow = document.createElement('p');
       eyebrow.className = 'eyebrow';
       eyebrow.textContent = 'Nothing saved yet';
@@ -58,7 +62,7 @@
       link.className = 'button button-secondary';
       link.href = '/essays';
       link.textContent = 'Explore the collection ↗';
-      empty.append(eyebrow, heading, copy, link);
+      empty.append(mark, eyebrow, heading, copy, link);
       target.append(empty);
       return;
     }
