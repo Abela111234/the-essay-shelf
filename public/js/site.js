@@ -38,6 +38,7 @@ const initSiteInteractions = () => {
     const field = document.querySelector('[data-other-field="' + name + '"]');
     const other = document.querySelector('[data-other-value="' + name + '"]');
     field?.addEventListener('input', () => updateOtherField(name));
+    field?.addEventListener('change', () => updateOtherField(name));
     other?.addEventListener('input', () => updateOtherField(name));
     updateOtherField(name);
   });
