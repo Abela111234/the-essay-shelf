@@ -200,7 +200,7 @@
     // Section and card reveals are one-shot and never hide content for reduced-motion users.
     if (!reduceMotion && 'IntersectionObserver' in window) {
       const revealTargets = document.querySelectorAll(
-        '[data-reveal], .site-footer, .discovery-group, .form-page .form-aside, .form-page .form-section'
+        '[data-reveal], .site-footer, .discovery-group, .form-page .form-aside, .form-page .form-section, main .prose-block, main .related-section, main .removal-box'
       );
       const revealObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach((entry) => {
@@ -270,23 +270,34 @@
       updateParallax();
     }
 
-    // Desktop-only magnetic movement; touch/coarse pointers are deliberately untouched.
+    // Magnetic movement follows the pointer within a 40px halo around primary CTAs.
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (finePointer && !reduceMotion) {
-      document.querySelectorAll('.home-action-primary, .home-invitation-link, .submit-button').forEach((button) => {
-        button.addEventListener('pointermove', (event) => {
+      const magneticButtons = Array.from(document.querySelectorAll('.home-action-primary, .home-invitation-link, .submit-button'));
+      const resetMagnet = () => magneticButtons.forEach((button) => {
+        button.style.setProperty('--tes-magnet-x', '0px');
+        button.style.setProperty('--tes-magnet-y', '0px');
+      });
+      document.addEventListener('pointermove', (event) => {
+        magneticButtons.forEach((button) => {
+          if (button.matches(':disabled')) return;
           const rect = button.getBoundingClientRect();
+          const closestX = Math.max(rect.left, Math.min(event.clientX, rect.right));
+          const closestY = Math.max(rect.top, Math.min(event.clientY, rect.bottom));
+          const distance = Math.hypot(event.clientX - closestX, event.clientY - closestY);
+          if (distance > 40) {
+            button.style.setProperty('--tes-magnet-x', '0px');
+            button.style.setProperty('--tes-magnet-y', '0px');
+            return;
+          }
           const x = event.clientX - (rect.left + rect.width / 2);
           const y = event.clientY - (rect.top + rect.height / 2);
           const clamp = (value) => Math.max(-7, Math.min(7, value));
-          button.style.setProperty('--tes-magnet-x', clamp(x * 0.16).toFixed(1) + 'px');
-          button.style.setProperty('--tes-magnet-y', clamp(y * 0.16).toFixed(1) + 'px');
+          button.style.setProperty('--tes-magnet-x', clamp(x * 0.12).toFixed(1) + 'px');
+          button.style.setProperty('--tes-magnet-y', clamp(y * 0.12).toFixed(1) + 'px');
         });
-        button.addEventListener('pointerleave', () => {
-          button.style.setProperty('--tes-magnet-x', '0px');
-          button.style.setProperty('--tes-magnet-y', '0px');
-        });
-      });
+      }, { passive: true, signal: pageSignal });
+      document.addEventListener('pointerleave', resetMagnet, { signal: pageSignal });
     }
 
     // Sort dropdown remains native; filtering uses the custom combobox controls above.
