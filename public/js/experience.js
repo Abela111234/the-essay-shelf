@@ -192,8 +192,11 @@
       document.querySelectorAll('[data-combobox][data-open="true"]').forEach((combobox) => {
         if (combobox.contains(event.target)) return;
         combobox.dataset.open = 'false';
-        combobox.querySelector('[data-combobox-input]')?.setAttribute('aria-expanded', 'false');
+        const input = combobox.querySelector('[data-combobox-input]');
+        input?.setAttribute('aria-expanded', 'false');
+        input?.removeAttribute('aria-activedescendant');
         combobox.querySelector('[data-combobox-panel]')?.setAttribute('aria-hidden', 'true');
+        combobox.querySelectorAll('[data-combobox-option]').forEach((option) => option.removeAttribute('data-active'));
       });
     }, { signal: pageSignal });
 
