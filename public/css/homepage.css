@@ -11,7 +11,7 @@ body[data-page="home"] {
   --room-white: #FAFBF8;
   --room-muted: #667579;
   --room-line: #D4DEDA;
-  --room-width: 84rem;
+  --room-width: 76rem;
   background: var(--room-mist);
   color: var(--room-graphite);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -45,7 +45,6 @@ body[data-page="home"] .site-header {
   -webkit-backdrop-filter: blur(18px);
 }
 body[data-page="home"] .nav-wrap {
-  width: min(100% - 2rem, var(--room-width));
   min-height: 5rem;
   padding: .75rem 0;
   gap: 1.25rem;
@@ -512,12 +511,7 @@ body[data-page="home"] .home-empty {
   border-block: 1px solid var(--room-line);
   color: var(--room-muted);
 }
-body[data-page="home"] .home-empty h3 {
-  margin: 0 0 .5rem;
-  color: var(--room-fjord);
-  font: 400 clamp(1.8rem, 3vw, 2.5rem)/1.1 Georgia, "Times New Roman", serif;
-}
-body[data-page="home"] .home-empty p { max-width: 34rem; margin: .5rem 0 0; line-height: 1.7; }
+body[data-page="home"] .home-empty p { max-width: 34rem; margin: 0; line-height: 1.7; }
 
 /* Invitation to contribute: a typographic object, not a stock-photo banner. */
 body[data-page="home"] .home-invitation {
@@ -560,38 +554,10 @@ body[data-page="home"] .home-invitation-link {
   text-decoration: none;
 }
 body[data-page="home"] .home-invitation-link:active { transform: scale(.97); background: rgba(255,255,255,.1); }
-body[data-page="home"] .home-paper-object {
-  position: relative;
-  width: min(100%, 18rem);
-  min-height: 13rem;
-  justify-self: center;
-  padding: 1.5rem;
-  transform: rotate(2deg);
-  background: #E5E8DC;
-  color: var(--room-fjord);
-  box-shadow: .65rem .65rem 0 rgba(211, 171, 85, .5);
-}
-body[data-page="home"] .home-paper-object::before {
-  position: absolute;
-  top: 2.9rem;
-  right: 1.25rem;
-  left: 1.25rem;
-  height: 1px;
-  background: rgba(32, 67, 74, .16);
-  box-shadow: 0 1.65rem rgba(32, 67, 74, .16), 0 3.3rem rgba(32, 67, 74, .16), 0 4.95rem rgba(32, 67, 74, .16);
-  content: "";
-}
-body[data-page="home"] .home-paper-object p {
-  position: relative;
-  margin: 0;
-  color: var(--room-fjord);
-  font: italic 1.2rem/1.5 Georgia, "Times New Roman", serif;
-}
-
 /* Footer shares the new homepage palette without changing other routes. */
 body[data-page="home"] .site-footer {
   margin-top: 0;
-  padding: 2.5rem max(1rem, calc((100% - var(--room-width)) / 2)) 1.25rem;
+  padding: 2.5rem 0 1.25rem;
   background: #193A40;
   color: var(--room-white);
 }
@@ -643,7 +609,6 @@ body[data-page="home"] .footer-bottom a { color: rgba(250, 251, 248, .82); }
 /* Mobile */
 @media (max-width: 48rem) {
   body[data-page="home"] .nav-wrap {
-    width: min(100% - 2rem, var(--room-width));
     min-height: 4.5rem;
     flex-direction: row;
     align-items: center;
@@ -747,7 +712,6 @@ body[data-page="home"] .footer-bottom a { color: rgba(250, 251, 248, .82); }
     margin-bottom: 3rem;
     padding: 1.6rem;
   }
-  body[data-page="home"] .home-paper-object { width: min(78%, 17rem); min-height: 10rem; justify-self: end; }
 }
 
 /* Narrow phones: return to one comfortable reading column. */

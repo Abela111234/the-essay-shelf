@@ -187,15 +187,35 @@
 
   const menu = document.querySelector('.menu-disclosure');
   if (menu) {
-    document.addEventListener('click', event => {
-      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    const closeMenu = () => {
+      if (menu.open) menu.open = false;
+    };
+
+    // Selecting a destination closes the disclosure before the browser navigates.
+    menu.addEventListener('click', event => {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest('a[href]');
+      if (link && menu.contains(link)) closeMenu();
     });
+
+    // A press anywhere outside the disclosure closes it.
+    document.addEventListener('click', event => {
+      if (menu.open && !menu.contains(event.target)) closeMenu();
+    });
+
+    // Escape dismisses the menu and returns focus to its control.
     menu.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        menu.open = false;
+      if (event.key === 'Escape' && menu.open) {
+        closeMenu();
         menu.querySelector('summary')?.focus();
       }
     });
+
+    // Clear stale disclosure state during full-page navigation, Astro navigation,
+    // and browser history restoration.
+    window.addEventListener('pagehide', closeMenu);
+    window.addEventListener('pageshow', closeMenu);
+    document.addEventListener('astro:page-load', closeMenu);
   }
 
   const article = document.querySelector('[data-reading-article]');

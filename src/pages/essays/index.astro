@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import essaysIndexImage from '../../assets/photography/tes-essays-index-paper.jpg';
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageContainer from '../../components/PageContainer.astro';
 import EssayRow from '../../components/EssayRow.astro';
 import { env } from 'cloudflare:workers';
 import { getFilterOptions, listPublishedEssays } from '../../lib/d1';
@@ -47,16 +48,14 @@ const activeFilters = [
 ].filter((item) => item[1]);
 ---
 <SiteLayout title="Browse college application essays" description="Read college application essays shared by their authors. Search by topic, university, country and application year." active="essays" interactive={true}>
-  <section class="page-hero compact-hero library-hero library-hero-with-image">
-    <div class="library-hero-copy">
+  <section class="page-hero compact-hero library-hero library-hero-with-image full-bleed">
+    <Image src={essaysIndexImage} alt="" width={736} height={1305} class="library-hero-photo" loading="eager" />
+    <PageContainer className="library-hero-copy">
       <p class="eyebrow">The collection</p>
       <h1>Browse college<br /><em>application essays.</em></h1>
       <p>Read essays shared by their authors. Search by topic, school, country or application year.</p>
       <div class="library-summary"><span>{results.total} {results.total === 1 ? 'published essay' : 'published essays'}</span><span>Free to read</span></div>
-    </div>
-    <figure class="library-hero-image">
-      <Image src={essaysIndexImage} alt="Printed pages and reading notes arranged for browsing." loading="lazy" />
-    </figure>
+    </PageContainer>
   </section>
 
   <section class="browse-layout">

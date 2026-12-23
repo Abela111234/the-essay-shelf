@@ -13,9 +13,8 @@ const { title, eyebrow, intro, blocks } = Astro.props;
   <p>{intro}</p>
 </section>
 <article class="prose-page">
-  {blocks.map((block, index) => (
+  {blocks.map((block) => (
     <section class="prose-block">
-      <span class="prose-index">{String(index + 1).padStart(2, '0')}</span>
       <div><h2>{block.heading}</h2><p>{block.body}</p></div>
     </section>
   ))}

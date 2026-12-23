@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import homeHeroImage from '../assets/photography/tes-home-hero-paper.jpg';
 import homeReadingImage from '../assets/photography/tes-home-reading-desk.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import PageContainer from '../components/PageContainer.astro';
 import { env } from 'cloudflare:workers';
 import { listPublishedEssays } from '../lib/d1';
 
@@ -29,7 +30,9 @@ const schema = {
   active="home"
   jsonLd={schema}
 >
-  <section class="reading-room-hero" aria-labelledby="home-title">
+  <section class="reading-room-hero full-bleed" aria-labelledby="home-title">
+    <Image src={homeHeroImage} alt="" width={736} height={981} class="home-hero-photo" loading="eager" />
+    <PageContainer className="reading-room-hero-content">
     <div class="home-introduction">
       <p class="home-kicker">For students finding their own way</p>
       <h1 class="home-title" id="home-title">Before it was an application, it was someone's story.</h1>
@@ -45,8 +48,7 @@ const schema = {
 
     {leadEssay ? (
       <article class="home-featured" aria-label="Featured student essay">
-        <a class="home-feature-art has-photo" data-theme={leadEssay.category} href={essayUrl(leadEssay.slug)} aria-label={`Read ${leadEssay.title}`}>
-          <Image src={homeHeroImage} alt="A quiet reading space with open pages and natural light." class="home-feature-photo" loading="eager" />
+        <a class="home-feature-art" data-theme={leadEssay.category} href={essayUrl(leadEssay.slug)} aria-label={`Read ${leadEssay.title}`}>
           <span class="home-feature-art-label">{leadEssay.category}</span>
           <blockquote class="home-feature-art-quote">{excerptFor(leadEssay.excerpt ?? leadEssay.essay_text, 132)}</blockquote>
           <span class="home-feature-art-signature">An excerpt from a student essay</span>
@@ -60,11 +62,6 @@ const schema = {
       </article>
     ) : (
       <aside class="home-featured">
-        <div class="home-feature-art" aria-hidden="true">
-          <span class="home-feature-art-label">The first pages are waiting</span>
-          <blockquote class="home-feature-art-quote">Every story starts somewhere.</blockquote>
-          <span class="home-feature-art-signature">The Essay Shelf</span>
-        </div>
         <div class="home-feature-copy">
           <h2>The collection is growing.</h2>
           <p>New essays will appear here after their authors choose to share them and the TES team reviews them.</p>
@@ -72,6 +69,7 @@ const schema = {
         </div>
       </aside>
     )}
+    </PageContainer>
   </section>
 
   <section class="home-library" id="collection" aria-labelledby="home-library-title">
@@ -118,20 +116,17 @@ const schema = {
       </div>
     ) : (
       <div class="home-empty">
-        <h3>A shelf is made one story at a time.</h3>
         <p>There are no other published essays to browse just yet. You can explore the first story above or help the collection grow by sharing your own.</p>
       </div>
     )}
   </section>
 
-  <section class="home-invitation" aria-labelledby="home-invitation-title">
-    <div>
+  <section class="home-invitation full-bleed" aria-labelledby="home-invitation-title">
+    <Image src={homeReadingImage} alt="" width={736} height={981} class="home-invitation-photo" loading="lazy" />
+    <PageContainer className="home-invitation-content">
       <h2 id="home-invitation-title">Someone else's experience might help you find your own words.</h2>
       <p>Have an essay you're proud of? Share it with students who are starting their own journey. You keep your copyright and choose how your name appears.</p>
       <a class="home-invitation-link" href="/contribute">Share your essay</a>
-    </div>
-    <figure class="home-paper-object">
-      <Image src={homeReadingImage} alt="An open notebook and reading materials arranged on a desk." class="home-reading-photo" loading="lazy" />
-    </figure>
+    </PageContainer>
   </section>
 </SiteLayout>

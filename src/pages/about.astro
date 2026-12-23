@@ -4,6 +4,7 @@ import { Image } from 'astro:assets';
 import aboutImage from '../assets/photography/tes-about-window-study.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ContentPage from '../components/ContentPage.astro';
+import PageContainer from '../components/PageContainer.astro';
 const blocks = [
   { heading: 'What TES does', body: 'The Essay Shelf collects college application essays that students choose to share. Readers can explore published work by topic, university, country and application year.' },
   { heading: 'Who the collection is for', body: 'Students can read essays from a range of backgrounds and application experiences. Each published essay includes the context its author chose to share.' },
@@ -12,12 +13,10 @@ const blocks = [
 ];
 ---
 <SiteLayout title="About The Essay Shelf" description="Learn what The Essay Shelf publishes, how the collection works and who runs the project." active="about">
-  <div class="about-page-layout">
-    <div class="about-page-copy">
+  <div class="about-page-layout full-bleed">
+    <Image src={aboutImage} alt="" width={735} height={490} class="about-page-background" loading="lazy" />
+    <PageContainer className="about-page-copy">
       <ContentPage title="About The Essay Shelf" eyebrow="About TES" intro="The Essay Shelf is a free collection of college application essays shared by their authors." blocks={blocks} />
-    </div>
-    <figure class="about-page-image">
-      <Image src={aboutImage} alt="A quiet study space beside a window, with soft natural light." loading="lazy" />
-    </figure>
+    </PageContainer>
   </div>
 </SiteLayout>

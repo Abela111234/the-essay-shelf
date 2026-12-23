@@ -9,7 +9,6 @@ const url = `/essays/${encodeURIComponent(essay.slug)}`;
 <article class="essay-card" data-essay-card>
   <a class="essay-cover" href={url} aria-label={`Read ${essay.title}`} data-cover-category={essay.category}>
     <span class="cover-kicker">{essay.category}</span>
-    <span class="cover-mark" aria-hidden="true">✳</span>
     <span class="cover-footer">Read essay <span aria-hidden="true">↗</span></span>
   </a>
   <div class="essay-card-main">
@@ -20,7 +19,6 @@ const url = `/essays/${encodeURIComponent(essay.slug)}`;
       <span>Shared by {essay.attribution}</span>
       <div class="card-actions">
         <button class="save-toggle" type="button" data-save-essay data-slug={essay.slug} data-title={essay.title} data-category={essay.category} data-url={url} aria-pressed="false">Save <span aria-hidden="true">＋</span></button>
-        <a href={url}>Read essay <span aria-hidden="true">↗</span></a>
       </div>
     </div>
   </div>
