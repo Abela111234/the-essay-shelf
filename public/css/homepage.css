@@ -45,7 +45,6 @@ body[data-page="home"] .site-header {
   -webkit-backdrop-filter: blur(18px);
 }
 body[data-page="home"] .nav-wrap {
-  width: min(100% - 2rem, var(--room-width));
   min-height: 5rem;
   padding: .75rem 0;
   gap: 1.25rem;
@@ -643,7 +642,6 @@ body[data-page="home"] .footer-bottom a { color: rgba(250, 251, 248, .82); }
 /* Mobile */
 @media (max-width: 48rem) {
   body[data-page="home"] .nav-wrap {
-    width: min(100% - 2rem, var(--room-width));
     min-height: 4.5rem;
     flex-direction: row;
     align-items: center;
