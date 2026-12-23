@@ -49,6 +49,7 @@
     if (!header || !sentinel) return;
 
     const update = (scrolled) => header.classList.toggle('scrolled', scrolled);
+    update(window.scrollY > 0);
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => update(!entry.isIntersecting));
