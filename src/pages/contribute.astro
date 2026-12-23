@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import SearchableSelect from '../components/SearchableSelect.astro';
 import { env } from 'cloudflare:workers';
 import { COUNTRIES } from '../data/countries';
 import { UNIVERSITIES } from '../data/universities';
@@ -49,23 +50,10 @@ const categories = [
         <h2>About the essay</h2>
         <label for="title">Essay title <span class="required">*</span></label>
         <input id="title" name="title" required maxlength="180" />
-        <label for="category">Essay category <span class="required">*</span></label>
-        <div class="select-search-field">
-          <label for="category-search">Search categories</label>
-          <input id="category-search" type="search" data-filter-select="category" autocomplete="off" placeholder="Type a category name" aria-controls="category" />
-        </div>
-        <select id="category" name="category" required>
-          <option value="">Choose a category</option>
-          {categories.map((category) => <option value={category}>{category}</option>)}
-        </select>
+        <SearchableSelect id="category" name="category" label="Essay category" placeholder="Choose a category" options={categories} required />
         <div class="field-row">
           <div class="autocomplete-field">
-            <label for="university">University (optional)</label>
-            <input id="university" name="university" list="university-options" maxlength="140" autocomplete="off" placeholder="Search or enter a university" data-other-field="university" />
-            <datalist id="university-options">
-              {UNIVERSITIES.map((university) => <option value={university} />)}
-              <option value="Other" />
-            </datalist>
+            <SearchableSelect id="university" name="university" label="University (optional)" placeholder="Search or enter a university" options={[...UNIVERSITIES, 'Other']} allowCustom otherField="university" maxLength={140} />
             <p class="field-help">Search the list or type any institution.</p>
             <div class="other-entry" id="university-other-wrap" hidden>
               <label for="universityOther">Enter university name</label>
@@ -73,12 +61,7 @@ const categories = [
             </div>
           </div>
           <div class="autocomplete-field">
-            <label for="country">Country (optional)</label>
-            <input id="country" name="country" list="country-options" maxlength="90" autocomplete="off" placeholder="Search or enter a country" data-other-field="country" />
-            <datalist id="country-options">
-              {COUNTRIES.map((country) => <option value={country} />)}
-              <option value="Other" />
-            </datalist>
+            <SearchableSelect id="country" name="country" label="Country (optional)" placeholder="Search or enter a country" options={[...COUNTRIES, 'Other']} allowCustom otherField="country" maxLength={90} />
             <p class="field-help">All countries are included. You can also type a territory or region.</p>
             <div class="other-entry" id="country-other-wrap" hidden>
               <label for="countryOther">Enter country or territory</label>
@@ -100,27 +83,35 @@ const categories = [
       <div class="form-section">
         <p class="eyebrow">03 · Attribution</p>
         <h2>Choose your public credit</h2>
-        <label for="attributionType">How should we credit you? <span class="required">*</span></label>
-        <div class="select-search-field">
-          <label for="attribution-search">Search attribution options</label>
-          <input id="attribution-search" type="search" data-filter-select="attributionType" autocomplete="off" placeholder="Type an option" aria-controls="attributionType" />
-        </div>
-        <select id="attributionType" name="attributionType" required>
-          <option value="anonymous">Anonymous</option>
-          <option value="first_name">First name only</option>
-          <option value="preferred_name">A preferred name</option>
-          <option value="full_name">Full name</option>
-        </select>
+        <SearchableSelect
+          id="attributionType"
+          name="attributionType"
+          label="How should we credit you?"
+          placeholder="Choose how your name appears"
+          options={[
+            { value: 'anonymous', label: 'Anonymous' },
+            { value: 'first_name', label: 'First name only' },
+            { value: 'preferred_name', label: 'A preferred name' },
+            { value: 'full_name', label: 'Full name' },
+          ]}
+          value="anonymous"
+          required
+        />
         <div id="attribution-name-wrap" hidden>
           <label for="attributionName">Name to display</label>
           <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" />
         </div>
-        <label for="ageGroup">Age confirmation <span class="required">*</span></label>
-        <select id="ageGroup" name="ageGroup" required>
-          <option value="">Choose one</option>
-          <option value="adult">I am 18 or older</option>
-          <option value="minor">I am under 18</option>
-        </select>
+        <SearchableSelect
+          id="ageGroup"
+          name="ageGroup"
+          label="Age confirmation"
+          placeholder="Choose one"
+          options={[
+            { value: 'adult', label: 'I am 18 or older' },
+            { value: 'minor', label: 'I am under 18' },
+          ]}
+          required
+        />
         <p class="field-help">Submissions from contributors under 18 receive an additional permission review.</p>
       </div>
       <div class="form-section">

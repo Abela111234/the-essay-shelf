@@ -1,0 +1,476 @@
+/* TES premium interaction layer: shared comboboxes, motion, and sticky chrome. */
+:root {
+  --tes-header-height: 76px;
+  --tes-motion-ease: cubic-bezier(.22, 1, .36, 1);
+  --tes-combobox-ring: rgba(83, 109, 131, .18);
+}
+
+.header-top-sentinel {
+  width: 100%;
+  height: 1px;
+  margin-bottom: -1px;
+  pointer-events: none;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  transform: none !important;
+  border-bottom: 1px solid transparent;
+  background: rgba(250, 249, 244, .82);
+  box-shadow: none;
+  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+  will-change: auto;
+}
+
+.site-header.scrolled {
+  border-bottom-color: rgba(24, 38, 61, .12);
+  background: rgba(250, 249, 244, .94);
+  box-shadow: 0 8px 24px rgba(24, 38, 61, .09);
+}
+
+.site-header.is-hidden {
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+/* Searchable select: one visible input and one anchored option panel. */
+.tes-combobox {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.tes-combobox-label {
+  display: block;
+  color: var(--ink, #282a27);
+  font-size: .82rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.tes-combobox-control {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.tes-combobox-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 44px 12px 14px;
+  border: 1px solid #cfc8bb;
+  border-radius: 2px;
+  outline: none;
+  background: var(--surface-raised, #fffdf7);
+  color: var(--ink, #282a27);
+  font: inherit;
+  font-size: .94rem;
+  line-height: 1.35;
+  box-shadow: inset 0 1px 2px rgba(24, 38, 61, .025);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.tes-combobox-input::placeholder {
+  color: #85877f;
+  opacity: 1;
+}
+
+.tes-combobox-input:hover {
+  border-color: #9eaaad;
+}
+
+.tes-combobox-input:focus {
+  border-color: var(--accent, #536d83);
+  background: #fffefa;
+  box-shadow: 0 0 0 4px var(--tes-combobox-ring);
+}
+
+.tes-combobox-input:focus-visible {
+  outline: 2px solid transparent;
+}
+
+.tes-combobox-chevron {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  color: #64717a;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: transform 180ms ease;
+}
+
+.tes-combobox-chevron svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.tes-combobox[data-open="true"] .tes-combobox-chevron {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.tes-combobox-panel {
+  position: absolute;
+  z-index: 120;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: min(18rem, 42vh);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid rgba(24, 38, 61, .15);
+  border-radius: 4px;
+  background: #fffefa;
+  box-shadow: 0 18px 42px rgba(24, 38, 61, .17);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-5px);
+  transform-origin: top center;
+  transition: opacity 170ms ease, transform 170ms var(--tes-motion-ease), visibility 170ms;
+}
+
+.tes-combobox[data-open="true"] .tes-combobox-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.tes-combobox-option {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #30383b;
+  font: inherit;
+  font-size: .9rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.tes-combobox-option:hover,
+.tes-combobox-option[data-active] {
+  background: #edf1ef;
+  color: #203d48;
+}
+
+.tes-combobox-option[aria-selected="true"] {
+  background: #e9efec;
+  color: var(--accent-deep, #344d63);
+  font-weight: 700;
+}
+
+.tes-combobox-option[hidden],
+.tes-combobox-empty[hidden] {
+  display: none;
+}
+
+.tes-combobox-empty {
+  margin: 0;
+  padding: 12px;
+  color: #777c78;
+  font-size: .85rem;
+}
+
+/* Cinematic homepage entrance. Animation never prevents pointer interaction. */
+body[data-page="home"] .home-hero-media,
+body[data-page="home"] .home-invitation-media {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body[data-page="home"] .home-hero-media {
+  transform: translate3d(0, 0, 0) scale(1.06);
+  will-change: transform;
+}
+
+body[data-page="home"] .home-hero-photo,
+body[data-page="home"] .home-invitation-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+body[data-page="home"] .home-hero-photo {
+  object-position: center 46%;
+  transform: scale(1.15);
+  animation: tes-hero-zoom 1200ms var(--tes-motion-ease) both;
+  will-change: transform;
+}
+
+body[data-page="home"] .reading-room-hero::before {
+  animation: tes-hero-overlay 850ms ease-out both;
+}
+
+body[data-page="home"] .home-kicker {
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 600ms both;
+}
+
+body[data-page="home"] .home-title {
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 700ms both;
+}
+
+body[data-page="home"] .home-introduction-copy {
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 800ms both;
+}
+
+body[data-page="home"] .home-actions {
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 900ms both;
+}
+
+body[data-page="home"] .home-reassurance {
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 1000ms both;
+}
+
+body[data-page="home"] .home-featured {
+  animation: tes-card-in 400ms var(--tes-motion-ease) 1100ms both;
+}
+
+@keyframes tes-hero-zoom {
+  from { transform: scale(1.15); }
+  to { transform: scale(1); }
+}
+
+@keyframes tes-hero-overlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tes-rise-in {
+  from { opacity: 0; transform: translate3d(0, 20px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes tes-card-in {
+  from { opacity: 0; transform: translate3d(0, 20px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Keep decorative gradients anchored to their sections; remove the stray blob. */
+.library-hero-with-image::after,
+.library-hero-copy::before,
+.home-library-heading::before,
+.home-library-heading::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Subtle photographic texture, above the scrim and below all content. */
+body[data-page="home"] .reading-room-hero::after,
+body[data-page="home"] .home-invitation::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background-image: url("/images/film-grain.svg");
+  background-size: 180px 180px;
+  content: "";
+  mix-blend-mode: soft-light;
+  opacity: .045;
+  pointer-events: none;
+}
+
+body[data-page="home"] .home-invitation-content,
+body[data-page="home"] .reading-room-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Once-only scroll reveals for sections and cards below the fold. */
+.tes-reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 500ms ease-out, transform 500ms var(--tes-motion-ease);
+}
+
+.tes-reveal-pending.tes-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Small magnetic movement on primary desktop actions. */
+.home-action-primary,
+.home-invitation-link,
+.submit-button {
+  --tes-magnet-x: 0px;
+  --tes-magnet-y: 0px;
+  transform: translate3d(var(--tes-magnet-x), var(--tes-magnet-y), 0);
+  transition: transform 180ms var(--tes-motion-ease), box-shadow 180ms ease, background-color 180ms ease;
+  will-change: transform;
+}
+
+.home-action-primary:hover,
+.home-invitation-link:hover,
+.submit-button:hover:not(:disabled) {
+  box-shadow: 0 9px 22px rgba(5, 18, 28, .16);
+}
+
+/* Page cross-fade provided by Astro's ClientRouter. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: ease-in-out;
+}
+
+/* The essay reading bar sits below the sticky navigation. */
+.reading-progress {
+  position: fixed;
+  z-index: 79;
+  top: var(--tes-header-height);
+  right: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 3px;
+  border: 0;
+  appearance: none;
+  background: transparent;
+}
+
+.reading-progress::-webkit-progress-bar { background: transparent; }
+.reading-progress::-webkit-progress-value { background: var(--accent, #536d83); }
+.reading-progress::-moz-progress-bar { background: var(--accent, #536d83); }
+
+@media (max-width: 48rem) {
+  :root { --tes-header-height: 76px; }
+  body[data-page="home"] .home-hero-photo { object-position: 54% center; }
+  .tes-combobox-panel { max-height: min(16rem, 38vh); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-action-primary,
+  .home-invitation-link,
+  .submit-button { cursor: pointer; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .tes-combobox-input,
+  .tes-combobox-chevron,
+  .tes-combobox-panel,
+  .tes-combobox-option,
+  .home-action-primary,
+  .home-invitation-link,
+  .submit-button,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    scroll-behavior: auto !important;
+    will-change: auto !important;
+  }
+
+  .tes-reveal-pending,
+  .tes-reveal-pending.tes-revealed {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  body[data-page="home"] .home-hero-photo {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  body[data-page="home"] .reading-room-hero::before {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  body[data-page="home"] .home-kicker,
+  body[data-page="home"] .home-title,
+  body[data-page="home"] .home-introduction-copy,
+  body[data-page="home"] .home-actions,
+  body[data-page="home"] .home-reassurance,
+  body[data-page="home"] .home-featured {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  body[data-page="home"] .home-hero-media {
+    transform: none !important;
+  }
+}
+
+
+/* Astro's Picture output is a <picture> wrapper; size the nested fallback image too. */
+body[data-page="home"] .home-hero-media .home-hero-photo,
+body[data-page="home"] .home-invitation-media .home-invitation-photo,
+body[data-page="home"] .home-hero-media .home-hero-photo img,
+body[data-page="home"] .home-invitation-media .home-invitation-photo img {
+  position: absolute;
+  z-index: 0 !important;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+body[data-page="home"] .home-hero-media .home-hero-photo,
+body[data-page="home"] .home-hero-media .home-hero-photo img {
+  object-position: center 46%;
+}
+
+body[data-page="home"] .home-invitation-media .home-invitation-photo,
+body[data-page="home"] .home-invitation-media .home-invitation-photo img {
+  object-position: center 48%;
+}
+
+
+@media (min-width: 640px) {
+  body[data-page="home"] .home-featured {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+
+/* The generic page-hero pseudo-element carried a fixed 360px size into the
+   photographic essays hero. Reset those dimensions so the scrim fills the
+   entire image rather than appearing as a misplaced square behind the title. */
+.library-hero-with-image::before {
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+
+
+/* Quantized parallax and magnetic states use classes, not inline styles (strict CSP). */
+body[data-page="home"] .home-hero-media.tes-parallax-1 { transform: translate3d(0, 9px, 0) scale(1.06); }
+body[data-page="home"] .home-hero-media.tes-parallax-2 { transform: translate3d(0, 18px, 0) scale(1.06); }
+body[data-page="home"] .home-hero-media.tes-parallax-3 { transform: translate3d(0, 27px, 0) scale(1.06); }
+body[data-page="home"] .home-hero-media.tes-parallax-4 { transform: translate3d(0, 36px, 0) scale(1.06); }
+
+.tes-magnet-x-neg2 { --tes-magnet-x: -7px; }
+.tes-magnet-x-neg1 { --tes-magnet-x: -3.5px; }
+.tes-magnet-x-pos1 { --tes-magnet-x: 3.5px; }
+.tes-magnet-x-pos2 { --tes-magnet-x: 7px; }
+.tes-magnet-y-neg2 { --tes-magnet-y: -7px; }
+.tes-magnet-y-neg1 { --tes-magnet-y: -3.5px; }
+.tes-magnet-y-pos1 { --tes-magnet-y: 3.5px; }
+.tes-magnet-y-pos2 { --tes-magnet-y: 7px; }

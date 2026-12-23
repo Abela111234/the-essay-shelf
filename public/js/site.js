@@ -1,4 +1,11 @@
 (() => {
+  if (document.documentElement.dataset.tesSiteHandlersInstalled === 'true') return;
+  document.documentElement.dataset.tesSiteHandlersInstalled = 'true';
+  let lastSitePageKey = '';
+const initSiteInteractions = () => {
+  const pageKey = window.location.pathname + window.location.search;
+  if (pageKey === lastSitePageKey) return;
+  lastSitePageKey = pageKey;
   const essayText = document.querySelector('#essayText');
   const wordCount = document.querySelector('#word-count');
   if (essayText && wordCount) {
@@ -7,11 +14,12 @@
   }
 
   const attributionType = document.querySelector('#attributionType');
+  const attributionValue = document.querySelector('#attributionType-value');
   const attributionWrap = document.querySelector('#attribution-name-wrap');
   const attributionName = document.querySelector('#attributionName');
-  if (attributionType && attributionWrap && attributionName) {
-    const update = () => { const show = attributionType.value !== 'anonymous'; attributionWrap.hidden = !show; attributionName.required = show; };
-    attributionType.addEventListener('change', update); update();
+  if (attributionType && attributionValue && attributionWrap && attributionName) {
+    const update = () => { const show = Boolean(attributionValue.value) && attributionValue.value !== 'anonymous'; attributionWrap.hidden = !show; attributionName.required = show; };
+    attributionType.addEventListener('change', update); attributionType.addEventListener('input', update); update();
   }
 
 
@@ -30,6 +38,7 @@
     const field = document.querySelector('[data-other-field="' + name + '"]');
     const other = document.querySelector('[data-other-value="' + name + '"]');
     field?.addEventListener('input', () => updateOtherField(name));
+    field?.addEventListener('change', () => updateOtherField(name));
     other?.addEventListener('input', () => updateOtherField(name));
     updateOtherField(name);
   });
@@ -56,12 +65,13 @@
       if (!response.ok) throw new Error(payload.error || 'Your submission could not be sent.');
       submissionForm.reset();
       otherFieldPairs.forEach(updateOtherField);
+      attributionType?.dispatchEvent(new Event('change', { bubbles: true }));
       const idempotency = submissionForm.querySelector('input[name=\"idempotencyKey\"]');
       if (idempotency) idempotency.value = Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
       resultText(result,`Thank you. Your reference is ${payload.reference}. ${payload.message || ''}`,'success');
       const counter = document.querySelector('#word-count'); if (counter) counter.textContent='0 words';
     } catch (error) { resultText(result,error.message || 'A network error occurred. Please try again.','error'); }
-    finally { button.disabled=false; button.innerHTML='Submit for review <span aria-hidden="true">↗</span>'; }
+    finally { button.disabled=false; button.textContent='Submit for review'; }
   });
 
   const removalForm = document.querySelector('#removal-form');
@@ -125,4 +135,8 @@
     try {const response=await fetch(`/api/admin/submissions/${encodeURIComponent(ref)}/${action}`,{method:'POST',headers:{'x-csrf-token':csrf,accept:'application/json'}});const data=await response.json();if(!response.ok)throw new Error(data.error||'Action failed.');resultText(result,data.message,'success');setTimeout(()=>location.reload(),650);}
     catch(error){resultText(result,error.message,'error');actionButton.disabled=false;}
   });
+};
+
+document.addEventListener('astro:page-load', initSiteInteractions);
+initSiteInteractions();
 })();
