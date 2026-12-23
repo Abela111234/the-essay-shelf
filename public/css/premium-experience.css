@@ -963,3 +963,35 @@ html[data-tes-intro="live"] [data-intro-content="card"] { animation-delay: 360ms
     animation: none !important;
   }
 }
+
+
+/* Intro-aware hero defaults: returning visits and reduced-motion users see the
+   completed layout immediately; only the first-session intro starts hidden. */
+body[data-page="home"] [data-intro-content] {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+body[data-page="home"] .home-hero-photo {
+  transform: scale(1);
+  animation: none;
+}
+
+body[data-page="home"] .reading-room-hero::before {
+  opacity: 1;
+  animation: none;
+}
+
+html[data-tes-intro="pending"] body[data-page="home"] .reading-room-hero::before {
+  opacity: .68;
+}
+
+html[data-tes-intro="live"] body[data-page="home"] .reading-room-hero::before {
+  animation: tes-intro-scrim-arrive 520ms ease-out both;
+}
+
+@keyframes tes-intro-scrim-arrive {
+  from { opacity: .68; }
+  to { opacity: 1; }
+}
