@@ -1,0 +1,22 @@
+# Dependencies and generated build output
+node_modules/
+dist/
+.astro/
+.output/
+coverage/
+artifacts/
+
+# Cloudflare local development state
+.wrangler/
+.dev.vars
+.dev.vars.*
+.secrets
+var/
+
+# Local environment and credentials
+.env
+.env.*
+
+# Local logs and operating-system metadata
+*.log
+.DS_Store
