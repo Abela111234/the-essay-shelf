@@ -86,7 +86,6 @@
 .essay-card:nth-child(3n) .essay-cover { min-height: 13rem; background: #ead6cb; color: #563c34; }
 .essay-grid-featured .essay-card:first-child .essay-cover { min-height: 20rem; }
 .cover-kicker, .cover-footer { display: flex; justify-content: space-between; gap: var(--space-1); font-size: var(--type-0); font-weight: 700; letter-spacing: 0.12em; }
-.cover-mark { display: block; margin-block: auto; font-family: var(--font-display); font-size: var(--type-7); line-height: 0.85; opacity: 0.72; }
 .essay-card-main { padding: var(--space-3); }
 .essay-card h3 { margin: 0; font-size: var(--type-3); letter-spacing: -0.025em; line-height: 1.18; }
 .essay-card h3 a { text-decoration: none; }
