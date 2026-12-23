@@ -74,7 +74,6 @@
 
 const initSiteInteractions = () => {
   dirtySubmission = false;
-  const pageKey = window.location.pathname + window.location.search;
   currentSubmissionUrl = document.querySelector('#submission-form') ? window.location.href : '';
   const submissionForm = document.querySelector('#submission-form');
   if (submissionForm && !history.state?.__tesDirtyGuard) {
@@ -137,7 +136,8 @@ const initSiteInteractions = () => {
       counter.hidden = true;
       counter.setAttribute('aria-live', 'polite');
       counter.textContent = `0/${max}`;
-      field.insertAdjacentElement('afterend', counter);
+      const combobox = field.closest('[data-combobox]');
+      (combobox || field).insertAdjacentElement('afterend', counter);
       const updateCounter = () => {
         if (field.value.length > max) field.value = field.value.slice(0, max);
         const length = field.value.length;
