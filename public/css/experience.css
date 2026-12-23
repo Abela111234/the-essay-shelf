@@ -112,8 +112,6 @@ input[type="checkbox"]{width:18px;min-height:18px;height:18px;accent-color:#8b78
 .essay-cover[data-cover-category*="Why"]{background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.65),transparent 30%),linear-gradient(135deg,#f1b66b,#d7a2a1 52%,#8db9c2)}
 .essay-cover[data-cover-category*="Extracurricular"]{background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.65),transparent 30%),linear-gradient(135deg,#84c7b1,#8db7de 52%,#b39bdc)}
 .cover-kicker,.cover-footer{display:flex;justify-content:space-between;gap:10px;color:rgba(48,48,71,.82);font-size:10px;font-weight:850;letter-spacing:.09em;text-transform:uppercase}
-.cover-mark{display:block;align-self:center;margin:auto;font-size:clamp(54px,6vw,86px);line-height:.85;color:rgba(255,255,255,.86);text-shadow:0 8px 26px rgba(72,51,100,.10);transition:transform .4s var(--x-ease)}
-.essay-card:hover .cover-mark{transform:rotate(24deg) scale(1.12)}
 .cover-footer{align-items:center;font-size:9px}
 .essay-card-main{display:flex;flex:1;flex-direction:column;padding:22px 23px 20px}
 .essay-card h3{margin:0;color:#292a40;font-size:21px;font-weight:740;letter-spacing:-.042em;line-height:1.2}
@@ -191,7 +189,6 @@ input[type="checkbox"]{width:18px;min-height:18px;height:18px;accent-color:#8b78
 .essay-body{padding:38px 0;color:#34364a;font-size:17px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
 .essay-body::selection{background:rgba(180,154,103,.3);color:#18263d}
 .reading-end{display:grid;justify-items:center;gap:8px;width:auto;height:auto;margin:12px 0 34px;padding:22px;border:1px solid rgba(112,100,151,.12);border-radius:20px;background:rgba(255,255,255,.6);color:#74788b;text-align:center}
-.reading-end-mark{display:grid;width:32px;height:32px;place-items:center;border-radius:50%;background:#e5f5ef;color:#4b9d86;font-weight:800}
 .reading-end p{margin:0;color:#43455d;font-size:14px;font-weight:700}
 .reading-end a{color:#7563b5;font-size:12px;text-decoration:none}
 .removal-box{padding:26px;border:1px solid rgba(255,255,255,.82);border-radius:24px;background:rgba(255,255,255,.69);box-shadow:0 14px 38px rgba(71,60,104,.06);backdrop-filter:blur(18px)}
@@ -205,9 +202,8 @@ input[type="checkbox"]{width:18px;min-height:18px;height:18px;accent-color:#8b78
 /* About, privacy, guidelines and contact */
 .content-hero{margin-bottom:22px}
 .prose-page{width:min(100%,var(--content-reading));min-width:0;margin:0 auto 90px}
-.prose-block{display:grid;grid-template-columns:48px 1fr;gap:20px;padding:26px 28px;border:1px solid rgba(255,255,255,.76);border-radius:22px;background:rgba(255,255,255,.58);box-shadow:0 8px 28px rgba(74,63,107,.04);backdrop-filter:blur(16px)}
+.prose-block{display:block;padding:26px 28px;border:1px solid rgba(255,255,255,.76);border-radius:22px;background:rgba(255,255,255,.58);box-shadow:0 8px 28px rgba(74,63,107,.04);backdrop-filter:blur(16px)}
 .prose-block+.prose-block{margin-top:12px}
-.prose-index{display:grid;width:34px;height:34px;place-items:center;border-radius:12px;background:linear-gradient(135deg,#ffe1d7,#ece4ff);color:#755ea9;font-size:11px;font-weight:800}
 .prose-block h2{margin:3px 0 8px;color:#303149;font-size:20px;font-weight:740;letter-spacing:-.035em}
 .prose-block p{margin:0;color:#676d80;font-size:14px;line-height:1.8}
 .prose-page>.removal-box{margin-top:14px}
@@ -302,7 +298,7 @@ input[type="checkbox"]{width:18px;min-height:18px;height:18px;accent-color:#8b78
   .filter-search-field{grid-column:1/-1}
   .filter-form .button-full,.filter-form .clear-filters{grid-column:1/-1}
   .reading-page{width:min(100%,var(--content-reading))}
-  .prose-block{grid-template-columns:38px 1fr;padding:21px 18px;gap:12px}
+  .prose-block{padding:21px 18px}
   .discovery-groups{grid-template-columns:1fr}
   .discovery-group-wide{grid-column:auto}
   .footer-inner{grid-template-columns:1fr;gap:30px}
