@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import homeHeroImage from '../assets/photography/tes-home-hero-paper.jpg';
 import homeReadingImage from '../assets/photography/tes-home-reading-desk.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
@@ -31,7 +31,18 @@ const schema = {
   jsonLd={schema}
 >
   <section class="reading-room-hero full-bleed" aria-labelledby="home-title">
-    <Image src={homeHeroImage} alt="" width={736} height={981} class="home-hero-photo" loading="eager" />
+    <Picture
+      src={homeHeroImage}
+      alt=""
+      width={736}
+      height={981}
+      widths={[368, 552, 736]}
+      sizes="100vw"
+      formats={['avif', 'webp']}
+      class="home-hero-photo"
+      loading="eager"
+      fetchpriority="high"
+    />
     <PageContainer className="reading-room-hero-content">
     <div class="home-introduction">
       <p class="home-kicker">A free collection of student-written college essays</p>
@@ -122,7 +133,17 @@ const schema = {
   </section>
 
   <section class="home-invitation full-bleed" aria-labelledby="home-invitation-title">
-    <Image src={homeReadingImage} alt="" width={736} height={981} class="home-invitation-photo" loading="lazy" />
+    <Picture
+      src={homeReadingImage}
+      alt=""
+      width={736}
+      height={981}
+      widths={[368, 552, 736]}
+      sizes="100vw"
+      formats={['avif', 'webp']}
+      class="home-invitation-photo"
+      loading="lazy"
+    />
     <PageContainer className="home-invitation-content">
       <h2 id="home-invitation-title">Have you written a college application essay?</h2>
       <p>Submit it for review so other students can read it. You keep your copyright and choose how your name appears.</p>
