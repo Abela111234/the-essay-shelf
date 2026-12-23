@@ -10,6 +10,7 @@ interface Props {
   required?: boolean;
   allowCustom?: boolean;
   otherField?: string;
+  maxLength?: number;
 }
 const {
   id,
@@ -21,6 +22,7 @@ const {
   required = false,
   allowCustom = false,
   otherField,
+  maxLength,
 } = Astro.props;
 const items = options.map((option) => typeof option === 'string' ? { value: option, label: option } : option);
 const selected = items.find((option) => option.value === value);
@@ -45,6 +47,7 @@ const displayValue = selected?.label ?? (allowCustom ? value : '');
       autocomplete="off"
       autocapitalize="none"
       spellcheck="false"
+      maxlength={maxLength}
       role="combobox"
       aria-autocomplete="list"
       aria-haspopup="listbox"
