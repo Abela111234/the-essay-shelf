@@ -8,6 +8,9 @@ const slug = String(Astro.params.slug ?? '');
 const essay = await getPublishedEssay(env.DB, slug);
 if (!essay) Astro.response.status = 404;
 const related = essay ? await getRelatedEssays(env.DB, essay, 3) : [];
+const essayParagraphs = essay
+  ? essay.essay_text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).map((paragraph) => paragraph.trim()).filter(Boolean)
+  : [];
 const baseUrl = String(env.PUBLIC_BASE_URL || 'https://theessayshelf.org').replace(/\/$/, '');
 const shareUrl = `${baseUrl}/essays/${encodeURIComponent(essay?.slug ?? '')}`;
 const articleSchema = essay ? {
@@ -43,7 +46,7 @@ const articleSchema = essay ? {
         </div>
       </header>
       {essay.contributor_note && <aside class="author-note"><p class="eyebrow">Author's note</p><p>{essay.contributor_note}</p></aside>}
-      <div class="essay-body" id="essayText">{essay.essay_text}</div>
+      <div class="essay-body" id="essayText">{essayParagraphs.map((paragraph) => <p>{paragraph}</p>)}</div>
       <div class="reading-end"><p>End of essay</p><a href="/copyright">Copyright and removal requests</a></div>
       <section class="removal-box">
         <p class="eyebrow">Author support</p>
