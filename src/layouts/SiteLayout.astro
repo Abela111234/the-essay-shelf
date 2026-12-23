@@ -112,7 +112,16 @@ const navItems = [
       </PageContainer>
     </header>
     <main id="main-content" transition:animate={fade({ duration: "240ms" })}><PageContainer><slot /></PageContainer></main>
-    <dialog class="unsaved-confirm-dialog" id="unsaved-confirm-dialog" aria-labelledby="unsaved-confirm-title">\n      <form method="dialog">\n        <h2 id="unsaved-confirm-title">Leave this submission?</h2>\n        <p>Your essay and details have not been sent yet. Leaving now will discard this progress.</p>\n        <div class="unsaved-confirm-actions">\n          <button class="button button-secondary" type="submit" value="stay" data-unsaved-stay>Keep editing</button>\n          <button class="button button-primary" type="submit" value="leave" data-unsaved-leave>Leave page</button>\n        </div>\n      </form>\n    </dialog>\n    <footer class="site-footer">
+    <dialog class="unsaved-confirm-dialog" id="unsaved-confirm-dialog" aria-labelledby="unsaved-confirm-title">
+      <form method="dialog">
+        <h2 id="unsaved-confirm-title">Leave this submission?</h2>
+        <p>Your essay and details have not been sent yet. Leaving now will discard this progress.</p>
+        <div class="unsaved-confirm-actions">
+          <button class="button button-secondary" type="submit" value="stay" data-unsaved-stay>Keep editing</button>
+          <button class="button button-primary" type="submit" value="leave" data-unsaved-leave>Leave page</button>
+        </div>
+      </form>
+    </dialog>\n    <footer class="site-footer">
       <PageContainer className="footer-inner">
         <div class="footer-identity">
           <a class="footer-brand" href="/">
