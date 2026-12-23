@@ -221,12 +221,6 @@ body[data-page="home"] .home-invitation-link:hover { color: #fff; }
 }
 .about-page-copy .prose-block h2,
 .about-page-copy .prose-block p { color: rgba(255, 255, 255, .92); }
-.about-page-copy .prose-index {
-  border: 1px solid rgba(227, 204, 160, .54);
-  border-radius: 50%;
-  background: transparent;
-  color: #e3cca0;
-}
 
 /* Essay catalogue introduction: the existing paper image fills the whole hero. */
 .library-hero-with-image {
