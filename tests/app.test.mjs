@@ -297,6 +297,31 @@ test('first-name attribution stores only the first name and invalid categories f
   assert.equal(decryptPrivate(row.attribution_name,env),'Abel');
 });
 
+test('submission validation rejects whitespace titles, oversized names and emoji-only essays on the server', async () => {
+  const blankTitle = await submit({ title: '   ' });
+  assert.equal(blankTitle.status, 400);
+  assert.match((await blankTitle.json()).error, /Essay title/);
+
+  const longName = await submit({ attributionType: 'preferred_name', attributionName: 'A'.repeat(1000) });
+  assert.equal(longName.status, 400);
+  assert.match((await longName.json()).error, /Display name/);
+
+  const emojiEssay = await submit({ essayText: '🧡'.repeat(100) });
+  assert.equal(emojiEssay.status, 400);
+  assert.match((await emojiEssay.json()).error, /meaningful letters or numbers/);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM submissions').get().n, 0);
+});
+
+test('submission email is validated on the server and request bodies are bounded', async () => {
+  const invalidEmail = await submit({ contactEmail: 'writer@invalid' });
+  assert.equal(invalidEmail.status, 400);
+  assert.match((await invalidEmail.json()).error, /valid email/);
+
+  const oversized = await submit({ contributorNote: 'x'.repeat(200_000) });
+  assert.equal(oversized.status, 413);
+  assert.match((await oversized.json()).error, /too large/i);
+});
+
 test('administrator can provision staff; last active administrator cannot be removed', async () => {
   const cookie=await login(admin); const csrf=await csrfFromAdmin(cookie);
   const form=new FormData();
