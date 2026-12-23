@@ -1,10 +1,19 @@
 (() => {
+  if (document.documentElement.dataset.tesPremiumExperienceInstalled === 'true') return;
+  document.documentElement.dataset.tesPremiumExperienceInstalled = 'true';
   let lastPageKey = '';
+  let activePageController = null;
+  let activeObservers = [];
 
   const initPremiumExperience = () => {
     const pageKey = window.location.pathname + window.location.search;
     if (pageKey === lastPageKey) return;
     lastPageKey = pageKey;
+    activePageController?.abort();
+    activeObservers.forEach((observer) => observer.disconnect());
+    activeObservers = [];
+    activePageController = new AbortController();
+    const pageSignal = activePageController.signal;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const header = document.querySelector('[data-scroll-header]');
@@ -17,10 +26,11 @@
         const headerObserver = new IntersectionObserver((entries) => {
           for (const entry of entries) setHeaderState(!entry.isIntersecting);
         }, { threshold: 0 });
+        activeObservers.push(headerObserver);
         headerObserver.observe(sentinel);
       } else {
         const updateHeader = () => setHeaderState(window.scrollY > 0);
-        window.addEventListener('scroll', updateHeader, { passive: true });
+        window.addEventListener('scroll', updateHeader, { passive: true, signal: pageSignal });
         updateHeader();
       }
     }
@@ -165,10 +175,6 @@
         }, 120);
       });
 
-      document.addEventListener('pointerdown', (event) => {
-        if (!combobox.contains(event.target)) setOpen(false);
-      });
-
       const form = input.closest('form');
       form?.addEventListener('reset', () => {
         window.requestAnimationFrame(() => {
@@ -180,6 +186,16 @@
       });
       updateSelection();
     });
+
+    document.addEventListener('pointerdown', (event) => {
+      if (!(event.target instanceof Element)) return;
+      document.querySelectorAll('[data-combobox][data-open="true"]').forEach((combobox) => {
+        if (combobox.contains(event.target)) return;
+        combobox.dataset.open = 'false';
+        combobox.querySelector('[data-combobox-input]')?.setAttribute('aria-expanded', 'false');
+        combobox.querySelector('[data-combobox-panel]')?.setAttribute('aria-hidden', 'true');
+      });
+    }, { signal: pageSignal });
 
     // Section and card reveals are one-shot and never hide content for reduced-motion users.
     if (!reduceMotion && 'IntersectionObserver' in window) {
@@ -193,6 +209,7 @@
           observer.unobserve(entry.target);
         });
       }, { threshold: 0.15 });
+      activeObservers.push(revealObserver);
       revealTargets.forEach((element) => {
         if (element.classList.contains('tes-reveal-pending')) return;
         element.classList.add('tes-reveal-pending');
@@ -227,6 +244,7 @@
           window.requestAnimationFrame(tick);
         });
       }, { threshold: 0.15 });
+      activeObservers.push(counterObserver);
       counterObserver.observe(node);
     });
 
@@ -247,8 +265,8 @@
         queued = true;
         window.requestAnimationFrame(updateParallax);
       };
-      window.addEventListener('scroll', scheduleParallax, { passive: true });
-      window.addEventListener('resize', scheduleParallax, { passive: true });
+      window.addEventListener('scroll', scheduleParallax, { passive: true, signal: pageSignal });
+      window.addEventListener('resize', scheduleParallax, { passive: true, signal: pageSignal });
       updateParallax();
     }
 
@@ -286,7 +304,7 @@
       document.querySelectorAll('[data-combobox][data-open="true"]').forEach((combobox) => {
         combobox.dataset.open = 'false';
       });
-    }, { once: true });
+    }, { once: true, signal: pageSignal });
   };
 
   document.addEventListener('astro:page-load', initPremiumExperience);
