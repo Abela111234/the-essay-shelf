@@ -320,3 +320,21 @@ body[data-page="home"] .home-invitation-link:hover { color: #fff; }
   .about-page-background,
   .library-hero-photo { transform: none; }
 }
+
+
+/* Break selected photographic sections out of the shared page container.
+   Their content remains aligned to that same container. */
+body[data-page="home"] .reading-room-hero.full-bleed,
+body[data-page="home"] .home-invitation.full-bleed,
+.about-page-layout.full-bleed,
+.library-hero-with-image.full-bleed {
+  width: 100vw;
+  max-width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* The homepage collection is ordinary page content, not a second container. */
+body[data-page="home"] .home-library {
+  width: 100%;
+  margin-inline: 0;
+}
