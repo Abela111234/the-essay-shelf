@@ -415,7 +415,7 @@
     );
 
     window.setTimeout(() => {
-      root.dataset.tesIntro = 'live';
+      root.classList.add('tes-intro-live');
     }, 440);
 
     try { await dock.finished; }
@@ -448,5 +448,10 @@
     }
   };
 
+  document.addEventListener('astro:before-swap', () => {
+    if (document.documentElement.dataset.tesIntro === 'done') {
+      document.documentElement.classList.remove('tes-intro-live');
+    }
+  });
   document.addEventListener('astro:page-load', initPage);
 })();
