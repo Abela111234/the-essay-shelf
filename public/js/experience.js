@@ -20,7 +20,7 @@
     const sentinel = document.querySelector('[data-header-sentinel]');
 
     if (header && sentinel) {
-      header.classList.remove('is-hidden', 'is-scrolled');
+      header.classList.remove('is-hidden', 'is-scrolled', 'scrolled');
       const setHeaderState = (scrolled) => header.classList.toggle('scrolled', scrolled);
       if ('IntersectionObserver' in window) {
         const headerObserver = new IntersectionObserver((entries) => {
@@ -200,7 +200,7 @@
     // Section and card reveals are one-shot and never hide content for reduced-motion users.
     if (!reduceMotion && 'IntersectionObserver' in window) {
       const revealTargets = document.querySelectorAll(
-        '[data-reveal], .site-footer, .discovery-group, .form-page .form-aside, .form-page .form-section, main .prose-block, main .related-section, main .removal-box'
+        '[data-reveal], .site-footer, .discovery-group, .browse-layout, .form-page .form-aside, .form-page .form-section, main .prose-block, main .related-section, main .removal-box'
       );
       const revealObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach((entry) => {
