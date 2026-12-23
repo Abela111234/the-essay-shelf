@@ -314,16 +314,6 @@
       document.addEventListener('pointerleave', resetMagnet, { signal: pageSignal });
     }
 
-    // Sort dropdown remains native; filtering uses the custom combobox controls above.
-    document.querySelectorAll('[data-auto-submit]').forEach((control) => {
-      if (control.dataset.autoSubmitBound === 'true') return;
-      control.dataset.autoSubmitBound = 'true';
-      control.addEventListener('change', () => {
-        const form = document.getElementById(control.getAttribute('form')) || control.form;
-        if (form) form.requestSubmit();
-      });
-    });
-
     // Close an open combobox when the page changes or a suggestion is selected.
     document.addEventListener('astro:before-swap', () => {
       document.querySelectorAll('[data-combobox][data-open="true"]').forEach((combobox) => {
