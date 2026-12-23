@@ -1,7 +1,7 @@
 ---
 import { Picture } from 'astro:assets';
-import homeHeroImage from '../assets/photography/tes-home-hero-paper.jpg';
-import homeReadingImage from '../assets/photography/tes-home-reading-desk.jpg';
+import homeHeroImage from '../assets/photography/gavin-wilson-zgfNV3ROdIg-unsplash.jpg';
+import homeReadingImage from '../assets/photography/chris-panas-_iXHNr0Y3A4-unsplash.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import PageContainer from '../components/PageContainer.astro';
 import EmptyStateMark from '../components/EmptyStateMark.astro';
@@ -31,19 +31,21 @@ const schema = {
   active="home"
   jsonLd={schema}
 >
-  <section class="reading-room-hero full-bleed" aria-labelledby="home-title">
-    <Picture
-      src={homeHeroImage}
-      alt=""
-      width={736}
-      height={981}
-      widths={[368, 552, 736]}
-      sizes="100vw"
-      formats={['avif', 'webp']}
-      class="home-hero-photo"
-      loading="eager"
-      fetchpriority="high"
-    />
+  <section class="reading-room-hero full-bleed" aria-labelledby="home-title" data-cinematic-hero>
+    <div class="home-hero-media" data-hero-parallax aria-hidden="true">
+      <Picture
+        src={homeHeroImage}
+        alt=""
+        width={1920}
+        height={1273}
+        widths={[800, 1920]}
+        sizes="100vw"
+        formats={['avif', 'webp']}
+        class="home-hero-photo"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </div>
     <PageContainer className="reading-room-hero-content">
     <div class="home-introduction">
       <p class="home-kicker">A free collection of student-written college essays</p>
@@ -59,7 +61,7 @@ const schema = {
     </div>
 
     {leadEssay ? (
-      <article class="home-featured" aria-label="Featured student essay">
+      <article class="home-featured" aria-label="Featured student essay" data-hero-card>
         <a class="home-feature-art" data-theme={leadEssay.category} href={essayUrl(leadEssay.slug)} aria-label={`Read ${leadEssay.title}`}>
           <span class="home-feature-art-label">{leadEssay.category}</span>
           <blockquote class="home-feature-art-quote">{excerptFor(leadEssay.excerpt ?? leadEssay.essay_text, 132)}</blockquote>
@@ -73,7 +75,7 @@ const schema = {
         </div>
       </article>
     ) : (
-      <aside class="home-featured home-featured-empty">
+      <aside class="home-featured home-featured-empty" data-hero-card>
         <div class="home-feature-copy">
           <EmptyStateMark />
           <h2>The first published essay will appear here.</h2>
@@ -85,7 +87,7 @@ const schema = {
     </PageContainer>
   </section>
 
-  <section class="home-library" id="collection" aria-labelledby="home-library-title">
+  <section class="home-library" id="collection" aria-labelledby="home-library-title" data-reveal>
     <div class="home-library-heading">
       <div>
         <p>Published essays</p>
@@ -135,18 +137,20 @@ const schema = {
     )}
   </section>
 
-  <section class="home-invitation full-bleed" aria-labelledby="home-invitation-title">
-    <Picture
-      src={homeReadingImage}
-      alt=""
-      width={736}
-      height={981}
-      widths={[368, 552, 736]}
-      sizes="100vw"
-      formats={['avif', 'webp']}
-      class="home-invitation-photo"
-      loading="lazy"
-    />
+  <section class="home-invitation full-bleed" aria-labelledby="home-invitation-title" data-reveal>
+    <div class="home-invitation-media" aria-hidden="true">
+      <Picture
+        src={homeReadingImage}
+        alt=""
+        width={1920}
+        height={1280}
+        widths={[800, 1920]}
+        sizes="100vw"
+        formats={['avif', 'webp']}
+        class="home-invitation-photo"
+        loading="lazy"
+      />
+    </div>
     <PageContainer className="home-invitation-content">
       <h2 id="home-invitation-title">Have you written a college application essay?</h2>
       <p>Submit it for review so other students can read it. You keep your copyright and choose how your name appears.</p>
