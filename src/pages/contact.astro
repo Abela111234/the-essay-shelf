@@ -7,7 +7,7 @@ const blocks = [
 ];
 ---
 <SiteLayout title="Contact The Essay Shelf" description="Contact The Essay Shelf about submissions, published essays, corrections or rights requests." active="about" interactive={true}>
-  <ContentPage title="Contact us" eyebrow="Contact" intro="Send a question, correction or request. Messages are reviewed by the TES team." blocks={blocks}>
+  <ContentPage title="Contact us" eyebrow="Contact" intro="Send a question, correction or request. The TES team reviews messages." blocks={blocks}>
     <section class="removal-box contact-card">
       <form id="contact-form" action="/api/contact" method="post">
         <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off" /></label>
@@ -16,7 +16,7 @@ const blocks = [
         <label for="messageBody">Your message</label>
         <textarea id="messageBody" name="message" rows="5" required minlength="10" maxlength="3000" placeholder="How can we help?"></textarea>
         <button class="button button-primary" type="submit">Send message <span aria-hidden="true">↗</span></button>
-        <p class="form-trust-note">After you send it, your message and reply-to address are encrypted and stored in TES. Authorized team members can read it under Admin → Contact messages. This form does not send an email notification or automatic reply yet.</p>
+        <p class="form-trust-note">Your message is shared only with the TES team.</p>
         <div class="form-result" role="status" aria-live="polite"></div>
       </form>
     </section>

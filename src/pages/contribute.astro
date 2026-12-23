@@ -17,7 +17,7 @@ const categories = [
   <section class="page-hero compact-hero contribute-hero">
     <p class="eyebrow">Contribute</p>
     <h1>Submit an essay</h1>
-    <p>Share an essay you wrote. Our team reviews each submission before publication.</p>
+    <p>Share an essay you wrote. The TES team reviews each submission before publication.</p>
   </section>
   <section class="form-page">
     <aside class="form-aside">
@@ -31,9 +31,8 @@ const categories = [
       </ul>
       <div class="privacy-note">
         <strong>Your email stays private.</strong>
-        <p>Only authorized TES reviewers can access it. It is never displayed on the public essay page.</p>
+        <p>Your email will not appear on the public essay page.</p>
       </div>
-      <p class="form-trust-note">Your essay is stored in the private editorial queue. A confirmation email is added to the email queue; delivery status is tracked separately under Admin → Email queue.</p>
       <a href="/guidelines" class="text-link">Read submission guidelines <span aria-hidden="true">↗</span></a>
       <a href="/preview/sample-essay" class="text-link sample-preview-link">View sample essay layout <span aria-hidden="true">↗</span></a>
     </aside>
@@ -140,7 +139,7 @@ const categories = [
         {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} data-action="tes_contribute"></div>}
         {!submissionEnabled && <p class="form-result error" role="status">Online submissions are temporarily unavailable while spam protection is being configured. The form will remain disabled until it is ready.</p>}
         <button class="button button-primary button-full submit-button" type="submit" disabled={!submissionEnabled} aria-disabled={!submissionEnabled}>Submit for review <span aria-hidden="true">↗</span></button>
-        <p class="submit-note">After a successful submission, you receive a reference number. Email delivery is shown separately in the system's email queue.</p>
+        <p class="submit-note">After a successful submission, you receive a reference number.</p>
         <div id="submission-result" class="form-result" role="status" aria-live="polite"></div>
       </div>
     </form>

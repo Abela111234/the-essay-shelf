@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import homeHeroImage from '../assets/photography/tes-home-hero-paper.jpg';
 import homeReadingImage from '../assets/photography/tes-home-reading-desk.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
@@ -26,24 +26,35 @@ const schema = {
 ---
 <SiteLayout
   title="The Essay Shelf: real college application essays, shared by students"
-  description="Read real college application essays shared by the students who wrote them. A free library for learning, perspective, and encouragement."
+  description="Read college application essays shared by their authors. Browse by category, university, country and application year."
   active="home"
   jsonLd={schema}
 >
   <section class="reading-room-hero full-bleed" aria-labelledby="home-title">
-    <Image src={homeHeroImage} alt="" width={736} height={981} class="home-hero-photo" loading="eager" />
+    <Picture
+      src={homeHeroImage}
+      alt=""
+      width={736}
+      height={981}
+      widths={[368, 552, 736]}
+      sizes="100vw"
+      formats={['avif', 'webp']}
+      class="home-hero-photo"
+      loading="eager"
+      fetchpriority="high"
+    />
     <PageContainer className="reading-room-hero-content">
     <div class="home-introduction">
-      <p class="home-kicker">For students finding their own way</p>
-      <h1 class="home-title" id="home-title">Before it was an application, it was someone's story.</h1>
+      <p class="home-kicker">A free collection of student-written college essays</p>
+      <h1 class="home-title" id="home-title">Read college application essays shared by their authors.</h1>
       <p class="home-introduction-copy">
-        Read college essays written by students who have been where you are. Their experiences are different, their voices are their own, and each one has something to share.
+        Browse essays that students chose to publish. Each page includes the details its author shared, such as the college, country and application year.
       </p>
       <div class="home-actions">
         <a class="home-action-primary" href="/essays">Explore the essays</a>
-        <a class="home-action-secondary" href="/about">Get to know the shelf</a>
+        <a class="home-action-secondary" href="/about">About the collection</a>
       </div>
-      <p class="home-reassurance">Free to read. Shared by choice. Written by students.</p>
+      <p class="home-reassurance">Every published essay is free to read and shared with its author’s permission.</p>
     </div>
 
     {leadEssay ? (
@@ -63,8 +74,8 @@ const schema = {
     ) : (
       <aside class="home-featured">
         <div class="home-feature-copy">
-          <h2>The collection is growing.</h2>
-          <p>New essays will appear here after their authors choose to share them and the TES team reviews them.</p>
+          <h2>The first published essay will appear here.</h2>
+          <p>An essay appears here after its author submits it and it is approved for publication.</p>
           <a class="home-feature-link" href="/contribute">Share an essay</a>
         </div>
       </aside>
@@ -75,8 +86,8 @@ const schema = {
   <section class="home-library" id="collection" aria-labelledby="home-library-title">
     <div class="home-library-heading">
       <div>
-        <p>Stories from different paths</p>
-        <h2 id="home-library-title">Find a story that stays with you.</h2>
+        <p>Published essays</p>
+        <h2 id="home-library-title">Read essays from other applicants.</h2>
       </div>
       <a class="home-library-all" href="/essays">Browse every essay</a>
     </div>
@@ -122,10 +133,20 @@ const schema = {
   </section>
 
   <section class="home-invitation full-bleed" aria-labelledby="home-invitation-title">
-    <Image src={homeReadingImage} alt="" width={736} height={981} class="home-invitation-photo" loading="lazy" />
+    <Picture
+      src={homeReadingImage}
+      alt=""
+      width={736}
+      height={981}
+      widths={[368, 552, 736]}
+      sizes="100vw"
+      formats={['avif', 'webp']}
+      class="home-invitation-photo"
+      loading="lazy"
+    />
     <PageContainer className="home-invitation-content">
-      <h2 id="home-invitation-title">Someone else's experience might help you find your own words.</h2>
-      <p>Have an essay you're proud of? Share it with students who are starting their own journey. You keep your copyright and choose how your name appears.</p>
+      <h2 id="home-invitation-title">Have you written a college application essay?</h2>
+      <p>Submit it for review so other students can read it. You keep your copyright and choose how your name appears.</p>
       <a class="home-invitation-link" href="/contribute">Share your essay</a>
     </PageContainer>
   </section>
