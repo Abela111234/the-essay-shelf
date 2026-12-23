@@ -49,7 +49,7 @@ const categories = [
         <p class="eyebrow">02 · Essay details</p>
         <h2>About the essay</h2>
         <label for="title">Essay title <span class="required">*</span></label>
-        <input id="title" name="title" required maxlength="180" />
+        <input id="title" name="title" required minlength="3" maxlength="150" data-meaningful-field="title" />
         <SearchableSelect id="category" name="category" label="Essay category" placeholder="Choose a category" options={categories} required />
         <div class="field-row">
           <div class="autocomplete-field">
@@ -74,32 +74,31 @@ const categories = [
           <div><label for="applicationPrompt">Original prompt (optional)</label><input id="applicationPrompt" name="applicationPrompt" maxlength="600" /></div>
         </div>
         <label for="essayText">Essay text <span class="required">*</span></label>
-        <textarea id="essayText" name="essayText" required minlength="80" maxlength="30000" rows="14" placeholder="Paste your essay here."></textarea>
-        <div class="field-bottom"><span id="word-count" aria-live="polite">0 words</span><span>80–30,000 characters</span></div>
+        <textarea id="essayText" name="essayText" required minlength="120" maxlength="30000" rows="14" placeholder="Paste your essay here." data-meaningful-field="essay"></textarea>
+        <div class="field-bottom"><span id="word-count" aria-live="polite">0 words</span><span>120–30,000 characters</span></div>
         <label for="contributorNote">Note for readers (optional)</label>
-        <textarea id="contributorNote" name="contributorNote" rows="3" maxlength="1200" placeholder="Add brief context that will help readers understand the essay."></textarea>
+        <textarea id="contributorNote" name="contributorNote" rows="3" maxlength="500" placeholder="Add brief context that will help readers understand the essay."></textarea>
         <p class="field-help">Paste the essay text directly. Document uploads are not enabled.</p>
       </div>
       <div class="form-section">
         <p class="eyebrow">03 · Attribution</p>
         <h2>Choose your public credit</h2>
-        <SearchableSelect
-          id="attributionType"
-          name="attributionType"
-          label="How should we credit you?"
-          placeholder="Choose how your name appears"
-          options={[
-            { value: 'anonymous', label: 'Anonymous' },
-            { value: 'first_name', label: 'First name only' },
-            { value: 'preferred_name', label: 'A preferred name' },
-            { value: 'full_name', label: 'Full name' },
-          ]}
-          value="anonymous"
-          required
-        />
-        <div id="attribution-name-wrap" hidden>
-          <label for="attributionName">Name to display</label>
-          <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" />
+        <fieldset class="credit-fieldset" aria-describedby="credit-help">
+          <legend>Credit <span class="required" aria-hidden="true">*</span></legend>
+          <div class="credit-options" role="radiogroup" aria-label="Credit">
+            <label class="credit-choice">
+              <input type="radio" name="attributionType" value="anonymous" checked required />
+              <span>Anonymous</span>
+            </label>
+            <label class="credit-choice">
+              <input type="radio" name="attributionType" value="preferred_name" required />
+              <span>Credit by name</span>
+            </label>
+          </div>
+        </fieldset>
+        <div id="attribution-name-wrap" class="credit-name-wrap" data-credit-name-wrap aria-hidden="true">
+          <label for="attributionName">Display name</label>
+          <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" disabled data-meaningful-field="name" />
         </div>
         <SearchableSelect
           id="ageGroup"
