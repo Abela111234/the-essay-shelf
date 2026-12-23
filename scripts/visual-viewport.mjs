@@ -6,7 +6,18 @@ const widths = [375, 414];
 const routes = [
   { path: '/', name: 'home' },
   { path: '/about', name: 'about' },
+  { path: '/contact', name: 'contact' },
+  { path: '/contribute', name: 'contribute' },
+  { path: '/copyright', name: 'copyright' },
+  { path: '/discover', name: 'discover' },
   { path: '/essays', name: 'essays' },
+  { path: '/essays/visual-test-essay', name: 'essay-detail' },
+  { path: '/guidelines', name: 'guidelines' },
+  { path: '/privacy', name: 'privacy' },
+  { path: '/saved', name: 'saved' },
+  { path: '/preview/sample-essay', name: 'sample-essay' },
+  { path: '/definitely-not-a-page', name: 'not-found', expectedStatus: 404 },
+  { path: '/essays/not-a-real-essay', name: 'essay-not-found', expectedStatus: 404 },
 ];
 const failures = [];
 const records = [];
@@ -73,8 +84,9 @@ try {
 
     for (const route of routes) {
       const response = await page.goto(new URL(route.path, baseUrl).href, { waitUntil: 'networkidle', timeout: 45000 });
-      if (!response || !response.ok()) {
-        failures.push(`${route.path} at ${width}px returned ${response?.status() ?? 'no response'}`);
+      const expectedStatus = route.expectedStatus ?? 200;
+      if (!response || response.status() !== expectedStatus) {
+        failures.push(`${route.path} at ${width}px returned ${response?.status() ?? 'no response'}, expected ${expectedStatus}`);
       }
 
       await page.evaluate(async () => {
@@ -114,11 +126,51 @@ try {
             } : null,
           };
         }
+        const containerSelectors = {
+          main: 'main > .page-container',
+          header: '.site-header > .page-container',
+          footer: '.site-footer > .footer-inner',
+          footerBottom: '.site-footer > .footer-bottom',
+        };
+        const layoutContainers = {};
+        for (const [name, selector] of Object.entries(containerSelectors)) {
+          const node = document.querySelector(selector);
+          if (!node) continue;
+          const rect = node.getBoundingClientRect();
+          layoutContainers[name] = {
+            left: Math.round(rect.left * 10) / 10,
+            width: Math.round(rect.width * 10) / 10,
+            right: Math.round(rect.right * 10) / 10,
+          };
+        }
+        const contentSelectors = [
+          '.page-hero:not(.full-bleed)',
+          '.section',
+          '.browse-layout',
+          '.form-page',
+          '.home-library',
+          '.about-page-copy',
+          '.library-hero-copy',
+        ];
+        const alignedContent = [];
+        for (const selector of contentSelectors) {
+          for (const [index, node] of [...document.querySelectorAll(selector)].entries()) {
+            const rect = node.getBoundingClientRect();
+            alignedContent.push({
+              selector,
+              index,
+              left: Math.round(rect.left * 10) / 10,
+              width: Math.round(rect.width * 10) / 10,
+            });
+          }
+        }
         return {
           viewportWidth: innerWidth,
           documentWidth: document.documentElement.scrollWidth,
           bodyWidth: document.body.scrollWidth,
           title: document.querySelector('h1')?.textContent?.trim() ?? null,
+          layoutContainers,
+          alignedContent,
           sections,
         };
       });
@@ -127,6 +179,18 @@ try {
       console.log(JSON.stringify(record));
       if (metrics.documentWidth > width || metrics.bodyWidth > width) {
         failures.push(`${route.path} at ${width}px has horizontal overflow (document ${metrics.documentWidth}px, body ${metrics.bodyWidth}px)`);
+      }
+      const canonicalWidth = Math.min(width - 32, 1216);
+      const canonicalLeft = (width - canonicalWidth) / 2;
+      for (const [name, container] of Object.entries(metrics.layoutContainers)) {
+        if (Math.abs(container.left - canonicalLeft) > 1 || Math.abs(container.width - canonicalWidth) > 1) {
+          failures.push(`${route.path} at ${width}px has inconsistent ${name} container (${container.left}px, ${container.width}px); expected ${canonicalLeft}px, ${canonicalWidth}px`);
+        }
+      }
+      for (const item of metrics.alignedContent) {
+        if (Math.abs(item.left - canonicalLeft) > 1 || Math.abs(item.width - canonicalWidth) > 1) {
+          failures.push(`${route.path} at ${width}px has misaligned ${item.selector} (${item.left}px, ${item.width}px); expected shared container ${canonicalLeft}px, ${canonicalWidth}px`);
+        }
       }
       for (const [selector, section] of Object.entries(metrics.sections)) {
         if (!section.image) continue;
