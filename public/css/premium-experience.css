@@ -448,3 +448,13 @@ body[data-page="home"] .home-invitation-media .home-invitation-photo img {
     align-items: stretch;
   }
 }
+
+
+/* The generic page-hero pseudo-element carried a fixed 360px size into the
+   photographic essays hero. Reset those dimensions so the scrim fills the
+   entire image rather than appearing as a misplaced square behind the title. */
+.library-hero-with-image::before {
+  inset: 0;
+  width: auto;
+  height: auto;
+}
