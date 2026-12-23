@@ -787,15 +787,15 @@ export function emailMarkup(templateKey, payload) {
   const reference = escapeHtml(payload.reference || '');
   const url = payload.url ? `<p><a href="${escapeHtml(payload.url)}">Read the published essay</a></p>` : '';
   const content = {
-    submission_received: [`We received your essay`, `<p>Thank you for sharing <strong>${title}</strong> with The Essay Shelf.</p><p>Your reference is <strong>${reference}</strong>. Our editorial team will review the submission. It is not approved or published yet.</p>`],
-    more_information: [`A question about your essay`, `<p>Our editors need a little more information about <strong>${title}</strong>.</p><p>Please reply to this email and include your reference: <strong>${reference}</strong>.</p>`],
+    submission_received: [`Your essay was received`, `<p>Thank you for sharing <strong>${title}</strong> with The Essay Shelf.</p><p>Your reference is <strong>${reference}</strong>. I will review your submission. It is not approved or published yet.</p>`],
+    more_information: [`A question about your essay`, `<p>I need a little more information about <strong>${title}</strong>.</p><p>Please reply to this email and include your reference: <strong>${reference}</strong>.</p>`],
     approved: [`Your essay has been approved`, `<p>Your essay <strong>${title}</strong> has been approved for publication. It is not public until it is published by an editor.</p><p>Reference: ${reference}</p>`],
     declined: [`An update about your submission`, `<p>Thank you for allowing us to read <strong>${title}</strong>. We are not moving forward with publication at this time.</p><p>Reference: ${reference}</p>`],
     published: [`Your essay is now on the shelf`, `<p>Your essay <strong>${title}</strong> has been published by The Essay Shelf.</p>${url}<p>Reference: ${reference}</p>`],
   }[templateKey] || ['An update from The Essay Shelf', `<p>There is an update about your submission. Reference: ${reference}</p>`];
   const plainText = {
-    submission_received: `Thank you for sharing ${payload.title || 'your essay'} with The Essay Shelf.\n\nYour reference is ${payload.reference || ''}. Our editorial team will review the submission. It is not approved or published yet.`,
-    more_information: `Our editors need a little more information about ${payload.title || 'your essay'}. Please reply to this email and include your reference: ${payload.reference || ''}.`,
+    submission_received: `Thank you for sharing ${payload.title || 'your essay'} with The Essay Shelf.\n\nYour reference is ${payload.reference || ''}. I will review your submission. It is not approved or published yet.`,
+    more_information: `I need a little more information about ${payload.title || 'your essay'}. Please reply to this email and include your reference: ${payload.reference || ''}.`,
     approved: `${payload.title || 'Your essay'} has been approved for publication. It is not public until an editor publishes it. Reference: ${payload.reference || ''}.`,
     declined: `Thank you for allowing us to read ${payload.title || 'your essay'}. We are not moving forward with publication at this time. Reference: ${payload.reference || ''}.`,
     published: `${payload.title || 'Your essay'} has been published by The Essay Shelf.\n\n${payload.url || ''}\n\nReference: ${payload.reference || ''}.`,
