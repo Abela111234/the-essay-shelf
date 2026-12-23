@@ -34,20 +34,19 @@ jobs:
         run: |
           npm run cf:dev > /tmp/tes-cf-dev.log 2>&1 &
           echo $! > /tmp/tes-cf-dev.pid
-          for attempt in $(seq 1 90); do
-            response_code="$(curl --silent --output /dev/null --write-out "%{http_code}" --max-time 2 http://localhost:4321/ || true)"
-            if [ "$response_code" != "000" ]; then
-              echo "Astro server responded with HTTP $response_code."
+          for attempt in $(seq 1 30); do
+            if grep -q "ready in" /tmp/tes-cf-dev.log; then
+              cat /tmp/tes-cf-dev.log
               exit 0
             fi
             if ! kill -0 "$(cat /tmp/tes-cf-dev.pid)" 2>/dev/null; then
               cat /tmp/tes-cf-dev.log
               exit 1
             fi
-            sleep 2
+            sleep 1
           done
           cat /tmp/tes-cf-dev.log
-          echo "Worker did not become ready."
+          echo "Astro did not report readiness within 30 seconds."
           exit 1
       - name: Render actual Astro pages at 375px and 414px
         run: node scripts/visual-viewport.mjs
