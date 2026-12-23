@@ -35,8 +35,9 @@ jobs:
           npm run cf:dev > /tmp/tes-cf-dev.log 2>&1 &
           echo $! > /tmp/tes-cf-dev.pid
           for attempt in $(seq 1 90); do
-            if curl --silent --fail http://127.0.0.1:4321/ > /dev/null; then
-              echo "Worker health check passed."
+            response_code="$(curl --silent --output /dev/null --write-out "%{http_code}" --max-time 2 http://127.0.0.1:4321/ || true)"
+            if [ "$response_code" != "000" ]; then
+              echo "Astro server responded with HTTP $response_code."
               exit 0
             fi
             if ! kill -0 "$(cat /tmp/tes-cf-dev.pid)" 2>/dev/null; then
