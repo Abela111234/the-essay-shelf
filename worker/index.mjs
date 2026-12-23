@@ -388,7 +388,7 @@ async function createContact(request, env) {
   const now = nowIso();
   await dbRun(env.DB, `INSERT INTO contact_messages (id,sender_email_enc,message,status,created_at,updated_at)
     VALUES (?,?,?,'received',?,?)`, randomId(), emailEnc, messageEnc, now, now);
-  return publicJson({ ok: true, message: 'Your message has been saved in the private TES contact inbox. Authorized team members can read it under Admin → Contact messages. No automatic email is sent.' }, 201);
+  return publicJson({ ok: true, message: 'Your message has been saved in The Essay Shelf’s private contact inbox. I read messages there; no automatic email is sent.' }, 201);
 }
 
 async function createRemovalRequest(request, env) {
