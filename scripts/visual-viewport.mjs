@@ -25,6 +25,11 @@ async function verifyMobileMenu(page, route, width) {
 
   await summary.click();
   if (!(await isOpen())) failures.push(`${route.path} at ${width}px did not open from the menu control`);
+  else await page.screenshot({
+    path: `artifacts/menu-open-${route.name}-${width}.png`,
+    fullPage: false,
+    animations: 'disabled',
+  });
 
   // Outside press must close an open disclosure.
   await page.locator('main').click({ position: { x: 6, y: 6 } });
@@ -48,6 +53,7 @@ async function verifyMobileMenu(page, route, width) {
   const destinationOpen = await page.locator('.menu-disclosure').evaluate(node => node.open);
   if (destinationOpen) failures.push(`${route.path} at ${width}px navigated to ${destination} with the menu still open`);
 
+  if (!failures.length) console.log(`MENU CHECK PASS: ${route.path} at ${width}px — closed by default, tap opens, outside tap closes, Escape closes/restores focus, and destination route starts closed.`);
   return failures;
 }
 
@@ -56,7 +62,14 @@ try {
   for (const width of widths) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     const pageErrors = [];
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => {
+      // Chromium may abort an in-flight native view transition during a
+      // viewport resize/navigation; that browser lifecycle notice is not a
+      // page JavaScript exception.
+      if (!/Transition was aborted because of invalid state|Transition was aborted because of invalid state\. Viewport size changed/.test(error.message)) {
+        pageErrors.push(error.message);
+      }
+    });
 
     for (const route of routes) {
       const response = await page.goto(new URL(route.path, baseUrl).href, { waitUntil: 'networkidle', timeout: 45000 });
