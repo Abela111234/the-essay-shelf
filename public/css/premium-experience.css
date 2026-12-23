@@ -225,27 +225,27 @@ body[data-page="home"] .reading-room-hero::before {
 }
 
 body[data-page="home"] .home-kicker {
-  animation: tes-rise-in 500ms var(--tes-motion-ease) 450ms both;
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 600ms both;
 }
 
 body[data-page="home"] .home-title {
-  animation: tes-rise-in 500ms var(--tes-motion-ease) 550ms both;
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 700ms both;
 }
 
 body[data-page="home"] .home-introduction-copy {
-  animation: tes-rise-in 500ms var(--tes-motion-ease) 650ms both;
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 800ms both;
 }
 
 body[data-page="home"] .home-actions {
-  animation: tes-rise-in 500ms var(--tes-motion-ease) 750ms both;
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 900ms both;
 }
 
 body[data-page="home"] .home-reassurance {
-  animation: tes-rise-in 500ms var(--tes-motion-ease) 850ms both;
+  animation: tes-rise-in 400ms var(--tes-motion-ease) 1000ms both;
 }
 
 body[data-page="home"] .home-featured {
-  animation: tes-card-in 520ms var(--tes-motion-ease) 950ms both;
+  animation: tes-card-in 400ms var(--tes-motion-ease) 1100ms both;
 }
 
 @keyframes tes-hero-zoom {
@@ -438,12 +438,4 @@ body[data-page="home"] .home-hero-media .home-hero-photo img {
 body[data-page="home"] .home-invitation-media .home-invitation-photo,
 body[data-page="home"] .home-invitation-media .home-invitation-photo img {
   object-position: center 48%;
-}
-
-
-/* Reveal all long-form/public sections, not only the homepage and form grid. */
-main .prose-block,
-main .related-section,
-main .removal-box {
-  /* The class is added by the shared reveal observer when present in the viewport. */
 }
