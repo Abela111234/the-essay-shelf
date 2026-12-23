@@ -1,4 +1,7 @@
-let lastSitePageKey = '';
+(() => {
+  if (document.documentElement.dataset.tesSiteHandlersInstalled === 'true') return;
+  document.documentElement.dataset.tesSiteHandlersInstalled = 'true';
+  let lastSitePageKey = '';
 const initSiteInteractions = () => {
   const pageKey = window.location.pathname + window.location.search;
   if (pageKey === lastSitePageKey) return;
@@ -134,3 +137,4 @@ const initSiteInteractions = () => {
 
 document.addEventListener('astro:page-load', initSiteInteractions);
 initSiteInteractions();
+})();
