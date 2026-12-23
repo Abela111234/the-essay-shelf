@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import EmptyStateMark from '../components/EmptyStateMark.astro';
 export const prerender = true;
 ---
 <SiteLayout title="Your saved essays" description="Return to the essays you have saved on this device." active="saved" noindex={true}>
@@ -14,7 +15,7 @@ export const prerender = true;
       <button class="text-button" type="button" data-clear-saved hidden>Clear list</button>
     </div>
     <div class="saved-list" data-saved-list aria-live="polite">
-      <div class="empty-state saved-empty"><p class="eyebrow">Reading list</p><h3>No saved essays yet</h3><p>Use the Save control on any essay to add it here.</p><a class="button button-primary" href="/essays">Browse essays <span aria-hidden="true">↗</span></a></div>
+      <div class="empty-state saved-empty"><EmptyStateMark /><p class="eyebrow">Reading list</p><h3>No saved essays yet</h3><p>Use the Save control on any essay to add it here.</p><a class="button button-primary" href="/essays">Browse essays <span aria-hidden="true">↗</span></a></div>
     </div>
     <noscript><p class="field-help">JavaScript is required to view and manage this reading list.</p></noscript>
   </section>

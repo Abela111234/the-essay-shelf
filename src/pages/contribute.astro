@@ -116,10 +116,6 @@ const categories = [
           <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" />
         </div>
         <label for="ageGroup">Age confirmation <span class="required">*</span></label>
-        <div class="select-search-field">
-          <label for="age-search">Search age options</label>
-          <input id="age-search" type="search" data-filter-select="ageGroup" autocomplete="off" placeholder="Type an option" aria-controls="ageGroup" />
-        </div>
         <select id="ageGroup" name="ageGroup" required>
           <option value="">Choose one</option>
           <option value="adult">I am 18 or older</option>
@@ -137,8 +133,13 @@ const categories = [
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
         <input type="hidden" name="consentVersion" value="tes-contributor-permission-v1" />
         {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} data-action="tes_contribute"></div>}
-        {!submissionEnabled && <p class="form-result error" role="status">Online submissions are temporarily unavailable while spam protection is being configured. The form will remain disabled until it is ready.</p>}
-        <button class="button button-primary button-full submit-button" type="submit" disabled={!submissionEnabled} aria-disabled={!submissionEnabled}>Submit for review <span aria-hidden="true">↗</span></button>
+        {!submissionEnabled && (
+          <div class="submission-availability-alert" role="status">
+            <span class="submission-availability-alert-icon" aria-hidden="true">!</span>
+            <p>Online submissions are temporarily unavailable while spam protection is being configured. The form will remain disabled until it is ready.</p>
+          </div>
+        )}
+        <button class="button button-primary button-full submit-button" type="submit" disabled={!submissionEnabled} aria-disabled={!submissionEnabled}>Submit for review</button>
         <p class="submit-note">After a successful submission, you receive a reference number.</p>
         <div id="submission-result" class="form-result" role="status" aria-live="polite"></div>
       </div>

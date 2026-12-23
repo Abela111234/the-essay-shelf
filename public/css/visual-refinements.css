@@ -1,0 +1,202 @@
+/* Focused visual refinements for the public experience. */
+:root {
+  --tes-empty-mark-bg: #edf1ed;
+  --tes-empty-mark-ink: #315d65;
+  --tes-card-border: rgba(24, 38, 61, .15);
+}
+
+/* Give the original mark the same breathing room in both site identities. */
+.brand-mark {
+  box-sizing: border-box;
+  flex: 0 0 42px;
+  padding: 4px;
+  overflow: hidden;
+}
+.brand-mark > .brand-mark-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.footer-brand .brand-mark {
+  width: 42px;
+  height: 42px;
+}
+
+/* Keep hero copy readable across the full photographic crop. */
+body[data-page="home"] .reading-room-hero::before {
+  background:
+    linear-gradient(90deg, rgba(13, 24, 34, .94), rgba(18, 29, 39, .84) 46%, rgba(18, 29, 39, .70) 100%),
+    linear-gradient(0deg, rgba(13, 24, 34, .58), rgba(13, 24, 34, .12) 58%);
+}
+
+/* The first-essay placeholder is a real card, not floating copy over the photo. */
+body[data-page="home"] .home-featured-empty {
+  display: block;
+  width: min(100%, 42rem);
+  min-height: 0;
+  padding: clamp(1.35rem, 3vw, 2rem);
+  border: 1px solid rgba(221, 210, 186, .9);
+  border-radius: 22px;
+  background: rgba(250, 249, 244, .97);
+  color: #182d3c;
+  box-shadow: 0 20px 48px rgba(7, 16, 25, .22);
+  backdrop-filter: blur(12px);
+}
+body[data-page="home"] .home-featured-empty .home-feature-copy {
+  padding: 0;
+  color: #182d3c;
+}
+body[data-page="home"] .home-featured-empty .home-feature-copy h2,
+body[data-page="home"] .home-featured-empty .home-feature-copy h2 a {
+  color: #182d3c;
+}
+body[data-page="home"] .home-featured-empty .home-feature-copy p {
+  color: #4d5b63;
+}
+body[data-page="home"] .home-featured-empty .home-feature-link {
+  color: #315d65;
+  text-decoration-color: #b49a67;
+}
+
+/* A light band separates the photographic invitation from the dark footer. */
+body[data-page="home"] .home-invitation {
+  border-bottom: 10px solid #f0f3ef;
+  margin-bottom: clamp(3rem, 7vw, 6rem);
+}
+
+/* Make the discovery and About introduction surfaces distinct from the page. */
+.discover-hero,
+.discovery-group {
+  border-color: var(--tes-card-border) !important;
+  box-shadow: 0 16px 36px rgba(24, 38, 61, .09) !important;
+}
+.discover-hero {
+  background: linear-gradient(128deg, #fffefa 0%, #f1f3ef 100%) !important;
+}
+.discovery-group {
+  background: rgba(252, 252, 248, .92) !important;
+}
+.discovery-group-wide {
+  background: linear-gradient(120deg, #f7f1e7 0%, #f1f2ed 55%, #edf3ef 100%) !important;
+}
+.about-page-copy .content-hero {
+  margin: 0 0 1.75rem;
+  padding: clamp(1.4rem, 3.2vw, 2.5rem);
+  border: 1px solid rgba(180, 154, 103, .35);
+  border-radius: 24px;
+  background: rgba(250, 249, 244, .97);
+  color: #18263d;
+  box-shadow: 0 18px 42px rgba(8, 16, 26, .2);
+  backdrop-filter: blur(14px);
+}
+.about-page-copy .content-hero .eyebrow {
+  color: #806b43;
+}
+.about-page-copy .content-hero h1 {
+  color: #18263d;
+}
+.about-page-copy .content-hero > p:last-child {
+  color: #4d5b63;
+}
+
+/* Keep the submission guide in view while the longer form scrolls. */
+.form-page .form-aside {
+  position: sticky;
+  top: 6rem;
+  align-self: start;
+  max-height: calc(100svh - 7rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 2;
+}
+
+/* Attach the disabled-state explanation directly to its button. */
+.submission-availability-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(155, 112, 57, .38);
+  border-radius: 14px;
+  background: #fbf3e6;
+  color: #514536;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.submission-availability-alert p {
+  margin: 0;
+  color: inherit;
+}
+.submission-availability-alert-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8d6b8;
+  color: #5b472b;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.submit-button:disabled {
+  cursor: not-allowed;
+  opacity: .62;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Small, shared illustration for genuinely empty collection states. */
+.empty-state-mark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  margin: 0 0 1rem;
+  border: 1px solid rgba(49, 93, 101, .14);
+  border-radius: 50%;
+  background: var(--tes-empty-mark-bg);
+  color: var(--tes-empty-mark-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.empty-state-mark svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+}
+.saved-empty .empty-state-mark {
+  margin-inline: auto;
+}
+.home-empty .empty-state-mark {
+  margin-bottom: 1rem;
+}
+.home-featured-empty .empty-state-mark {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 1rem;
+}
+.home-featured-empty .empty-state-mark svg {
+  width: 24px;
+  height: 24px;
+}
+
+@media (max-width: 760px) {
+  .form-page .form-aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    z-index: auto;
+  }
+  .about-page-copy .content-hero {
+    margin-bottom: 1.25rem;
+    border-radius: 20px;
+  }
+}
+@media (max-width: 560px) {
+  .submission-availability-alert {
+    padding: 12px 13px;
+  }
+}

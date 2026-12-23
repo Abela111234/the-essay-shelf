@@ -4,6 +4,7 @@ import homeHeroImage from '../assets/photography/tes-home-hero-paper.jpg';
 import homeReadingImage from '../assets/photography/tes-home-reading-desk.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import PageContainer from '../components/PageContainer.astro';
+import EmptyStateMark from '../components/EmptyStateMark.astro';
 import { env } from 'cloudflare:workers';
 import { listPublishedEssays } from '../lib/d1';
 
@@ -72,8 +73,9 @@ const schema = {
         </div>
       </article>
     ) : (
-      <aside class="home-featured">
+      <aside class="home-featured home-featured-empty">
         <div class="home-feature-copy">
+          <EmptyStateMark />
           <h2>The first published essay will appear here.</h2>
           <p>An essay appears here after its author submits it and it is approved for publication.</p>
           <a class="home-feature-link" href="/contribute">Share an essay</a>
@@ -127,6 +129,7 @@ const schema = {
       </div>
     ) : (
       <div class="home-empty">
+        <EmptyStateMark />
         <p>There are no other published essays to browse just yet. You can explore the first story above or help the collection grow by sharing your own.</p>
       </div>
     )}
