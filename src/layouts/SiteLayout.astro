@@ -1,5 +1,6 @@
 ---
 import BrandMark from '../components/BrandMark.astro';
+import PageContainer from '../components/PageContainer.astro';
 import emblem from '../assets/brand/tes-bookshelf-emblem.webp';
 import logo from '../assets/brand/the-essay-shelf-logo.webp';
 
@@ -56,7 +57,7 @@ const navItems = [
   <body data-page={active}>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header" data-scroll-header>
-      <div class="nav-wrap">
+      <PageContainer className="nav-wrap">
         <a class="brand" href="/" aria-label="The Essay Shelf home">
           <span class="brand-mark"><BrandMark id="tes-header-mark" image={emblem} size={42} class="brand-mark-svg" /></span>
           <span class="brand-copy">The Essay Shelf</span>
@@ -76,11 +77,11 @@ const navItems = [
             <a class="nav-cta" href="/contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Submit an essay</a>
           </nav>
         </details>
-      </div>
+      </PageContainer>
     </header>
-    <main id="main-content"><slot /></main>
+    <main id="main-content"><PageContainer><slot /></PageContainer></main>
     <footer class="site-footer">
-      <div class="footer-inner">
+      <PageContainer className="footer-inner">
         <div class="footer-identity">
           <a class="footer-brand" href="/">
             <BrandMark id="tes-footer-mark" image={emblem} size={42} class="brand-mark-svg" />
@@ -93,8 +94,8 @@ const navItems = [
           <div><span>Contribute</span><a href="/contribute">Submit an essay</a><a href="/guidelines">Guidelines</a><a href="/about">About TES</a></div>
           <div><span>Information</span><a href="/privacy">Privacy</a><a href="/copyright">Copyright & removal</a><a href="/contact">Contact</a></div>
         </nav>
-      </div>
-      <div class="footer-bottom"><span>© {year} The Essay Shelf</span><a href="/contact">Questions or corrections? Contact us.</a></div>
+      </PageContainer>
+      <PageContainer className="footer-bottom"><span>© {year} The Essay Shelf</span><a href="/contact">Questions or corrections? Contact us.</a></div>
     </footer>
     <script is:inline src="/js/editorial.js" defer></script>
     <script is:inline src="/js/experience.js" defer></script>
