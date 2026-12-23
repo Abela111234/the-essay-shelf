@@ -5,14 +5,11 @@
 body[data-page="home"] .reading-room-hero {
   position: relative;
   isolation: isolate;
-  display: grid;
+  display: block;
   width: 100%;
   min-height: min(54rem, calc(100svh - 5rem));
-  grid-template-columns: minmax(0, 1.08fr) minmax(19rem, .92fr);
-  align-items: center;
-  gap: clamp(2rem, 5vw, 5.5rem);
   margin: 0;
-  padding: clamp(3.5rem, 7vw, 7rem) max(1rem, calc((100% - var(--room-width)) / 2));
+  padding-block: clamp(3.5rem, 7vw, 7rem);
   overflow: hidden;
   background: #172632;
   color: #fff;
@@ -35,6 +32,12 @@ body[data-page="home"] .reading-room-hero::before {
     linear-gradient(90deg, rgba(13, 24, 34, .88), rgba(18, 29, 39, .72) 43%, rgba(18, 29, 39, .46) 100%),
     linear-gradient(0deg, rgba(13, 24, 34, .48), transparent 54%);
   content: "";
+}
+body[data-page="home"] .reading-room-hero-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(19rem, .92fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5.5rem);
 }
 body[data-page="home"] .home-introduction,
 body[data-page="home"] .home-featured {
@@ -144,8 +147,6 @@ body[data-page="home"] .home-invitation::before {
 body[data-page="home"] .home-invitation-content {
   position: relative;
   z-index: 1;
-  width: min(100% - 2rem, var(--room-width));
-  margin-inline: auto;
 }
 body[data-page="home"] .home-invitation h2 { color: #fff; }
 body[data-page="home"] .home-invitation p { color: rgba(255, 255, 255, .84); }
@@ -187,8 +188,6 @@ body[data-page="home"] .home-invitation-link:hover { color: #fff; }
 .about-page-copy {
   position: relative;
   z-index: 1;
-  width: min(100% - 2rem, 76rem);
-  margin-inline: auto;
   color: #fff;
 }
 .about-page-copy .page-hero {
@@ -270,8 +269,6 @@ body[data-page="home"] .home-invitation-link:hover { color: #fff; }
 .library-hero-copy {
   position: relative;
   z-index: 1;
-  width: min(100% - 2rem, var(--content-wide));
-  margin-inline: auto;
   min-width: 0;
 }
 .library-hero-copy .eyebrow { color: #e3cca0; }
@@ -283,9 +280,11 @@ body[data-page="home"] .home-invitation-link:hover { color: #fff; }
 @media (max-width: 54rem) {
   body[data-page="home"] .reading-room-hero {
     min-height: 0;
+    padding-block: 3.5rem;
+  }
+  body[data-page="home"] .reading-room-hero-content {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
-    padding: 3.5rem 1rem;
   }
   body[data-page="home"] .home-title {
     max-width: 12ch;
@@ -304,7 +303,8 @@ body[data-page="home"] .home-invitation-link:hover { color: #fff; }
 }
 
 @media (max-width: 25rem) {
-  body[data-page="home"] .reading-room-hero { padding: 3rem 1rem; gap: 2rem; }
+  body[data-page="home"] .reading-room-hero { padding-block: 3rem; }
+  body[data-page="home"] .reading-room-hero-content { gap: 2rem; }
   body[data-page="home"] .home-title { font-size: clamp(2.55rem, 11.5vw, 3rem); }
   body[data-page="home"] .home-featured { min-height: 20rem; }
   body[data-page="home"] .home-feature-art-quote { font-size: 1.45rem; }
