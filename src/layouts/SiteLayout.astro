@@ -52,6 +52,7 @@ const navItems = [
     {active === 'home' && <link rel="stylesheet" href="/css/homepage.css" />}
     <link rel="stylesheet" href="/css/photography.css" />
     <link rel="stylesheet" href="/css/visual-refinements.css" />
+    <link rel="stylesheet" href="/css/layout-system.css" />
     {turnstile && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
     {jsonLd && <script type="application/ld+json" nonce={Astro.locals.cspNonce} set:html={schemaText} />}
   </head>
