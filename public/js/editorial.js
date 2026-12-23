@@ -1,14 +1,20 @@
 (() => {
+  if (document.documentElement.dataset.tesEditorialHandlers === 'true') return;
+  document.documentElement.dataset.tesEditorialHandlers = 'true';
+
   const STORAGE_KEY = 'tes-reading-list-v1';
   const readSaved = () => {
     try {
       const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      return Array.isArray(value) ? value.filter(item => item && typeof item.slug === 'string' && typeof item.title === 'string') : [];
+      return Array.isArray(value)
+        ? value.filter((item) => item && typeof item.slug === 'string' && typeof item.title === 'string')
+        : [];
     } catch {
       return [];
     }
   };
-  const writeSaved = items => {
+
+  const writeSaved = (items) => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 100)));
       return true;
@@ -16,24 +22,27 @@
       return false;
     }
   };
-  const isSaved = slug => readSaved().some(item => item.slug === slug);
+
+  const isSaved = (slug) => readSaved().some((item) => item.slug === slug);
 
   const updateSavedCount = () => {
     const count = readSaved().length;
-    document.querySelectorAll('[data-saved-count]').forEach(node => {
+    document.querySelectorAll('[data-saved-count]').forEach((node) => {
       node.textContent = String(count);
       node.hidden = count === 0;
     });
-    document.querySelectorAll('[data-saved-total]').forEach(node => { node.textContent = String(count); });
-    document.querySelectorAll('[data-saved-noun]').forEach(node => { node.textContent = count === 1 ? 'essay' : 'essays'; });
+    document.querySelectorAll('[data-saved-total]').forEach((node) => { node.textContent = String(count); });
+    document.querySelectorAll('[data-saved-noun]').forEach((node) => { node.textContent = count === 1 ? 'essay' : 'essays'; });
   };
 
   const updateSaveButtons = () => {
-    document.querySelectorAll('[data-save-essay]').forEach(button => {
+    document.querySelectorAll('[data-save-essay]').forEach((button) => {
       const saved = isSaved(button.dataset.slug || '');
       button.setAttribute('aria-pressed', String(saved));
       button.classList.toggle('is-saved', saved);
-      button.textContent = saved ? 'Saved ✓' : (button.closest('.reading-actions') ? 'Save for later ＋' : 'Save ＋');
+      button.textContent = saved
+        ? 'Saved ✓'
+        : (button.closest('.reading-actions') ? 'Save for later ＋' : 'Save ＋');
     });
   };
 
@@ -44,6 +53,7 @@
     const clearButton = document.querySelector('[data-clear-saved]');
     if (clearButton) clearButton.hidden = items.length === 0;
     target.replaceChildren();
+
     if (!items.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-state saved-empty';
@@ -66,10 +76,11 @@
       target.append(empty);
       return;
     }
+
     const list = document.createElement('div');
     list.className = 'saved-rows';
     list.dataset.savedRows = 'true';
-    items.forEach(item => {
+    items.forEach((item) => {
       const article = document.createElement('article');
       article.className = 'saved-row';
       article.dataset.savedRow = 'true';
@@ -104,75 +115,58 @@
     target.append(list);
   };
 
-  document.querySelectorAll('[data-save-essay]').forEach(button => {
-    button.addEventListener('click', () => {
-      const slug = button.dataset.slug || '';
-      if (!slug) return;
-      const items = readSaved();
-      const index = items.findIndex(item => item.slug === slug);
-      if (index >= 0) items.splice(index, 1);
-      else items.unshift({
-        slug,
-        title: button.dataset.title || 'Untitled essay',
-        category: button.dataset.category || '',
-        url: button.dataset.url || `/essays/${encodeURIComponent(slug)}`,
-      });
-      if (!writeSaved(items)) {
-        button.textContent = 'Storage unavailable';
-        return;
-      }
+  const saveEssay = (button) => {
+    const slug = button.dataset.slug || '';
+    if (!slug) return;
+    const items = readSaved();
+    const index = items.findIndex((item) => item.slug === slug);
+    if (index >= 0) items.splice(index, 1);
+    else items.unshift({
+      slug,
+      title: button.dataset.title || 'Untitled essay',
+      category: button.dataset.category || '',
+      url: button.dataset.url || `/essays/${encodeURIComponent(slug)}`,
+    });
+    if (!writeSaved(items)) {
+      button.textContent = 'Storage unavailable';
+      return;
+    }
+    updateSavedCount();
+    updateSaveButtons();
+    renderSavedList();
+  };
+
+  document.addEventListener('click', async (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const save = event.target.closest('[data-save-essay]');
+    if (save) {
+      saveEssay(save);
+      return;
+    }
+
+    const remove = event.target.closest('[data-remove-saved]');
+    if (remove) {
+      const slug = remove.dataset.removeSaved;
+      writeSaved(readSaved().filter((item) => item.slug !== slug));
       updateSavedCount();
       updateSaveButtons();
       renderSavedList();
-    });
-  });
+      return;
+    }
 
-  document.addEventListener('click', event => {
-    if (!(event.target instanceof Element)) return;
-    const remove = event.target.closest('[data-remove-saved]');
-    if (!remove) return;
-    const slug = remove.dataset.removeSaved;
-    writeSaved(readSaved().filter(item => item.slug !== slug));
-    updateSavedCount();
-    updateSaveButtons();
-    renderSavedList();
-  });
+    const clear = event.target.closest('[data-clear-saved]');
+    if (clear) {
+      writeSaved([]);
+      updateSavedCount();
+      updateSaveButtons();
+      renderSavedList();
+      return;
+    }
 
-  const clearSaved = document.querySelector('[data-clear-saved]');
-  if (clearSaved) clearSaved.addEventListener('click', () => {
-    writeSaved([]);
-    updateSavedCount();
-    updateSaveButtons();
-    renderSavedList();
-  });
-
-  document.querySelectorAll('[data-option-search]').forEach(input => {
-    const name = input.dataset.optionSearch;
-    const select = document.querySelector(`[data-option-select="${name}"]`);
-    if (!select) return;
-    const options = Array.from(select.options);
-    input.addEventListener('input', () => {
-      const needle = input.value.trim().toLocaleLowerCase();
-      options.forEach((option, index) => {
-        if (index === 0 || option.selected) option.hidden = false;
-        else option.hidden = Boolean(needle) && !option.textContent.toLocaleLowerCase().includes(needle);
-      });
-    });
-    select.addEventListener('change', () => {
-      if (select.selectedIndex > 0) input.value = select.options[select.selectedIndex].textContent;
-    });
-  });
-
-  document.querySelectorAll('[data-auto-submit]').forEach(control => {
-    control.addEventListener('change', () => {
-      const form = document.getElementById(control.getAttribute('form')) || control.form;
-      if (form) form.requestSubmit();
-    });
-  });
-
-  document.querySelectorAll('[data-share-essay]').forEach(button => {
-    button.addEventListener('click', async () => {
-      const url = button.dataset.shareUrl || window.location.href;
+    const share = event.target.closest('[data-share-essay]');
+    if (share) {
+      const url = share.dataset.shareUrl || window.location.href;
       const status = document.querySelector('[data-share-status]');
       const title = document.querySelector('.reading-header h1')?.textContent || document.title;
       try {
@@ -180,71 +174,61 @@
         else if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(url);
           if (status) status.textContent = 'Link copied.';
-        } else {
-          if (status) status.textContent = 'Copy this page address to share it.';
+        } else if (status) {
+          status.textContent = 'Copy this page address to share it.';
         }
       } catch (error) {
         if (error?.name !== 'AbortError' && status) status.textContent = 'The link could not be shared here. Copy the page address instead.';
       }
-    });
+      return;
+    }
+
+    const menu = document.querySelector('.menu-disclosure');
+    if (menu?.open) {
+      const link = event.target.closest('a[href]');
+      if (link && menu.contains(link)) menu.open = false;
+      else if (!menu.contains(event.target)) menu.open = false;
+    }
   });
 
-  const menu = document.querySelector('.menu-disclosure');
-  if (menu) {
-    const closeMenu = () => {
-      if (menu.open) menu.open = false;
-    };
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const menu = document.querySelector('.menu-disclosure');
+    if (menu?.open) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
 
-    // Selecting a destination closes the disclosure before the browser navigates.
-    menu.addEventListener('click', event => {
-      if (!(event.target instanceof Element)) return;
-      const link = event.target.closest('a[href]');
-      if (link && menu.contains(link)) closeMenu();
-    });
+  document.addEventListener('change', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const control = event.target.closest('[data-auto-submit]');
+    if (!control) return;
+    const form = document.getElementById(control.getAttribute('form')) || control.form;
+    if (form) form.requestSubmit();
+  });
 
-    // A press anywhere outside the disclosure closes it.
-    document.addEventListener('click', event => {
-      if (menu.open && !menu.contains(event.target)) closeMenu();
-    });
+  let progressQueued = false;
+  const updateReadingProgress = () => {
+    progressQueued = false;
+    const progress = document.querySelector('[data-reading-progress]');
+    const essayBody = document.querySelector('#essayText');
+    if (!progress || !essayBody) return;
+    const start = essayBody.getBoundingClientRect().top + window.scrollY;
+    const distance = Math.max(1, essayBody.offsetHeight - window.innerHeight);
+    const ratio = Math.max(0, Math.min(1, (window.scrollY - start) / distance));
+    progress.value = ratio * 100;
+    progress.setAttribute('aria-valuetext', `${Math.round(ratio * 100)}%`);
+  };
+  const scheduleProgress = () => {
+    if (progressQueued) return;
+    progressQueued = true;
+    window.requestAnimationFrame(updateReadingProgress);
+  };
+  window.addEventListener('scroll', scheduleProgress, { passive: true });
+  window.addEventListener('resize', scheduleProgress, { passive: true });
 
-    // Escape dismisses the menu and returns focus to its control.
-    menu.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && menu.open) {
-        closeMenu();
-        menu.querySelector('summary')?.focus();
-      }
-    });
-
-    // Clear stale disclosure state during full-page navigation, Astro navigation,
-    // and browser history restoration.
-    window.addEventListener('pagehide', closeMenu);
-    window.addEventListener('pageshow', closeMenu);
-    document.addEventListener('astro:page-load', closeMenu);
-  }
-
-  const article = document.querySelector('[data-reading-article]');
-  const progress = document.querySelector('[data-reading-progress]');
-  if (article && progress) {
-    let scheduled = false;
-    const updateProgress = () => {
-      scheduled = false;
-      const start = article.getBoundingClientRect().top + window.scrollY;
-      const distance = Math.max(1, article.offsetHeight - window.innerHeight * 0.55);
-      const ratio = Math.max(0, Math.min(1, (window.scrollY - start + window.innerHeight * 0.45) / distance));
-      progress.value = ratio * 100;
-      progress.setAttribute('aria-valuetext', `${Math.round(ratio * 100)}%`);
-    };
-    const scheduleProgress = () => {
-      if (scheduled) return;
-      scheduled = true;
-      window.requestAnimationFrame(updateProgress);
-    };
-    window.addEventListener('scroll', scheduleProgress, { passive: true });
-    window.addEventListener('resize', scheduleProgress, { passive: true });
-    updateProgress();
-  }
-
-  window.addEventListener('storage', event => {
+  window.addEventListener('storage', (event) => {
     if (event.key === STORAGE_KEY) {
       updateSavedCount();
       updateSaveButtons();
@@ -252,7 +236,15 @@
     }
   });
 
-  updateSavedCount();
-  updateSaveButtons();
-  renderSavedList();
+  const refreshPageState = () => {
+    const menu = document.querySelector('.menu-disclosure');
+    if (menu) menu.open = false;
+    updateSavedCount();
+    updateSaveButtons();
+    renderSavedList();
+    updateReadingProgress();
+  };
+
+  document.addEventListener('astro:page-load', refreshPageState);
+  refreshPageState();
 })();
