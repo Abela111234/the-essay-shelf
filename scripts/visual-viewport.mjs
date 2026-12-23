@@ -25,6 +25,11 @@ try {
         failures.push(`${route.path} at ${width}px returned ${response?.status() ?? 'no response'}`);
       }
 
+      await page.evaluate(async () => {
+        const lazyImages = [...document.querySelectorAll('img[loading="lazy"]')];
+        lazyImages.forEach(image => { image.loading = 'eager'; });
+        await Promise.all([...document.images].map(image => image.decode().catch(() => null)));
+      });
       await page.screenshot({ path: `artifacts/${route.name}-${width}.png`, fullPage: true, animations: 'disabled' });
       const metrics = await page.evaluate(() => {
         const selectors = [
@@ -70,6 +75,16 @@ try {
       console.log(JSON.stringify(record));
       if (metrics.documentWidth > width || metrics.bodyWidth > width) {
         failures.push(`${route.path} at ${width}px has horizontal overflow (document ${metrics.documentWidth}px, body ${metrics.bodyWidth}px)`);
+      }
+      for (const [selector, section] of Object.entries(metrics.sections)) {
+        if (!section.image) continue;
+        if (!section.image.naturalWidth) failures.push(`${route.path} at ${width}px did not load the background image for ${selector}`);
+        if (section.image.position !== 'absolute' || section.image.objectFit !== 'cover') {
+          failures.push(`${route.path} at ${width}px has an incorrect background-image treatment for ${selector}`);
+        }
+        if (section.image.rectWidth < section.width - 2 || section.image.rectHeight < section.height - 2) {
+          failures.push(`${route.path} at ${width}px has a background image that does not cover ${selector} (${section.image.rectWidth}×${section.image.rectHeight} vs section ${section.width}×${section.height})`);
+        }
       }
       if (pageErrors.length) failures.push(`${route.path} at ${width}px had browser errors: ${pageErrors.join('; ')}`);
     }
