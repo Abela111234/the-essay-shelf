@@ -53,7 +53,7 @@ const categories = [
         <SearchableSelect id="category" name="category" label="Essay category" placeholder="Choose a category" options={categories} required />
         <div class="field-row">
           <div class="autocomplete-field">
-            <SearchableSelect id="university" name="university" label="University (optional)" placeholder="Search or enter a university" options={[...UNIVERSITIES, 'Other']} allowCustom otherField="university" />
+            <SearchableSelect id="university" name="university" label="University (optional)" placeholder="Search or enter a university" options={[...UNIVERSITIES, 'Other']} allowCustom otherField="university" maxLength={140} />
             <p class="field-help">Search the list or type any institution.</p>
             <div class="other-entry" id="university-other-wrap" hidden>
               <label for="universityOther">Enter university name</label>
@@ -61,7 +61,7 @@ const categories = [
             </div>
           </div>
           <div class="autocomplete-field">
-            <SearchableSelect id="country" name="country" label="Country (optional)" placeholder="Search or enter a country" options={[...COUNTRIES, 'Other']} allowCustom otherField="country" />
+            <SearchableSelect id="country" name="country" label="Country (optional)" placeholder="Search or enter a country" options={[...COUNTRIES, 'Other']} allowCustom otherField="country" maxLength={90} />
             <p class="field-help">All countries are included. You can also type a territory or region.</p>
             <div class="other-entry" id="country-other-wrap" hidden>
               <label for="countryOther">Enter country or territory</label>
