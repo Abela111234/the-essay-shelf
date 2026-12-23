@@ -353,7 +353,7 @@ body[data-page="home"] .reading-room-hero-content {
 .reading-progress::-moz-progress-bar { background: var(--accent, #536d83); }
 
 @media (max-width: 48rem) {
-  :root { --tes-header-height: 72px; }
+  :root { --tes-header-height: 76px; }
   body[data-page="home"] .home-hero-photo { object-position: 54% center; }
   .tes-combobox-panel { max-height: min(16rem, 38vh); }
 }
