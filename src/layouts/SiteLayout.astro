@@ -1,5 +1,5 @@
 ---
-import { ClientRouter } from 'astro:transitions';
+import { ClientRouter, fade } from 'astro:transitions';
 import BrandMark from '../components/BrandMark.astro';
 import PageContainer from '../components/PageContainer.astro';
 import emblem from '../assets/brand/tes-bookshelf-emblem.webp';
@@ -85,7 +85,7 @@ const navItems = [
         </details>
       </PageContainer>
     </header>
-    <main id="main-content"><PageContainer><slot /></PageContainer></main>
+    <main id="main-content" transition:animate={fade({ duration: "240ms" })}><PageContainer><slot /></PageContainer></main>
     <footer class="site-footer">
       <PageContainer className="footer-inner">
         <div class="footer-identity">
