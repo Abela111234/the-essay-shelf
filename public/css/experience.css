@@ -98,8 +98,6 @@ input[type="checkbox"]{width:18px;min-height:18px;height:18px;accent-color:#8b78
 .collection-empty a{color:#7160b1;font-weight:700}
 /* Shared essay cards */
 .essay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px;column-count:initial;column-gap:initial}
-.essay-grid-featured{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
-.essay-grid-featured .essay-card:first-child{grid-column:auto;grid-row:auto}
 .essay-card{display:flex;width:auto;flex-direction:column;overflow:hidden;margin:0;border:1px solid rgba(111,101,145,.12);border-radius:24px;background:rgba(255,255,255,.72);box-shadow:0 12px 36px rgba(65,54,94,.055);backdrop-filter:blur(20px);break-inside:initial;transition:transform .32s var(--x-ease),border-color .25s,box-shadow .32s}
 .essay-card:hover{transform:translateY(-6px);border-color:rgba(146,116,197,.32);background:rgba(255,255,255,.88);box-shadow:0 22px 50px rgba(65,54,94,.13)}
 .essay-cover{position:relative;isolation:isolate;display:flex;min-height:194px;flex-direction:column;justify-content:space-between;overflow:hidden;padding:22px 23px;border:0;border-radius:0;background:radial-gradient(circle at 82% 12%,rgba(255,255,255,.7),transparent 30%),linear-gradient(135deg,#f5a18e,#cba5e6 56%,#8fc7c4);color:#34334b;text-decoration:none}
@@ -284,7 +282,6 @@ input[type="checkbox"]{width:18px;min-height:18px;height:18px;accent-color:#8b78
 .footer-bottom a:hover{color:#fff}
 /* Responsive */
 @media(max-width:1000px){
-  .essay-grid-featured{grid-template-columns:repeat(2,minmax(0,1fr))}
   .browse-layout{grid-template-columns:230px minmax(0,1fr);gap:18px}
   .footer-inner{gap:32px}
   .discovery-link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -312,7 +309,6 @@ input[type="checkbox"]{width:18px;min-height:18px;height:18px;accent-color:#8b78
   .home-collection{width:calc(100% - 36px);padding:68px 0}
   .home-section-head{align-items:start}
   .home-section-head h2{font-size:35px}
-  .essay-grid-featured{grid-template-columns:1fr}
   .home-image-break{min-height:440px}
   .home-image-break>div{width:calc(100% - 36px)}
   .home-image-break h2{font-size:51px}
@@ -384,7 +380,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .cinema-enter span{color:#dfc78f;font-size:22px}
 .home-section-head{align-items:end}
 .home-section-head h2{color:var(--tes-midnight)}
-.essay-grid-featured{grid-template-columns:1.618fr 1fr 1fr}
 .essay-cover{background:linear-gradient(135deg,#e8e1d3,#aab8c3 58%,#637e8e);color:#1d2b3d}
 .essay-cover[data-cover-category*="Personal"]{background:linear-gradient(135deg,#e9d8d2,#b9808d 54%,#703b51)}
 .essay-cover[data-cover-category*="Community"]{background:linear-gradient(135deg,#e9dfc8,#b69a67 54%,#526e64)}
@@ -428,9 +423,9 @@ select{background-color:rgba(255,255,255,.9)}
 .sample-essay-banner{display:grid;gap:7px;margin:0 0 22px;padding:16px 18px;border:1px solid rgba(180,154,103,.35);border-radius:16px;background:linear-gradient(120deg,rgba(239,232,214,.9),rgba(237,241,239,.9));color:#35445a}
 .sample-essay-banner p{margin:0;color:#5c6675;font-size:13px;line-height:1.6}
 .sample-label{color:#806b43;font-size:10px;font-weight:850;letter-spacing:.15em}
-@media(max-width:1000px){.essay-grid-featured{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){}
 @media(max-width:760px){.home-image-break{grid-template-columns:1fr}.home-image-break>div{grid-column:1;width:100%;padding:52px 26px 60px}.home-image-break::after{background:linear-gradient(90deg,rgba(18,31,49,.78),rgba(18,31,49,.62))}}
-@media(max-width:560px){.cinema-enter{width:min(100%,330px);min-width:0;min-height:72px;margin-top:34px;padding:20px 28px;font-size:17px}.essay-grid-featured{grid-template-columns:1fr}.cinema-logo-wrap{width:120px}}
+@media(max-width:560px){.cinema-enter{width:min(100%,330px);min-width:0;min-height:72px;margin-top:34px;padding:20px 28px;font-size:17px}.cinema-logo-wrap{width:120px}}
 
 /* Golden-ratio proportions and select-search controls. */
 .brand-mark .brand-mark-svg,.footer-brand .brand-mark-svg{display:block;width:100%;height:100%;object-fit:contain}
