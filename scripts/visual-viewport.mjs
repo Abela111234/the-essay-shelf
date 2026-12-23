@@ -149,6 +149,8 @@ try {
           '.browse-layout',
           '.form-page',
           '.home-library',
+          '.reading-room-hero-content',
+          '.home-invitation-content',
           '.about-page-copy',
           '.library-hero-copy',
         ];
