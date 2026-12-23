@@ -4,6 +4,7 @@ import essaysIndexImage from '../../assets/photography/tes-essays-index-paper.jp
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageContainer from '../../components/PageContainer.astro';
 import EssayRow from '../../components/EssayRow.astro';
+import EmptyStateMark from '../../components/EmptyStateMark.astro';
 import { env } from 'cloudflare:workers';
 import { getFilterOptions, listPublishedEssays } from '../../lib/d1';
 import { COUNTRIES } from '../../data/countries';
@@ -138,7 +139,7 @@ const activeFilters = [
       {results.rows.length > 0 ? (
         <div class="essay-grid" aria-label="Published essays">{results.rows.map((essay) => <EssayRow essay={essay} />)}</div>
       ) : (
-        <div class="empty-state results-empty"><p class="eyebrow">Search results</p><h3>No essays match these filters.</h3><p>Change your search or clear one or more filters.</p><a href="/essays" class="text-link">Clear filters <span aria-hidden="true">↗</span></a></div>
+        <div class="empty-state results-empty"><EmptyStateMark /><p class="eyebrow">Search results</p><h3>No essays match these filters.</h3><p>Change your search or clear one or more filters.</p><a href="/essays" class="text-link">Clear filters <span aria-hidden="true">↗</span></a></div>
       )}
       {results.pages > 1 && <nav class="pagination" aria-label="Essay pages">
         {results.page > 1 ? <a href={paginationHref(results.page - 1)}>← Previous</a> : <span class="page-disabled">← Previous</span>}
