@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import EmptyStateMark from '../components/EmptyStateMark.astro';
 import { env } from 'cloudflare:workers';
 import { getFilterOptions } from '../lib/d1';
 
@@ -35,6 +36,6 @@ const hasAny = filters.categories.length + filters.countries.length + filters.un
       </div>
     </section>
   ) : (
-    <section class="section"><div class="empty-state"><p class="eyebrow">The collection</p><h3>There are no published essays to browse yet.</h3><p>Published categories and filters will appear here as essays are approved.</p><a class="button button-primary" href="/contribute">Submit an essay <span aria-hidden="true">↗</span></a></div></section>
+    <section class="section"><div class="empty-state"><EmptyStateMark /><p class="eyebrow">The collection</p><h3>There are no published essays to browse yet.</h3><p>Published categories and filters will appear here as essays are approved.</p><a class="button button-primary" href="/contribute">Submit an essay <span aria-hidden="true">↗</span></a></div></section>
   )}
 </SiteLayout>
