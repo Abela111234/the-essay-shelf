@@ -434,3 +434,13 @@ main .form-section label {
 .about-page-copy .prose-block p {
   max-width: 60ch;
 }
+
+
+@media (max-width: 899px) {
+  main .form-page .form-aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    z-index: auto;
+  }
+}
