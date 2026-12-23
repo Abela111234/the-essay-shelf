@@ -97,8 +97,10 @@ const categories = [
           </div>
         </fieldset>
         <div id="attribution-name-wrap" class="credit-name-wrap" data-credit-name-wrap aria-hidden="true">
-          <label for="attributionName">Display name</label>
-          <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" disabled data-meaningful-field="name" />
+          <div class="credit-name-inner">
+            <label for="attributionName">Display name</label>
+            <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" disabled data-meaningful-field="name" />
+          </div>
         </div>
         <SearchableSelect
           id="ageGroup"
