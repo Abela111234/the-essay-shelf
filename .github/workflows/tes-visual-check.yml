@@ -25,7 +25,7 @@ jobs:
       - name: Configure isolated local D1
         run: |
           echo "TES_DEVELOPMENT_D1_DATABASE_ID=00000000-0000-4000-8000-000000000001" > .env
-          echo "PUBLIC_BASE_URL=http://127.0.0.1:8787" >> .env
+          echo "PUBLIC_BASE_URL=http://127.0.0.1:4321" >> .env
           npx cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --dir database/cloudflare/migrations --local
       - name: Apply local-only visual fixture migration
         run: |
@@ -35,7 +35,7 @@ jobs:
           npm run cf:dev > /tmp/tes-cf-dev.log 2>&1 &
           echo $! > /tmp/tes-cf-dev.pid
           for attempt in $(seq 1 90); do
-            if curl --silent --fail http://127.0.0.1:8787/healthz > /dev/null; then
+            if curl --silent --fail http://127.0.0.1:4321/ > /dev/null; then
               echo "Worker health check passed."
               exit 0
             fi
