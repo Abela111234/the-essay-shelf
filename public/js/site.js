@@ -202,6 +202,9 @@ const initSiteInteractions = () => {
       submissionForm.reset();
       otherFieldPairs.forEach(updateOtherField);
       attributionTypes.forEach((radio) => radio.dispatchEvent(new Event('change', { bubbles: true })));
+      submissionForm.querySelectorAll('[maxlength]').forEach((field) => {
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
       dirtySubmission = false;
       const idempotency = submissionForm.querySelector('input[name=\"idempotencyKey\"]');
       if (idempotency) idempotency.value = Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
