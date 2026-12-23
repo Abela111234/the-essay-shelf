@@ -1,8 +1,9 @@
 ---
 import { Picture } from 'astro:assets';
-import essaysIndexImage from '../../assets/photography/tes-essays-index-paper.jpg';
+import essaysIndexImage from '../../assets/photography/infralist-com-UOiNcIb6IWQ-unsplash.jpg';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageContainer from '../../components/PageContainer.astro';
+import SearchableSelect from '../../components/SearchableSelect.astro';
 import EssayRow from '../../components/EssayRow.astro';
 import EmptyStateMark from '../../components/EmptyStateMark.astro';
 import { env } from 'cloudflare:workers';
@@ -53,9 +54,9 @@ const activeFilters = [
     <Picture
       src={essaysIndexImage}
       alt=""
-      width={736}
-      height={1305}
-      widths={[368, 552, 736]}
+      width={1920}
+      height={1080}
+      widths={[800, 1920]}
       sizes="100vw"
       formats={['avif', 'webp']}
       class="library-hero-photo"
@@ -66,7 +67,7 @@ const activeFilters = [
       <p class="eyebrow">The collection</p>
       <h1>Browse college<br /><em>application essays.</em></h1>
       <p>Read essays shared by their authors. Search by topic, school, country or application year.</p>
-      <div class="library-summary"><span>{results.total} {results.total === 1 ? 'published essay' : 'published essays'}</span><span>Free to read</span></div>
+      <div class="library-summary"><span><strong data-count-up={results.total}>{results.total}</strong> {results.total === 1 ? 'published essay' : 'published essays'}</span><span>Free to read</span></div>
     </PageContainer>
   </section>
 
@@ -82,42 +83,10 @@ const activeFilters = [
             {filters.universities.slice(0, 30).map((value) => <option value={value} />)}
           </datalist>
         </div>
-        <div class="filter-field">
-          <label for="category">Category</label>
-          <div class="select-search-field">
-            <label for="category-filter-search">Search categories</label>
-            <input id="category-filter-search" type="search" data-filter-select="category" autocomplete="off" placeholder="Type a category" aria-controls="category" />
-          </div>
-          <select id="category" name="category">
-            <option value="">All categories</option>
-            {categoryOptions.map((value) => <option value={value} selected={value === query.category}>{value}</option>)}
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="university">University</label>
-          <input id="university" name="university" list="university-filter-options" placeholder="Search universities" value={query.university} autocomplete="off" />
-          <datalist id="university-filter-options">
-            {universityOptions.map((value) => <option value={value} />)}
-          </datalist>
-        </div>
-        <div class="filter-field">
-          <label for="country">Country</label>
-          <input id="country" name="country" list="country-filter-options" placeholder="Search countries" value={query.country} autocomplete="off" />
-          <datalist id="country-filter-options">
-            {countryOptions.map((value) => <option value={value} />)}
-          </datalist>
-        </div>
-        <div class="filter-field">
-          <label for="year">Application year</label>
-          <div class="select-search-field">
-            <label for="year-filter-search">Search years</label>
-            <input id="year-filter-search" type="search" data-filter-select="year" autocomplete="off" placeholder="Type a year" aria-controls="year" />
-          </div>
-          <select id="year" name="year">
-            <option value="">All years</option>
-            {filters.years.map((value) => <option value={value} selected={String(value) === query.year}>{value}</option>)}
-          </select>
-        </div>
+        <SearchableSelect id="category" name="category" label="Category" placeholder="All categories" value={query.category} options={categoryOptions} />
+        <SearchableSelect id="university" name="university" label="University" placeholder="Search universities" value={query.university} options={universityOptions} allowCustom />
+        <SearchableSelect id="country" name="country" label="Country" placeholder="Search countries" value={query.country} options={countryOptions} allowCustom />
+        <SearchableSelect id="year" name="year" label="Application year" placeholder="All years" value={query.year} options={filters.years.map((value) => String(value))} />
         <button class="button button-primary button-full" type="submit">Show results <span aria-hidden="true">↗</span></button>
         <a class="clear-filters" href="/essays">Clear filters</a>
       </form>
@@ -125,7 +94,7 @@ const activeFilters = [
 
     <div class="results-panel">
       <div class="results-heading">
-        <div><p class="eyebrow">Published essays</p><p class="results-count" aria-live="polite">{results.total} {results.total === 1 ? 'result' : 'results'}</p></div>
+        <div><p class="eyebrow">Published essays</p><p class="results-count" aria-live="polite"><span data-count-up={results.total}>{results.total}</span> {results.total === 1 ? 'result' : 'results'}</p></div>
         <div class="sort-control"><label for="sort">Sort</label><select id="sort" form="essay-filter-form" name="sort" data-auto-submit>
           <option value="recent" selected={query.sort === 'recent'}>Newest first</option>
           <option value="oldest" selected={query.sort === 'oldest'}>Oldest first</option>
