@@ -1,0 +1,323 @@
+/* One container and spacing system for every public page. */
+:root {
+  --content-wide: 1280px;
+  --layout-container-max: 1280px;
+  --layout-gutter: 80px;
+  --layout-space-8: 8px;
+  --layout-space-16: 16px;
+  --layout-space-24: 24px;
+  --layout-space-32: 32px;
+  --layout-space-48: 48px;
+  --layout-space-64: 64px;
+  --layout-space-96: 96px;
+  --layout-card-padding: 40px;
+  --layout-card-padding-mobile: 32px;
+}
+
+@media (min-width: 640px) and (max-width: 1024px) {
+  :root { --layout-gutter: 48px; }
+}
+
+@media (max-width: 639px) {
+  :root { --layout-gutter: 24px; }
+}
+
+/* The same component is used by the header, main content, and both footer rows. */
+.page-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--layout-container-max);
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
+main > .page-container {
+  padding-block: 0;
+}
+
+/* Keep prose readable even on wide desktop displays. */
+main p:not(.eyebrow),
+.site-footer p {
+  max-width: 60ch;
+}
+
+/* Major page sections share one vertical rhythm. */
+main .section {
+  padding-block: var(--layout-space-96);
+}
+
+main .page-hero {
+  margin: 0 0 var(--layout-space-32);
+  padding: var(--layout-space-96) var(--layout-space-48);
+}
+
+main .browse-layout {
+  margin: 0 0 var(--layout-space-96);
+}
+
+main .form-page {
+  gap: var(--layout-space-48);
+  margin: 0;
+  padding-bottom: var(--layout-space-96);
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+}
+
+main .reading-page {
+  padding-block: var(--layout-space-64) var(--layout-space-96);
+}
+
+main .related-section {
+  padding-block: var(--layout-space-48) var(--layout-space-96);
+}
+
+/* The homepage image remains full-bleed; its text and card use the shared grid. */
+body[data-page="home"] .reading-room-hero {
+  padding-block: var(--layout-space-96);
+}
+
+body[data-page="home"] .reading-room-hero-content {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  align-items: center;
+  gap: var(--layout-space-48);
+}
+
+body[data-page="home"] .home-introduction,
+body[data-page="home"] .home-featured {
+  min-width: 0;
+}
+
+body[data-page="home"] .home-introduction-copy,
+body[data-page="home"] .home-reassurance {
+  max-width: 60ch;
+}
+
+body[data-page="home"] .home-featured {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  justify-self: stretch;
+  padding: var(--layout-card-padding);
+  border: 1px solid rgba(236, 226, 204, .34);
+  border-radius: 24px;
+  background: rgba(13, 28, 40, .48);
+  box-shadow: 0 24px 56px rgba(5, 13, 22, .24);
+  backdrop-filter: blur(12px);
+}
+
+body[data-page="home"] .home-feature-copy {
+  padding-top: var(--layout-space-24);
+}
+
+body[data-page="home"] .home-featured-empty {
+  padding: var(--layout-card-padding);
+  background: rgba(250, 249, 244, .97);
+}
+
+body[data-page="home"] .home-library {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-block: var(--layout-space-96);
+}
+
+body[data-page="home"] .home-library-heading {
+  gap: var(--layout-space-32);
+  margin-bottom: var(--layout-space-48);
+}
+
+body[data-page="home"] .home-library-all {
+  align-self: end;
+  margin-left: auto;
+  text-align: right;
+}
+
+body[data-page="home"] .home-essay-masonry {
+  gap: var(--layout-space-24);
+}
+
+body[data-page="home"] .home-story-details {
+  padding: var(--layout-card-padding);
+}
+
+body[data-page="home"] .home-empty {
+  padding: var(--layout-card-padding);
+  border: 1px solid var(--tes-card-border, rgba(24, 38, 61, .15));
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .78);
+  box-shadow: 0 16px 40px rgba(24, 38, 61, .08);
+}
+
+body[data-page="home"] .home-invitation {
+  min-height: 0;
+  margin: 0;
+  padding-block: var(--layout-space-96);
+}
+
+/* Standard card insets: no text sits against a card edge. */
+main .empty-state,
+main .discovery-group,
+main .filter-panel,
+main .form-aside,
+main .submission-form {
+  padding: var(--layout-card-padding);
+}
+
+main .discovery-groups {
+  gap: var(--layout-space-32);
+}
+
+main .discovery-group-intro {
+  max-width: 60ch;
+  margin-bottom: var(--layout-space-24);
+}
+
+main .form-section {
+  padding-bottom: var(--layout-space-32);
+  margin-bottom: var(--layout-space-32);
+}
+
+/* A consistent desktop footer aligned to the exact same container edges. */
+.site-footer {
+  margin-top: 0;
+  padding-block: var(--layout-space-96);
+}
+
+.footer-inner {
+  gap: var(--layout-space-48);
+  padding-bottom: var(--layout-space-48);
+}
+
+.footer-links {
+  gap: var(--layout-space-24) var(--layout-space-48);
+}
+
+.footer-bottom {
+  padding-top: var(--layout-space-24);
+}
+
+/* All full-bleed backgrounds still span the viewport; their PageContainer
+   children retain the same max-width and responsive gutters as main content. */
+.full-bleed > .page-container {
+  width: 100%;
+  max-width: var(--layout-container-max);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
+@media (min-width: 640px) {
+  body[data-page="home"] .reading-room-hero-content {
+    grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+    gap: var(--layout-space-48);
+  }
+
+  body[data-page="home"] .home-featured {
+    width: 100%;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  main .section {
+    padding-block: var(--layout-space-64);
+  }
+
+  main .page-hero {
+    margin-bottom: var(--layout-space-24);
+    padding: var(--layout-space-64) var(--layout-space-32);
+  }
+
+  main .browse-layout {
+    margin-bottom: var(--layout-space-64);
+  }
+
+  main .form-page {
+    gap: var(--layout-space-32);
+    padding-bottom: var(--layout-space-64);
+  }
+
+  main .reading-page {
+    padding-block: var(--layout-space-32) var(--layout-space-64);
+  }
+
+  main .related-section {
+    padding-block: var(--layout-space-32) var(--layout-space-64);
+  }
+
+  body[data-page="home"] .reading-room-hero {
+    padding-block: var(--layout-space-64);
+  }
+
+  body[data-page="home"] .reading-room-hero-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--layout-space-48);
+  }
+
+  body[data-page="home"] .home-featured,
+  body[data-page="home"] .home-featured-empty {
+    width: 100%;
+    min-height: 0;
+    padding: var(--layout-card-padding-mobile);
+  }
+
+  body[data-page="home"] .home-library {
+    padding-block: var(--layout-space-64);
+  }
+
+  body[data-page="home"] .home-library-heading {
+    margin-bottom: var(--layout-space-32);
+  }
+
+  body[data-page="home"] .home-story-details {
+    padding: var(--layout-card-padding-mobile);
+  }
+
+  body[data-page="home"] .home-empty {
+    padding: var(--layout-card-padding-mobile);
+  }
+
+  body[data-page="home"] .home-invitation {
+    padding-block: var(--layout-space-64);
+  }
+
+  main .empty-state,
+  main .discovery-group,
+  main .filter-panel,
+  main .form-aside,
+  main .submission-form {
+    padding: var(--layout-card-padding-mobile);
+  }
+
+  main .discovery-groups {
+    gap: var(--layout-space-24);
+  }
+
+  main .form-section {
+    padding-bottom: var(--layout-space-24);
+    margin-bottom: var(--layout-space-24);
+  }
+
+  .site-footer {
+    padding-block: var(--layout-space-64);
+  }
+
+  .footer-inner {
+    gap: var(--layout-space-32);
+    padding-bottom: var(--layout-space-32);
+  }
+
+  .footer-links {
+    gap: var(--layout-space-16) var(--layout-space-24);
+  }
+
+  .footer-bottom {
+    padding-top: var(--layout-space-16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-container { scroll-behavior: auto; }
+}
