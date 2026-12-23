@@ -69,6 +69,7 @@ const displayValue = selected?.label ?? (allowCustom ? value : '');
         class="tes-combobox-option"
         id={`${id}-option-${index}`}
         type="button"
+        tabindex="-1"
         role="option"
         aria-selected={option.value === value ? 'true' : 'false'}
         data-combobox-option
