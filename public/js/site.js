@@ -7,11 +7,12 @@
   }
 
   const attributionType = document.querySelector('#attributionType');
+  const attributionValue = document.querySelector('#attributionType-value');
   const attributionWrap = document.querySelector('#attribution-name-wrap');
   const attributionName = document.querySelector('#attributionName');
-  if (attributionType && attributionWrap && attributionName) {
-    const update = () => { const show = attributionType.value !== 'anonymous'; attributionWrap.hidden = !show; attributionName.required = show; };
-    attributionType.addEventListener('change', update); update();
+  if (attributionType && attributionValue && attributionWrap && attributionName) {
+    const update = () => { const show = Boolean(attributionValue.value) && attributionValue.value !== 'anonymous'; attributionWrap.hidden = !show; attributionName.required = show; };
+    attributionType.addEventListener('change', update); attributionType.addEventListener('input', update); update();
   }
 
 
@@ -61,7 +62,7 @@
       resultText(result,`Thank you. Your reference is ${payload.reference}. ${payload.message || ''}`,'success');
       const counter = document.querySelector('#word-count'); if (counter) counter.textContent='0 words';
     } catch (error) { resultText(result,error.message || 'A network error occurred. Please try again.','error'); }
-    finally { button.disabled=false; button.innerHTML='Submit for review <span aria-hidden="true">↗</span>'; }
+    finally { button.disabled=false; button.textContent='Submit for review'; }
   });
 
   const removalForm = document.querySelector('#removal-form');
