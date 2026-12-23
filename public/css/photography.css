@@ -185,6 +185,8 @@ body[data-page="home"] .home-invitation-link:hover { color: #fff; }
   content: "";
 }
 .about-page-copy {
+  position: relative;
+  z-index: 1;
   width: min(100% - 2rem, 76rem);
   margin-inline: auto;
   color: #fff;
