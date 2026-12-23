@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import homeHeroImage from '../assets/photography/tes-home-hero-paper.jpg';
 import homeReadingImage from '../assets/photography/tes-home-reading-desk.jpg';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import PageContainer from '../components/PageContainer.astro';
 import { env } from 'cloudflare:workers';
 import { listPublishedEssays } from '../lib/d1';
 
@@ -31,6 +32,7 @@ const schema = {
 >
   <section class="reading-room-hero full-bleed" aria-labelledby="home-title">
     <Image src={homeHeroImage} alt="" width={736} height={981} class="home-hero-photo" loading="eager" />
+    <PageContainer className="reading-room-hero-content">
     <div class="home-introduction">
       <p class="home-kicker">For students finding their own way</p>
       <h1 class="home-title" id="home-title">Before it was an application, it was someone's story.</h1>
@@ -72,6 +74,7 @@ const schema = {
         </div>
       </aside>
     )}
+    </PageContainer>
   </section>
 
   <section class="home-library" id="collection" aria-labelledby="home-library-title">
@@ -126,10 +129,10 @@ const schema = {
 
   <section class="home-invitation full-bleed" aria-labelledby="home-invitation-title">
     <Image src={homeReadingImage} alt="" width={736} height={981} class="home-invitation-photo" loading="lazy" />
-    <div class="home-invitation-content">
+    <PageContainer className="home-invitation-content">
       <h2 id="home-invitation-title">Someone else's experience might help you find your own words.</h2>
       <p>Have an essay you're proud of? Share it with students who are starting their own journey. You keep your copyright and choose how your name appears.</p>
       <a class="home-invitation-link" href="/contribute">Share your essay</a>
-    </div>
+    </PageContainer>
   </section>
 </SiteLayout>
