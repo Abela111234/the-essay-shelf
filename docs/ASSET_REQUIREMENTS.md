@@ -6,11 +6,13 @@ Keep publishable photography in `src/assets/photography/` and import it through 
 |---|---|
 | `tes-bookshelf-emblem.webp` in `src/assets/brand/` | Header and footer mark |
 | `the-essay-shelf-logo.webp` in `src/assets/brand/` | Logo source and Open Graph identity |
-| `tes-home-hero-paper.jpg` | Homepage featured-story artwork |
-| `tes-home-reading-desk.jpg` | Homepage contribution section |
-| `tes-about-window-study.jpg` | About page |
-| `tes-essays-index-paper.jpg` | Essays index introduction |
+| `gavin-wilson-zgfNV3ROdIg-unsplash.jpg` | Homepage hero background |
+| `chris-panas-_iXHNr0Y3A4-unsplash.jpg` | Homepage contribution CTA background |
+| `infralist-com-UOiNcIb6IWQ-unsplash.jpg` | Essays index hero background |
+| `ire-photocreative-CDQ9CKvYreg-unsplash.jpg` | About-page background |
+| `isaac-benhesed-RqtElNpHcs8-unsplash.jpg` | Additional photography asset |
+| `maxime-galliot-BIqZgKZmu7w-unsplash.jpg` | Additional photography asset |
 
-The earlier `tes-hero-library.jpg` and `tes-reading-detail.jpg` files remain in the photography directory as legacy assets; the current homepage no longer depends on them.
+Use Astro's `Picture` component with 800px and 1920px responsive widths, AVIF and WebP source sets, and the original JPEG as the fallback. The old `tes-home-hero-paper.jpg`, `tes-home-reading-desk.jpg`, `tes-about-window-study.jpg`, and `tes-essays-index-paper.jpg` source assets have been retired and removed.
 
 Only publish photos TES owns or has permission to use. Keep source and permission records with the project documentation. Give each meaningful image concise, accurate alt text; decorative images should use empty alt text.
