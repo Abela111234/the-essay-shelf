@@ -261,7 +261,9 @@
         const rect = hero.getBoundingClientRect();
         const travelled = Math.max(0, -rect.top);
         const drift = Math.min(36, travelled * 0.35);
-        heroMedia.style.setProperty('--hero-parallax-y', drift.toFixed(1) + 'px');
+        const step = Math.max(0, Math.min(4, Math.round(drift / 9)));
+        heroMedia.classList.remove('tes-parallax-1', 'tes-parallax-2', 'tes-parallax-3', 'tes-parallax-4');
+        if (step > 0) heroMedia.classList.add(`tes-parallax-${step}`);
       };
       const scheduleParallax = () => {
         if (queued) return;
@@ -277,10 +279,18 @@
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (finePointer && !reduceMotion) {
       const magneticButtons = Array.from(document.querySelectorAll('.home-action-primary, .home-invitation-link, .submit-button'));
-      const resetMagnet = () => magneticButtons.forEach((button) => {
-        button.style.setProperty('--tes-magnet-x', '0px');
-        button.style.setProperty('--tes-magnet-y', '0px');
-      });
+      const magnetClasses = [
+        'tes-magnet-x-neg2', 'tes-magnet-x-neg1', 'tes-magnet-x-pos1', 'tes-magnet-x-pos2',
+        'tes-magnet-y-neg2', 'tes-magnet-y-neg1', 'tes-magnet-y-pos1', 'tes-magnet-y-pos2',
+      ];
+      const resetMagnet = () => magneticButtons.forEach((button) => button.classList.remove(...magnetClasses));
+      const quantize = (value) => {
+        if (value <= -4.5) return 'neg2';
+        if (value <= -1.5) return 'neg1';
+        if (value >= 4.5) return 'pos2';
+        if (value >= 1.5) return 'pos1';
+        return '0';
+      };
       document.addEventListener('pointermove', (event) => {
         magneticButtons.forEach((button) => {
           if (button.matches(':disabled')) return;
@@ -289,15 +299,16 @@
           const closestY = Math.max(rect.top, Math.min(event.clientY, rect.bottom));
           const distance = Math.hypot(event.clientX - closestX, event.clientY - closestY);
           if (distance > 40) {
-            button.style.setProperty('--tes-magnet-x', '0px');
-            button.style.setProperty('--tes-magnet-y', '0px');
+            button.classList.remove(...magnetClasses);
             return;
           }
-          const x = event.clientX - (rect.left + rect.width / 2);
-          const y = event.clientY - (rect.top + rect.height / 2);
-          const clamp = (value) => Math.max(-7, Math.min(7, value));
-          button.style.setProperty('--tes-magnet-x', clamp(x * 0.12).toFixed(1) + 'px');
-          button.style.setProperty('--tes-magnet-y', clamp(y * 0.12).toFixed(1) + 'px');
+          const x = Math.max(-7, Math.min(7, (event.clientX - (rect.left + rect.width / 2)) * 0.12));
+          const y = Math.max(-7, Math.min(7, (event.clientY - (rect.top + rect.height / 2)) * 0.12));
+          button.classList.remove(...magnetClasses);
+          const xState = quantize(x);
+          const yState = quantize(y);
+          if (xState !== '0') button.classList.add(`tes-magnet-x-${xState}`);
+          if (yState !== '0') button.classList.add(`tes-magnet-y-${yState}`);
         });
       }, { passive: true, signal: pageSignal });
       document.addEventListener('pointerleave', resetMagnet, { signal: pageSignal });
