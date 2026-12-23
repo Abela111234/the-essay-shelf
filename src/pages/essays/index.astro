@@ -48,15 +48,13 @@ const activeFilters = [
 ---
 <SiteLayout title="Browse college application essays" description="Read college application essays shared by their authors. Search by topic, university, country and application year." active="essays" interactive={true}>
   <section class="page-hero compact-hero library-hero library-hero-with-image">
+    <Image src={essaysIndexImage} alt="" class="library-hero-photo" loading="eager" />
     <div class="library-hero-copy">
       <p class="eyebrow">The collection</p>
       <h1>Browse college<br /><em>application essays.</em></h1>
       <p>Read essays shared by their authors. Search by topic, school, country or application year.</p>
       <div class="library-summary"><span>{results.total} {results.total === 1 ? 'published essay' : 'published essays'}</span><span>Free to read</span></div>
     </div>
-    <figure class="library-hero-image">
-      <Image src={essaysIndexImage} alt="Printed pages and reading notes arranged for browsing." loading="lazy" />
-    </figure>
   </section>
 
   <section class="browse-layout">
