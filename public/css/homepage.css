@@ -511,7 +511,7 @@ body[data-page="home"] .home-empty {
   border-block: 1px solid var(--room-line);
   color: var(--room-muted);
 }
-body[data-page="home"] .home-empty p { max-width: 34rem; margin: .5rem 0 0; line-height: 1.7; }
+body[data-page="home"] .home-empty p { max-width: 34rem; margin: 0; line-height: 1.7; }
 
 /* Invitation to contribute: a typographic object, not a stock-photo banner. */
 body[data-page="home"] .home-invitation {
