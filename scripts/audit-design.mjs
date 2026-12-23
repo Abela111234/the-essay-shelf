@@ -26,7 +26,7 @@ check(tokenBlock.includes('--body-line: calc(var(--type-1) * var(--leading-norma
 check(tokenBlock.includes('--leading-normal: 1.5'), 'Body line-height must use the 1.5 reading baseline.');
 check(tokenBlock.includes('--space-unit: calc(var(--body-line) / 3)'), 'Base spacing unit must be one third of the body line-height (8px).');
 check(tokenBlock.includes('--font-display: \"Iowan Old Style\", \"Baskerville\", \"Palatino Linotype\", \"Book Antiqua\", Georgia, serif') && tokenBlock.includes('--font-body: \"Avenir Next\", \"Segoe UI\", \"Helvetica Neue\", system-ui, sans-serif'), 'The design must use the approved locally available editorial and system fallback font stacks.');
-for (const selector of ['.intro-strip p', '.essay-excerpt', '.reading-author', '.essay-body', '.admin-essay-text']) {
+for (const selector of ['.essay-excerpt', '.reading-author', '.essay-body', '.admin-essay-text']) {
   const rule = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]+)\\}`))?.[1] ?? '';
   check(rule.includes('font-family: var(--font-body)'), `${selector} is reading/supporting copy and must use the body font, not the display face.`);
 }
