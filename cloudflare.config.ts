@@ -9,7 +9,7 @@ import { bindings, defineConfig } from 'cf/config';
  * Database UUIDs are supplied through .env (ignored by Git), never committed.
  * Secret values are not configuration variables; use `cf workers secrets update`.
  */
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isPreview }) => {
   const environment = mode === 'staging'
     ? 'staging'
     : mode === 'development' || mode === 'test'
@@ -45,7 +45,7 @@ export default defineConfig(({ mode }) => {
 
   // Workers AI and Vectorize have no local simulators. Keep ordinary development
   // isolated from account resources; staging opts into remote bindings explicitly.
-  const matchingBindings = settings.vectorizeIndexName
+  const matchingBindings = !isPreview && settings.vectorizeIndexName
     ? {
         AI: bindings.ai({ dev: { remote: environment === 'staging' } }),
         ESSAY_VECTORS: bindings.vectorize({
