@@ -78,7 +78,17 @@ export function renderMatching({ enabled = false, baseUrl = '', preview = isLoca
          <p class="field-help">Please leave out names, email addresses and identifying details. Your description is sent to Cloudflare Workers AI for matching; TES does not save it.</p>
          <button class="button button-primary" type="submit">Find related essays <span aria-hidden="true">→</span></button>
          <p id="matching-status" class="form-result" role="status" aria-live="polite"></p>
-       </form><section id="matching-results" class="matching-results" aria-label="Matching essays"></section></section>`
+       </form>
+       <section id="matching-results" class="matching-results" aria-label="Matching essays"></section>
+       <template id="matching-result-template">
+         <article class="matching-result-card">
+           <p class="eyebrow" data-match-category></p>
+           <h3><a data-match-link></a></h3>
+           <p data-match-excerpt></p>
+           <small data-match-credit></small>
+         </article>
+       </template>
+     </section>`
     : `<section class="matching-unavailable"><p class="eyebrow">The collection is growing</p><h2>Personalized matching is not open yet.</h2><p>It will become available once at least 18 published essays are ready for matching. In the meantime, explore the library directly.</p><a class="button button-secondary" href="/essays">Browse the essays</a></section>`;
   const body = `<section class="page-hero compact-hero"><p class="eyebrow">Find a point of connection</p><h1>Some stories may feel <em>closer to yours.</em></h1><p>Share the perspective or ideas you want to explore. We look for essays with related themes and experiences, not score or judge your story.</p></section><section class="matching-shell">${matchingContent}</section>`;
   const base = baseUrl || FALLBACK_BASE_URL;
