@@ -24,6 +24,7 @@ Never leave the bootstrap secret active as a standing invitation. The database c
 | See contributor email | No | Yes | Yes |
 | Add internal review note | Yes (assigned only) | Yes | Yes |
 | Assign reviewer | No | Yes | Yes |
+| Assign essay matching tags | No | Yes | Yes |
 | Change editorial state | No | Yes | Yes |
 | Approve/publish/unpublish | No | Yes | Yes |
 | Manage team roles | No | No | Yes |
@@ -38,8 +39,9 @@ Never leave the bootstrap secret active as a standing invitation. The database c
 4. Move through `initial_screening`, `under_review` or `needs_information` as appropriate. Contact the contributor through the configured private communication route when required.
 5. For a minor submission, do not approve until the administrator has completed the additional permission check and recorded a note. The public form does not treat a typed checkbox as guardian proof.
 6. Approve the essay. Approval is not publication.
-7. Prepare/preview the public version, confirm attribution and metadata, then select Publish.
-8. A published essay is visible in the public library and sitemap. Unpublish immediately if a correction/removal review requires hiding it.
+7. Before publication, assign one to four central essay themes and a background category in the private review screen. Add an intended major only when it is explicitly supported. These are editorial labels: do not infer personal background or a student's academic plans. Choose “Not stated or not central” when no background category clearly applies.
+8. Confirm attribution and the public version, then select Publish. TES will not publish an essay until its matching tags are complete.
+9. A published essay is visible in the public library and sitemap. Unpublish immediately if a correction/removal review requires hiding it.
 9. Process removal requests carefully. Completing a linked request removes the essay from public queries and adds an audit record.
 
 ## Email status
