@@ -49,6 +49,7 @@ interface Env {
   PUBLIC_BASE_URL: string;
   PUBLIC_INDEXING_ENABLED: string;
   ESSAY_MATCHING_ENABLED: string;
+  ESSAY_EMBEDDING_ENABLED: string;
   AI?: WorkersAiBinding;
   ESSAY_VECTORS?: VectorizeIndex;
   ACCESS_TEAM_DOMAIN: string;
