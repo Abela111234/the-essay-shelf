@@ -32,7 +32,7 @@ check(astro.includes("runtime: 'cloudflare-binding'") || astro.includes("runtime
 check(!pkg.devDependencies?.wrangler, 'The v15 project must not retain the obsolete Wrangler CLI dependency.');
 check(!cfConfig.match(/(DATA_ENCRYPTION_KEY|EMAIL_HASH_KEY|TURNSTILE_SECRET_KEY|RESEND_API_KEY)\s*:/), 'Cloudflare secrets must not appear in cloudflare.config.ts.');
 check(cfConfig.includes('bindings.d1('), 'Cloudflare D1 binding is missing.');
-check(cfConfig.includes("defineConfig(({ mode })"), 'Development, staging and production must use explicit cf modes.');
+check(cfConfig.includes("defineConfig(({ mode, isPreview })"), 'Development, staging and production must use explicit cf modes and preview context.');
 check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'Development must remain local and only explicit staging dev may attach to a remote D1.');
 check(cfConfig.includes('PUBLIC_INDEXING_ENABLED'), 'Indexing must be controlled by an explicit deployment mode variable.');
 check(envTypes.includes('PUBLIC_INDEXING_ENABLED: string'), 'Worker environment types must include the indexing flag.');
