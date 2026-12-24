@@ -27,7 +27,7 @@ const {
 const items = options.map((option) => typeof option === 'string' ? { value: option, label: option } : option);
 const selected = items.find((option) => option.value === value);
 const displayValue = selected?.label ?? (allowCustom ? value : '');
-const normaliseSearch = (text: string) => text.normalize('NFKD').toLocaleLowerCase();
+const normaliseSearch = (text: string) => text.normalize('NFKD').toLocaleLowerCase().trim();
 ---
 <div
   class="tes-combobox"
