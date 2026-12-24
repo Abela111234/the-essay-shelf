@@ -337,6 +337,7 @@
 
   const showFinalIntroState = () => {
     const root = document.documentElement;
+    activeIntroToken = null;
     root.dataset.tesIntro = 'done';
     document.querySelector('[data-header-logo]')?.classList.add('tes-header-logo-visible');
     document.querySelector('[data-tes-intro-overlay]')?.remove();
@@ -461,6 +462,7 @@
   };
 
   document.addEventListener('astro:before-swap', () => {
+    abortPage();
     const root = document.documentElement;
     if (root.dataset.tesIntro === 'pending') {
       activeIntroToken = null;
