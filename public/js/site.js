@@ -151,7 +151,7 @@ const initSiteInteractions = () => {
       if (submittedValue) submittedValue.value = submittedValue.value.trim();
     });
     const meaningful = (value, minCount, minDistinct, maxDominantShare) => {
-      const chars = Array.from(value.normalize('NFKC').toLocaleLowerCase().match(/[\\p{L}\\p{N}]/gu) || []);
+      const chars = Array.from(value.normalize('NFKC').toLocaleLowerCase().match(/[\p{L}\p{N}]/gu) || []);
       const counts = new Map();
       chars.forEach((char) => counts.set(char, (counts.get(char) || 0) + 1));
       const dominant = chars.length ? Math.max(...counts.values()) / chars.length : 1;
@@ -175,7 +175,7 @@ const initSiteInteractions = () => {
     });
     const email = submissionForm.querySelector('#contactEmail');
     if (email) {
-      const strictEmail = /^[A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
+      const strictEmail = /^[A-Za-z0-9.!#$%&'*+/=?^\`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
       email.setCustomValidity(strictEmail.test(email.value) && email.value.length <= 254 ? '' : 'Enter a valid email address.');
     }
     if (!submissionForm.reportValidity()) return;
