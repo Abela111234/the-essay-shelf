@@ -42,9 +42,9 @@ const navItems = [
           if (root.dataset.tesIntro) return;
           let play = false;
           try {
-            const alreadyPlayed = sessionStorage.getItem('tes-intro-played-v1') === '1';
+            const alreadyPlayed = sessionStorage.getItem('tes-intro-played-v2') === '1';
             play = !alreadyPlayed && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            sessionStorage.setItem('tes-intro-played-v1', '1');
+            sessionStorage.setItem('tes-intro-played-v2', '1');
           } catch {
             play = false;
           }
