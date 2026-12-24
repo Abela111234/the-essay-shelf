@@ -33,12 +33,9 @@
   const refreshPersistentHeader = () => {
     const header = document.querySelector('[data-scroll-header]');
     if (!header) return;
-    const currentPath = window.location.pathname.endsWith('/') ? window.location.pathname.slice(0, -1) || '/' : window.location.pathname;
-    header.querySelectorAll('nav a[href]').forEach((link) => {
-      const url = new URL(link.href, window.location.origin);
-      const path = url.pathname.endsWith('/') ? url.pathname.slice(0, -1) || '/' : url.pathname;
-      const active = path === currentPath && url.origin === window.location.origin;
-      if (active) link.setAttribute('aria-current', 'page');
+    const currentPageKey = document.body.dataset.page || '';
+    header.querySelectorAll('nav a[data-nav-key]').forEach((link) => {
+      if (link.dataset.navKey === currentPageKey) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
   };
@@ -368,14 +365,17 @@
       easing: 'cubic-bezier(0.76, 0, 0.24, 1)',
       fill: 'forwards',
     };
+    const seamOffset = window.innerWidth <= 480 ? 0.68 : window.innerWidth <= 899 ? 0.4 : 0.2;
+    const deltaX = window.innerWidth * 1.3;
+    const deltaY = deltaX * seamOffset * window.innerWidth / Math.max(1, window.innerHeight);
     const panelAnimations = [
       panelA.animate([
         { transform: 'translate3d(0, 0, 0)' },
-        { transform: 'translate3d(-125vw, -125vh, 0)' },
+        { transform: `translate3d(${-deltaX}px, ${-deltaY}px, 0)` },
       ], panelOptions),
       panelB.animate([
         { transform: 'translate3d(0, 0, 0)' },
-        { transform: 'translate3d(125vw, 125vh, 0)' },
+        { transform: `translate3d(${deltaX}px, ${deltaY}px, 0)` },
       ], panelOptions),
     ];
     try { await Promise.all(panelAnimations.map((animation) => animation.finished)); }
