@@ -6,6 +6,7 @@
   let observers = [];
   let introStarted = false;
   let activeIntroAnimations = [];
+  let activeIntroToken = null;
 
   const abortPage = () => {
     pageController?.abort();
@@ -354,6 +355,8 @@
       return;
     }
     introStarted = true;
+    const introToken = {};
+    activeIntroToken = introToken;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced || !introLogo.animate) {
@@ -382,8 +385,10 @@
     activeIntroAnimations = [...panelAnimations];
     try { await Promise.all(panelAnimations.map((animation) => animation.finished)); }
     catch { showFinalIntroState(); return; }
+    if (activeIntroToken !== introToken) return;
 
     await new Promise((resolve) => window.setTimeout(resolve, 180));
+    if (activeIntroToken !== introToken) return;
 
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
@@ -418,17 +423,19 @@
     activeIntroAnimations = [dock, overlayLogoFade, headerLogoFade];
 
     window.setTimeout(() => {
-      root.classList.add('tes-intro-live');
+      if (activeIntroToken === introToken) root.classList.add('tes-intro-live');
     }, 440);
 
     try { await dock.finished; }
-    catch { /* The view may have been replaced before docking ended. */ }
+    catch { /* Navigation or reduced motion may cancel the dock. */ }
+    if (activeIntroToken !== introToken) return;
     await Promise.allSettled([overlayLogoFade.finished, headerLogoFade.finished]);
     root.dataset.tesIntro = 'done';
     headerLogo.classList.add('tes-header-logo-visible');
     headerLogoFade.cancel();
     overlay.remove();
     activeIntroAnimations = [];
+    activeIntroToken = null;
   };
 
   const initPage = () => {
@@ -456,6 +463,7 @@
   document.addEventListener('astro:before-swap', () => {
     const root = document.documentElement;
     if (root.dataset.tesIntro === 'pending') {
+      activeIntroToken = null;
       activeIntroAnimations.forEach((animation) => animation.cancel());
       activeIntroAnimations = [];
       showFinalIntroState();
