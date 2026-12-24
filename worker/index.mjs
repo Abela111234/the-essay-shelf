@@ -329,7 +329,7 @@ async function createSubmission(request, env, ctx) {
     throw Object.assign(new Error('Choose an attribution option.'), { status: 400 });
   }
   let attributionName = attributionType === 'anonymous' ? null : requireMeaningfulText(safeText(form.get('attributionName'), MAX_PUBLIC_NAME_CHARS, 'Display name', { min: 2 }), 'Display name', { minLettersOrNumbers: 2, minDistinct: 2, maxDominantShare: 0.85 });
-  if (attributionType === 'first_name' && attributionName) attributionName = attributionName.split(/\\s+/)[0];
+  if (attributionType === 'first_name' && attributionName) attributionName = attributionName.split(/\s+/)[0];
   if (form.get('consent') !== 'yes' || form.get('thirdPartyCheck') !== 'yes') {
     throw Object.assign(new Error('Please confirm the permission and privacy statements.'), { status: 400 });
   }
