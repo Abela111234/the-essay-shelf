@@ -37,6 +37,7 @@ check(cfConfig.includes('bindings.d1('), 'Cloudflare D1 binding is missing.');
 check(cfConfig.includes("defineConfig(({ mode, isPreview })"), 'Development, staging and production must use explicit cf modes and preview context.');
 check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment !== 'development' }"), 'Ordinary development must stay local; explicit staging and authenticated production operations may use remote matching services.');
 check(cfConfig.includes('DB: bindings.d1(') && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'D1 must remain local except for explicit staging sessions.');
+check(cfConfig.includes("databaseId: process.env.TES_STAGING_D1_DATABASE_ID ?? 'b1c41bcd-9cac-4096-850a-6de6a8c613f4'"), 'The staging Worker must bind to the already-provisioned staging D1 database without requiring a local .env file.');
 check(cfConfig.includes('PUBLIC_INDEXING_ENABLED'), 'Indexing must be controlled by an explicit deployment mode variable.');
 check(envTypes.includes('PUBLIC_INDEXING_ENABLED: string'), 'Worker environment types must include the indexing flag.');
 check(envTypes.includes('ESSAY_MATCHING_ENABLED: string') && envTypes.includes('ESSAY_EMBEDDING_ENABLED: string') && envTypes.includes('AI?: WorkersAiBinding') && envTypes.includes('ESSAY_VECTORS?: VectorizeIndex'), 'Worker environment types must include separate matching/embedding flags and guarded AI/Vectorize bindings.');
