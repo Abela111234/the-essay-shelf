@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import worker, { drainOutbox, emailMarkup } from '../worker/index.mjs';
 import { decryptPrivate, encryptPrivate } from '../worker/crypto.mjs';
 import { verifyAccessJwt } from '../worker/access.mjs';
+import { processEmbeddingQueue } from '../worker/matching.mjs';
 import { webcrypto } from 'node:crypto';
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
@@ -12,6 +13,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const ORIGIN = 'https://tes.test';
 const initialMigration = await readFile(new URL('../database/cloudflare/migrations/0001_initial.sql', import.meta.url), 'utf8');
 const matchingMetadataMigration = await readFile(new URL('../database/cloudflare/migrations/0002_essay_matching_metadata.sql', import.meta.url), 'utf8');
+const embeddingAttemptsMigration = await readFile(new URL('../database/cloudflare/migrations/0003_embedding_attempts.sql', import.meta.url), 'utf8');
 
 class TestStatement {
   constructor(db, sql, values = []) { this.db = db; this.sql = sql; this.values = values; }
@@ -29,6 +31,7 @@ class TestD1 {
     this.sqlite.exec('PRAGMA foreign_keys=ON');
     this.sqlite.exec(initialMigration);
     this.sqlite.exec(matchingMetadataMigration);
+    this.sqlite.exec(embeddingAttemptsMigration);
   }
   prepare(sql) { return new TestStatement(this, sql); }
   async batch(statements) {
@@ -414,6 +417,123 @@ test('outbox skips honestly without provider credentials and sends with idempote
   assert.match(sentRequest.init.body, /writer@example\.test/);
 });
 
+
+let matchingFixtureNumber=0;
+function insertMatchingEssay(db,{id=null,title='A story about curiosity',visibility='published',embeddingStatus='pending'}={}){
+  const now=new Date().toISOString(); const essayId=id||`matching-${++matchingFixtureNumber}`; const submissionId=`submission-${essayId}`;
+  db.sqlite.prepare(`INSERT INTO submissions
+    (id,reference_code,title,category,essay_text,attribution_type,contact_email_enc,contact_email_hash,consent_version,consent_text,consent_at,idempotency_key,created_at,updated_at)
+    VALUES (?,?,?,'Personal statement','encrypted source','anonymous','encrypted','hash','v1','consent',?,?,?,?)`)
+    .run(submissionId,`REF-${essayId}`,title,now,`key-${essayId}`,now,now);
+  db.sqlite.prepare(`INSERT INTO published_essays
+    (id,submission_id,slug,title,category,essay_text,attribution,visibility,theme_tags,background_category,intended_major,embedding_status,embedding_attempts,embedding_claim_token,embedding_claimed_until,published_at,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,'["intellectual_curiosity"]','not_stated',NULL,?,0,NULL,NULL,?,?,?)`)
+    .run(essayId,submissionId,essayId,title,'Personal statement',
+      'I learned to explore difficult questions with patience, curiosity and care. '.repeat(12),
+      'Anonymous',visibility,embeddingStatus,now,now,now);
+  return essayId;
+}
+
+test('embedding queue backfills legacy NULL and pending public essays, excluding unpublished essays',async()=>{
+  const legacy=insertMatchingEssay(d1,{id:'legacy-public',embeddingStatus:null});
+  const pending=insertMatchingEssay(d1,{id:'pending-public',embeddingStatus:'pending'});
+  insertMatchingEssay(d1,{id:'hidden-public',visibility:'unpublished',embeddingStatus:'pending'});
+  const vectors=new Map(); let inferenceCalls=0;
+  const matchingEnv=makeEnv(d1,{
+    AI:{run:async(_model,input)=>{inferenceCalls+=1;assert.ok(input.text.length<=1800);return{data:[Array(768).fill(0.125)]};}},
+    ESSAY_VECTORS:{
+      upsert:async(items)=>{items.forEach((item)=>vectors.set(item.id,item.values));return{};},
+      deleteByIds:async(ids)=>{ids.forEach((id)=>vectors.delete(id));return{};},
+      query:async()=>({matches:[]}),
+    },
+  });
+  const result=await processEmbeddingQueue(matchingEnv,{limit:2});
+  assert.deepEqual(result,{processed:2,failed:0,claimed:2,skipped:false});
+  assert.equal(inferenceCalls,2);
+  assert.deepEqual([...vectors.keys()].sort(),[legacy,pending].sort());
+  assert.equal(d1.sqlite.prepare('SELECT embedding_status FROM published_essays WHERE id=?').get(legacy).embedding_status,'embedded');
+});
+
+test('embedding claim prevents overlapping scheduled runs from processing one essay twice',async()=>{
+  insertMatchingEssay(d1,{id:'claim-once'});
+  let inferenceCalls=0;
+  const matchingEnv=makeEnv(d1,{
+    AI:{run:async()=>{inferenceCalls+=1;return{data:[Array(768).fill(0.2)]};}},
+    ESSAY_VECTORS:{upsert:async()=>({}),deleteByIds:async()=>({}),query:async()=>({matches:[]})},
+  });
+  await Promise.all([processEmbeddingQueue(matchingEnv),processEmbeddingQueue(matchingEnv)]);
+  assert.equal(inferenceCalls,1);
+  assert.equal(d1.sqlite.prepare('SELECT embedding_status FROM published_essays WHERE id=?').get('claim-once').embedding_status,'embedded');
+});
+
+test('embedding queue retries failures three times and marks an exhausted essay failed',async()=>{
+  const id=insertMatchingEssay(d1,{id:'will-fail'});
+  const failedEnv=makeEnv(d1,{
+    AI:{run:async()=>{throw new Error('temporary inference failure');}},
+    ESSAY_VECTORS:{upsert:async()=>({}),deleteByIds:async()=>({}),query:async()=>({matches:[]})},
+  });
+  await processEmbeddingQueue(failedEnv); await processEmbeddingQueue(failedEnv); await processEmbeddingQueue(failedEnv);
+  const row=d1.sqlite.prepare('SELECT embedding_status,embedding_attempts,embedding_claim_token FROM published_essays WHERE id=?').get(id);
+  assert.deepEqual(Object.values(row),['failed',3,null]);
+  const last=await processEmbeddingQueue(failedEnv);
+  assert.equal(last.processed,0); assert.equal(last.failed,0);
+});
+
+test('anonymous matching requires its feature flag and the 18-essay readiness threshold',async()=>{
+  const form=new FormData(); form.set('description','I enjoy mathematics, building things and learning from unusual perspectives.');
+  const disabled=await worker.fetch(formRequest('/api/match',form),makeEnv(d1),{waitUntil(){}});
+  assert.equal(disabled.status,503);
+  const matchingEnv=makeEnv(d1,{
+    ESSAY_MATCHING_ENABLED:'true',
+    AI:{run:async()=>({data:[Array(768).fill(0.2)]})},
+    ESSAY_VECTORS:{upsert:async()=>({}),deleteByIds:async()=>({}),query:async()=>({matches:[]})},
+  });
+  const belowThreshold=await worker.fetch(formRequest('/api/match',form),matchingEnv,{waitUntil(){}});
+  assert.equal(belowThreshold.status,503);
+  assert.match((await belowThreshold.json()).error,/18 published essays/);
+});
+
+test('anonymous matching returns only currently published embedded essays and never persists reader text',async()=>{
+  const ids=[]; for(let i=0;i<18;i+=1)ids.push(insertMatchingEssay(d1,{id:`visible-${i}`,title:`Published essay ${i}`,embeddingStatus:'embedded'}));
+  const hidden=insertMatchingEssay(d1,{id:'unpublished-vector',visibility:'unpublished',embeddingStatus:'embedded'});
+  const pending=insertMatchingEssay(d1,{id:'pending-vector',embeddingStatus:'pending'});
+  const readerText='I am interested in science, community work, independent projects and learning through difficult questions.';
+  let modelInput='';
+  const matchingEnv=makeEnv(d1,{
+    ESSAY_MATCHING_ENABLED:'true',
+    AI:{run:async(_model,input)=>{modelInput=input.text;return{data:[Array(768).fill(0.3)]};}},
+    ESSAY_VECTORS:{
+      query:async()=>({matches:[{id:ids[3]},{id:hidden},{id:pending},{id:ids[1]},{id:'not-in-d1'}]}),
+      upsert:async()=>({}),deleteByIds:async()=>({}),
+    },
+  });
+  const form=new FormData(); form.set('description',readerText);
+  const response=await worker.fetch(formRequest('/api/match',form),matchingEnv,{waitUntil(){}});
+  assert.equal(response.status,200);
+  const payload=await response.json();
+  assert.deepEqual(payload.matches.map((essay)=>essay.id),[ids[3],ids[1]]);
+  assert.ok(modelInput.includes(readerText));
+  assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM rate_limit_events').all()).includes(readerText),false);
+  assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM audit_events').all()).includes(readerText),false);
+  assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM submissions').all()).includes(readerText),false);
+  assert.equal(JSON.stringify(payload).includes('score'),false);
+});
+
+test('matching page stays unavailable until matching is explicitly enabled and the collection is large enough',async()=>{
+  const unavailable=await worker.fetch(new Request(`${ORIGIN}/match`),makeEnv(d1),{waitUntil(){}});
+  const html=await unavailable.text();
+  assert.equal(unavailable.status,200);
+  assert.match(html,/Personalized matching is not open yet/);
+  assert.doesNotMatch(html,/id="matching-form"/);
+  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`page-ready-${i}`,embeddingStatus:'embedded'});
+  const readyEnv=makeEnv(d1,{
+    ESSAY_MATCHING_ENABLED:'true',
+    AI:{run:async()=>({data:[Array(768).fill(0.1)]})},
+    ESSAY_VECTORS:{query:async()=>({matches:[]}),upsert:async()=>({}),deleteByIds:async()=>({})},
+  });
+  const ready=await worker.fetch(new Request(`${ORIGIN}/match`),readyEnv,{waitUntil(){}});
+  assert.match(await ready.text(),/id="matching-form"/);
+});
 
 let accessSigningPair;
 let accessJwk;
