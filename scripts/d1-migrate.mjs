@@ -10,7 +10,7 @@ const configurations = {
 };
 const selected = configurations[mode];
 if (!selected) {
-  console.error('Usage: node scripts/d1-migrate.mjs <local|staging|production>\\nSet TES_DEVELOPMENT_D1_DATABASE_ID in .env for the local D1 emulator.');
+  console.error('Usage: node scripts/d1-migrate.mjs <local|staging|production>\nSet TES_DEVELOPMENT_D1_DATABASE_ID in .env for the local D1 emulator.');
   process.exit(2);
 }
 const id = process.env[selected.variable] || '';
