@@ -226,7 +226,7 @@ const initSiteInteractions = () => {
 
   document.querySelectorAll('[data-admin-action]').forEach(form => form.addEventListener('submit', async event => {
     event.preventDefault(); const action=form.dataset.adminAction; const ref=location.pathname.split('/').pop(); const csrf=document.querySelector('#admin-csrf')?.value||''; const result=document.querySelector('.admin-sidebar .form-result');
-    try { const response=await fetch(`/api/admin/submissions/${encodeURIComponent(ref)}/${action}`,{method:'POST',body:new FormData(form),headers:{'x-csrf-token':csrf,accept:'application/json'}}); const data=await response.json(); if(!response.ok)throw new Error(data.error||'Action failed.'); resultText(result,data.message,'success'); if(action==='status'||action==='assign') setTimeout(()=>location.reload(),600); }
+    try { const response=await fetch(`/api/admin/submissions/${encodeURIComponent(ref)}/${action}`,{method:'POST',body:new FormData(form),headers:{'x-csrf-token':csrf,accept:'application/json'}}); const data=await response.json(); if(!response.ok)throw new Error(data.error||'Action failed.'); resultText(result,data.message,'success'); if(action==='status'||action==='assign'||action==='matching-tags') setTimeout(()=>location.reload(),600); }
     catch(error){resultText(result,error.message,'error');}
   }));
   const teamCreate = document.querySelector('#team-create-form');
