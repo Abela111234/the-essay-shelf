@@ -68,7 +68,7 @@ export function requireMeaningfulText(value, field, {
   maxDominantShare = 0.85,
 } = {}) {
   const text = String(value ?? '').trim();
-  const characters = [...(text.normalize('NFKC').toLocaleLowerCase().match(/[\\p{L}\\p{N}]/gu) || [])];
+  const characters = [...(text.normalize('NFKC').toLocaleLowerCase().match(/[\p{L}\p{N}]/gu) || [])];
   const counts = new Map();
   for (const character of characters) counts.set(character, (counts.get(character) || 0) + 1);
   const dominantShare = characters.length
