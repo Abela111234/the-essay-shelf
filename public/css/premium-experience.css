@@ -1024,3 +1024,65 @@ body[data-page="essays"] .library-hero-copy > p:not(.eyebrow),
 body[data-page="essays"] .library-hero-copy .library-summary {
   color: #25383d !important;
 }
+
+
+/* Match the overlay wordmark's layout box to the real header logo so docking
+   needs one uniform scale and never stretches the logo. */
+.tes-intro-logo {
+  box-sizing: border-box;
+  height: 44px;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+}
+
+.tes-intro-logo .brand-mark {
+  box-sizing: border-box;
+  flex: 0 0 44px;
+  width: 44px !important;
+  height: 44px !important;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 10px;
+  background: #fffefa;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+}
+
+.tes-intro-logo .brand-mark-svg {
+  display: block;
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.tes-intro-logo .brand-copy {
+  display: block;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .tes-intro-logo { gap: 9px; font-size: 16px; }
+}
+
+@media (max-width: 380px) {
+  .tes-intro-logo { font-size: 15px; }
+  .tes-intro-logo .brand-mark {
+    flex-basis: 40px;
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .tes-intro-logo .brand-mark-svg {
+    width: 40px !important;
+    height: 40px !important;
+  }
+}
+
+html[data-tes-intro="pending"] body[data-page="home"] .home-hero-photo {
+  transform: scale(1.15) !important;
+  animation: none !important;
+}
