@@ -6,7 +6,8 @@ import { COUNTRIES } from '../data/countries';
 import { UNIVERSITIES } from '../data/universities';
 
 const siteKey = String(env.TURNSTILE_SITE_KEY ?? '');
-const submissionEnabled = Boolean(siteKey && env.TURNSTILE_SECRET_KEY);
+const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
+const submissionEnabled = Boolean(siteKey && turnstileSecretConfigured);
 const randomBytes = crypto.getRandomValues(new Uint8Array(24));
 const idempotencyKey = Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 const categories = [
