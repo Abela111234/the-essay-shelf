@@ -1,5 +1,46 @@
 # Restart handoff
 
+## Current continuation checkpoint — 2026-12-24
+
+This section supersedes any older staging-deployment status below.
+
+- Active branch: `feature/anonymous-essay-matching`.
+- Open draft PR: [#11 — Build the foundations for anonymous essay matching](https://github.com/Abela111234/the-essay-shelf/pull/11). Keep it draft/open until staging verification is complete; do not merge or deploy production.
+- Staging D1: `tes-staging`, UUID `b1c41bcd-9cac-4096-850a-6de6a8c613f4`; migrations `0001`–`0003` were successfully applied on 2026-12-24.
+- Staging Vectorize index: `tes-essay-matching-staging`, 768 dimensions, cosine metric.
+- Staging Worker: `the-essay-shelf-staging`, deployed at https://the-essay-shelf-staging.abelsamuel835.workers.dev. The successful deployment version reported by the CLI was `f5ec839f-24b0-4efe-a639-5f3dd5b3ed88`.
+- The deploy output showed D1, AI, Vectorize, Images and Assets bindings, plus an automatically provisioned staging Session KV. It also showed `ESSAY_EMBEDDING_ENABLED=true`, `ESSAY_MATCHING_ENABLED=false`, and `PUBLIC_INDEXING_ENABLED=false`. The five-minute scheduled trigger is configured, but no successful live AI embedding or Vectorize query has yet been confirmed.
+- The deployed config output exposed `PUBLIC_BASE_URL=https://staging.example.invalid`. The Worker compares the request Origin against this base URL, so same-origin POST requests could be rejected. The feature branch now defaults this to the actual staging Worker origin and adds a `check-config` guard. **That correction has been committed but still needs to be pulled and redeployed before testing `POST /api/match`.**
+- Staging Access domain/audience and Turnstile site key were still placeholders in the deploy output. Do not treat staff authentication or contributor submissions as configured.
+- No production D1, Vectorize index, Worker deployment, custom domain, DNS change or production secret was created or changed.
+
+### Immediate continuation
+
+In the existing Codespace/workspace, first pull the feature-branch commits and redeploy only staging:
+
+```bash
+git pull --ff-only
+npm run check:config
+npm run test
+npm run cf:deploy:staging
+```
+
+Then smoke-test from that same terminal:
+
+```bash
+curl -i https://the-essay-shelf-staging.abelsamuel835.workers.dev/healthz
+curl -i https://the-essay-shelf-staging.abelsamuel835.workers.dev/robots.txt
+curl -i https://the-essay-shelf-staging.abelsamuel835.workers.dev/match
+curl -i -X POST https://the-essay-shelf-staging.abelsamuel835.workers.dev/api/match \
+  -H 'Origin: https://the-essay-shelf-staging.abelsamuel835.workers.dev' \
+  -H 'Content-Type: application/json' \
+  --data '{"description":"I enjoy mathematics, community projects and learning through difficult problems."}'
+```
+
+Expected while matching is intentionally disabled: `/healthz` returns HTTP 200 with `ok: true`; `/robots.txt` contains `Disallow: /`; `/match` loads an unavailable/collection-growing state; the POST reaches the feature gate and returns HTTP 503 saying matching is being prepared. A 403 from that POST means the Origin/base-URL mismatch remains. Do not enable matching just to make this smoke test pass.
+
+After smoke tests, inspect the staging D1 counts and embedding states, confirm at least 18 published essays have successfully embedded, and verify an actual Workers AI/Vectorize query. Only then consider a separate, deliberate staging enablement of `ESSAY_MATCHING_ENABLED=true`. Keep public indexing disabled. Production work requires separate explicit authorization.
+
 ## Workspace
 
 Current project root: `/mnt/data/tes-rebuild/the-essay-shelf`. This path is session-specific; use the delivered source archive if the working directory is not mounted in a future session.
