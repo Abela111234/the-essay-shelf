@@ -106,7 +106,7 @@ Contributor messages are stored as encrypted outbox intents. Cron processes them
 
 ## Architecture validation boundary
 
-The Worker module, D1 schema and route workflows are integration-tested using a D1-compatible SQLite harness. The design/config/source audits pass. This environment has not installed Astro or `cf` packages because npm registry DNS failed, and its current Node runtime is 22.16.0 rather than the declared 22.22.0. Therefore `astro check`, Astro build, `cf build`, actual `cf dev`/workerd execution and real Cloudflare D1/Access/Turnstile/Resend verification remain outstanding. No deployment is claimed.
+The Worker module, D1 schema and route workflows are integration-tested using a D1-compatible SQLite harness. The design/config/source audits pass. This environment has not installed Astro or `cf` packages because npm registry DNS failed, and its current Node runtime is 22.16.0 rather than the declared 22.23.4. Therefore `astro check`, Astro build, `cf build`, actual `cf dev`/workerd execution and real Cloudflare D1/Access/Turnstile/Resend verification remain outstanding. No deployment is claimed.
 
 
 ## Security headers on static and dynamic responses
