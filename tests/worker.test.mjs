@@ -598,6 +598,10 @@ test('editorial approval and publication are separate; publication creates a pub
   const approvedDetail = await worker.fetch(authenticatedRequest(`/admin/submissions/${receipt.reference}`, jwt), env, { waitUntil() {} });
   const approvedDetailHtml = await approvedDetail.text();
   assert.match(approvedDetailHtml, /Editorial review moved to approved\./, 'encrypted review reason is decrypted for authorized staff');
+  assert.match(approvedDetailHtml, /Essay matching metadata/, 'editors can assign tags in the protected submission detail screen');
+  assert.match(approvedDetailHtml, /name="themeTags"/);
+  assert.match(approvedDetailHtml, /name="backgroundCategory"/);
+  assert.match(approvedDetailHtml, /name="intendedMajor"/);
   const beforePublish = await fetchWorker('/essays/learning-to-speak-up');
   assert.equal(beforePublish.status, 404, 'approval alone must not create a public URL');
 
@@ -655,7 +659,21 @@ test('editorial approval and publication are separate; publication creates a pub
   // Changing editorial tags on an already-published essay updates its public projection
   // and resets its future embedding state so the vector index can be refreshed.
   const submissionId = d1.sqlite.prepare('SELECT id FROM submissions WHERE reference_code=?').get(receipt.reference).id;
-  d1.sqlite.prepare("UPDATE published_essays SET embedding_status='embedded',embedded_at=? WHERE submission_id=?").run(new Date().toISOString(), submissionId);
+  const simulatedEmbeddedAt = new Date().toISOString();
+  d1.sqlite.prepare("UPDATE published_essays SET embedding_status='embedded',embedded_at=? WHERE submission_id=?").run(simulatedEmbeddedAt, submissionId);
+  const unchangedTagsForm = new FormData();
+  unchangedTagsForm.append('themeTags', 'intellectual_curiosity');
+  unchangedTagsForm.append('themeTags', 'challenge_resilience');
+  unchangedTagsForm.set('backgroundCategory', 'international_education');
+  unchangedTagsForm.set('intendedMajor', 'mathematics');
+  const unchangedTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
+    method: 'POST', body: unchangedTagsForm, headers: cookieHeaders,
+  }), env, { waitUntil() {} });
+  assert.equal(unchangedTags.status, 200);
+  const stillEmbedded = d1.sqlite.prepare('SELECT embedding_status,embedded_at FROM published_essays WHERE submission_id=?').get(submissionId);
+  assert.equal(stillEmbedded.embedding_status, 'embedded', 'saving unchanged tags must not schedule unnecessary re-embedding');
+  assert.equal(stillEmbedded.embedded_at, simulatedEmbeddedAt);
+
   const retagForm = new FormData();
   retagForm.append('themeTags', 'community_service');
   retagForm.append('themeTags', 'identity_belonging');
