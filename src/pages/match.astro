@@ -1,0 +1,75 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { env } from 'cloudflare:workers';
+import { MATCHING_MIN_PUBLISHED_ESSAYS } from '../matching-constants.mjs';
+import { countEmbeddedEssays } from '../../worker/matching.mjs';
+
+const resourcesReady = Boolean(env.AI && env.ESSAY_VECTORS);
+const indexedCount = resourcesReady ? await countEmbeddedEssays(env.DB) : 0;
+const matchingEnabled = env.ESSAY_MATCHING_ENABLED === 'true'
+  && resourcesReady
+  && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS;
+---
+
+<SiteLayout
+  title="Find essays that connect"
+  description="Find public college application essays with themes, interests and experiences related to the perspective you describe."
+  active="match"
+  interactive={matchingEnabled}
+  noindex={!matchingEnabled}
+>
+  <section class="page-hero compact-hero">
+    <p class="eyebrow">Find a point of connection</p>
+    <h1>Some stories may feel <em>closer to yours.</em></h1>
+    <p>Share the perspective or ideas you want to explore. We look for essays with related themes and experiences, not score or judge your story.</p>
+  </section>
+
+  <section class="matching-shell">
+    {matchingEnabled ? (
+      <section class="matching-panel">
+        <div>
+          <p class="eyebrow">A more personal way to browse</p>
+          <h2>What kind of perspective are you looking for?</h2>
+          <p>Describe a few experiences, interests, questions or themes. The shelf will look for public essays with related ideas.</p>
+        </div>
+
+        <form id="matching-form" class="matching-form" action="/api/match" method="post">
+          <label class="trap" aria-hidden="true">
+            Leave this field empty
+            <input name="website" tabindex="-1" autocomplete="off" />
+          </label>
+          <label for="matching-description">Your description</label>
+          <textarea
+            id="matching-description"
+            name="description"
+            rows="6"
+            required
+            minlength="40"
+            maxlength="1000"
+            placeholder="I am interested in mathematics and community projects. I moved between schools and want to read about curiosity, adapting to change and finding direction…"
+          ></textarea>
+          <p class="field-help">Please leave out names, email addresses and identifying details. Your description is sent to Cloudflare Workers AI for matching; TES does not save it.</p>
+          <button class="button button-primary" type="submit">Find related essays <span aria-hidden="true">→</span></button>
+          <p id="matching-status" class="form-result" role="status" aria-live="polite"></p>
+        </form>
+
+        <section id="matching-results" class="matching-results" aria-label="Matching essays"></section>
+        <template id="matching-result-template">
+          <article class="matching-result-card">
+            <p class="eyebrow" data-match-category></p>
+            <h3><a data-match-link></a></h3>
+            <p data-match-excerpt></p>
+            <small data-match-credit></small>
+          </article>
+        </template>
+      </section>
+    ) : (
+      <section class="matching-unavailable">
+        <p class="eyebrow">The collection is growing</p>
+        <h2>Personalized matching is not open yet.</h2>
+        <p>It will become available once at least 18 published essays are ready for matching. In the meantime, explore the library directly.</p>
+        <a class="button button-secondary" href="/essays">Browse the essays</a>
+      </section>
+    )}
+  </section>
+</SiteLayout>
