@@ -4,8 +4,6 @@
   let dirtySubmission = false;
   let currentSubmissionUrl = '';
   let pendingNavigation = null;
-  let pendingBackNavigation = false;
-  let allowBackOnce = false;
 
   const showUnsavedDialog = () => {
     const dialog = document.querySelector('#unsaved-confirm-dialog');
@@ -36,20 +34,15 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       pendingNavigation = destination.href;
-      pendingBackNavigation = false;
-      showUnsavedDialog();
+        showUnsavedDialog();
     }, true);
 
     window.addEventListener('popstate', (event) => {
-      if (allowBackOnce) {
-        allowBackOnce = false;
-        return;
-      }
       if (!dirtySubmission || !currentSubmissionUrl) return;
+      const destination = window.location.href;
       event.stopImmediatePropagation();
       history.pushState({ ...(history.state || {}), __tesDirtyGuard: true }, '', currentSubmissionUrl);
-      pendingNavigation = null;
-      pendingBackNavigation = true;
+      pendingNavigation = destination;
       showUnsavedDialog();
     }, true);
   };
@@ -61,19 +54,13 @@
     if (!(dialog instanceof HTMLDialogElement) || dialog.id !== 'unsaved-confirm-dialog') return;
     if (dialog.returnValue === 'leave') {
       dirtySubmission = false;
-      if (pendingBackNavigation) {
-        allowBackOnce = true;
-        history.back();
-      } else if (pendingNavigation) {
-        window.location.assign(pendingNavigation);
-      }
+      if (pendingNavigation) window.location.assign(pendingNavigation);
     }
     pendingNavigation = null;
     pendingBackNavigation = false;
   }, true);
 
 const initSiteInteractions = () => {
-  dirtySubmission = false;
   currentSubmissionUrl = document.querySelector('#submission-form') ? window.location.href : '';
   const submissionForm = document.querySelector('#submission-form');
   if (submissionForm && !history.state?.__tesDirtyGuard) {
