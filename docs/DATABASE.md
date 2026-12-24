@@ -8,7 +8,9 @@ Core tables:
 
 - `staff_users`: Access identity email, stable subject, display name, role and active state.
 - `submissions`: private unpublished submission; essay and contributor fields are encrypted; email is encrypted and has an HMAC lookup hash; includes consent version/time, guardian permission state, idempotency key and optional reviewer assignment.
-- `published_essays`: public copy with an independent visibility flag, unique slug and public text. Public queries always require `visibility='published'`.
+- `published_essays`: public copy with an independent visibility flag, unique slug and public text. Public queries always require `visibility='published'`. Migration `0002_essay_matching_metadata.sql` adds editor-managed `theme_tags` (JSON array string), `background_category`, and normalized `intended_major`, plus `embedding_status` and `embedded_at` for future vector indexing.
+- `submissions`: the same three editor-managed tag fields are stored on the private review record so tags can be required before approval and copied into the public projection at publication. These fields are never populated from a reader's matching-form text.
+- Existing public essays retain `NULL` for all new metadata, including `embedding_status`; new public projections default to `pending` until their embedding job finishes.
 - `review_notes`, `review_events`, `audit_events`: private editorial timeline and audit history.
 - `email_outbox`: encrypted recipient and payload, status, attempt count, retry date and lock lease.
 - `contact_messages`, `removal_requests`: encrypted private contact details and message bodies.
