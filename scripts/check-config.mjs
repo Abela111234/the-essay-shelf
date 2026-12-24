@@ -22,6 +22,8 @@ const workerCrypto = await read('worker/crypto.mjs');
 const robots = await read('src/pages/robots.txt.ts');
 const envTypes = await read('src/env.d.ts');
 const matchingConstants = await read('src/matching-constants.mjs');
+const matchingService = await read('worker/matching.mjs');
+const matchingRender = await read('src/render.mjs');
 
 check(pkg.engines?.node === '>=22.23.4', 'Node minimum must match Astro 7.5 and cf CLI requirements.');
 check(pkg.dependencies?.astro === '7.5.2', 'Astro must be pinned to the reviewed 7.5.2 version.');
@@ -37,7 +39,7 @@ check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { r
 check(cfConfig.includes('DB: bindings.d1(') && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'D1 must remain local except for explicit staging sessions.');
 check(cfConfig.includes('PUBLIC_INDEXING_ENABLED'), 'Indexing must be controlled by an explicit deployment mode variable.');
 check(envTypes.includes('PUBLIC_INDEXING_ENABLED: string'), 'Worker environment types must include the indexing flag.');
-check(envTypes.includes('ESSAY_MATCHING_ENABLED: string') && envTypes.includes('AI?: WorkersAiBinding') && envTypes.includes('ESSAY_VECTORS?: VectorizeIndex'), 'Worker environment types must include the guarded AI and Vectorize bindings.');
+check(envTypes.includes('ESSAY_MATCHING_ENABLED: string') && envTypes.includes('ESSAY_EMBEDDING_ENABLED: string') && envTypes.includes('AI?: WorkersAiBinding') && envTypes.includes('ESSAY_VECTORS?: VectorizeIndex'), 'Worker environment types must include separate matching/embedding flags and guarded AI/Vectorize bindings.');
 check(cfConfig.includes("vectorizeIndexName: undefined") && cfConfig.includes("vectorizeIndexName: 'tes-essay-matching-staging'") && cfConfig.includes("vectorizeIndexName: 'tes-essay-matching-production'"), 'Matching indexes must be separated by environment and absent in ordinary development.');
 check(cfConfig.includes('bindings.ai(') && cfConfig.includes('bindings.vectorize('), 'Workers AI and Vectorize bindings must use the cf/config binding API.');
 check(cfConfig.includes('defineConfig(({ mode, isPreview })') && cfConfig.includes('const matchingBindings = !isPreview && settings.vectorizeIndexName'), 'Build-time preview workers must omit remote-only AI and Vectorize bindings.');
@@ -46,6 +48,11 @@ check(cfConfig.includes("ESSAY_MATCHING_ENABLED: bindings.text('false')") && cfC
 check(pkg.scripts?.['cf:vectorize:create:staging']?.includes('tes-essay-matching-staging') && pkg.scripts?.['cf:vectorize:create:production']?.includes('tes-essay-matching-production'), 'Explicit per-environment Vectorize index setup commands are required.');
 check(matchingConstants.includes("MATCHING_MODEL_ID = '@cf/baai/bge-base-en-v1.5'") && matchingConstants.includes('MATCHING_VECTOR_DIMENSIONS = 768') && matchingConstants.includes("MATCHING_VECTOR_METRIC = 'cosine'"), 'The embedding model and Vectorize index configuration must match the 768-dimensional BGE base model.');
 check(matchingConstants.includes('MATCHING_MAX_INPUT_TOKENS = 512') && matchingConstants.includes('MATCHING_MAX_THEME_TAGS = 4') && matchingConstants.includes('MATCHING_MIN_PUBLISHED_ESSAYS = 18'), 'The matching input limit, tag limit and 18-essay eligibility threshold must remain explicit.');
+check(matchingService.includes("embedding_status IS NULL OR embedding_status='pending'") && matchingService.includes('embedding_attempts < ?') && matchingService.includes('embedding_claim_token'), 'The embedding queue must backfill legacy rows, bound retries and claim work safely.');
+check(matchingService.includes("visibility='published' AND embedding_status='embedded'"), 'Search results must be revalidated against currently published embedded essays.');
+check(matchingRender.includes('id="matching-form"') && matchingRender.includes('TES does not save it'), 'The public matching page must disclose that reader descriptions are not saved by TES.');
+check(cfConfig.includes("triggers.scheduled({ schedule: '*/5 * * * *' })") && cfConfig.includes("environment === 'staging' && !isPreview"), 'Only the explicit staging environment should schedule embedding work.');
+check(cfConfig.includes("ESSAY_EMBEDDING_ENABLED: bindings.text(environment === 'staging' ? 'true' : 'false')"), 'Background embedding must remain staging-only until production is separately prepared.');
 check(robots.includes("env.PUBLIC_INDEXING_ENABLED === 'true'") && robots.includes('Disallow: /\\n'), 'Non-production robots policy must disallow crawling.');
 check(ignore.split(/\r?\n/).includes('.dev.vars') && ignore.split(/\r?\n/).includes('.secrets'), 'Local and deploy secret files must be ignored.');
 check(ignore.split(/\r?\n/).includes('.dev.vars.*'), 'Environment-specific local secret files must be ignored.');
