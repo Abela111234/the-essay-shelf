@@ -17,6 +17,7 @@ The approved hand-drawn bookshelf identity is preserved. The site uses warm pape
 | Editorial dashboard | Cloudflare Access JWT + TES staff allowlist, roles, assignments, notes, approval/publish separation, removal, audit | Implemented; Access setup required |
 | Database | Cloudflare D1 production schema and migrations | Implemented; real D1 not provisioned |
 | Email | Encrypted D1 outbox, five HTML/text templates, Resend adapter, retries and admin requeue | Implemented; provider credentials required |
+| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings | Foundation in progress; feature flag remains off and remote indexes are not provisioned |
 | Original document uploads | Disabled in production | Deliberately excluded until a real malware-scanning pipeline exists |
 
 ## Architecture
@@ -34,7 +35,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the request flow and boun
 - Python 3 for the local SQLite backup/restore utilities.
 - For Cloudflare build/dev: install dependencies in a network-connected environment. Exact direct dependencies are pinned in `package.json`.
 
-The current workspace ran Node 22.16.0, below the declared project version. The dependency registry was unreachable during this session, so no `node_modules`, package lock, Astro build or `cf build` is included in the verification claims. The dependency-free reference tests and source audits can still run with the current Node installation.
+GitHub Actions verifies the pinned Node 22.23.4 environment with `npm install`, `npm run check`, `npm run cf:build` and a fresh local D1-emulator migration check. These CI checks do not create or access remote Cloudflare resources. The feature branch's latest CI status is linked from its pull request.
 
 ## Run the local reference website
 
