@@ -116,6 +116,42 @@ const initSiteInteractions = () => {
   });
 
   const resultText = (node, message, kind = '') => { if (!node) return; node.textContent = message; node.className = `form-result ${kind}`.trim(); };
+  const matchingForm = document.querySelector('#matching-form');
+  if (matchingForm) matchingForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = matchingForm.querySelector('button[type=submit]');
+    const status = document.querySelector('#matching-status');
+    const results = document.querySelector('#matching-results');
+    if (!matchingForm.reportValidity()) return;
+    button.disabled = true; button.textContent = 'Looking for related essays…';
+    resultText(status, 'Searching the published collection. Your description is not saved.'); results.replaceChildren();
+    try {
+      const response = await fetch(matchingForm.action, { method:'POST', body:new FormData(matchingForm), headers:{ accept:'application/json' } });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Matching is unavailable. Please try again later.');
+      if (!payload.matches?.length) resultText(status, 'No close matches surfaced yet. Try describing your interests in a different way.');
+      else {
+        resultText(status, `Found ${payload.matches.length} essays with related themes.`, 'success');
+        const template = document.querySelector('#matching-result-template');
+        payload.matches.forEach((match) => {
+          const article = template?.content.firstElementChild?.cloneNode(true);
+          if (!(article instanceof HTMLElement)) return;
+          const category = article.querySelector('[data-match-category]');
+          const link = article.querySelector('[data-match-link]');
+          const excerpt = article.querySelector('[data-match-excerpt]');
+          const credit = article.querySelector('[data-match-credit]');
+          if (!category || !link || !excerpt || !credit) return;
+          category.textContent = match.category || 'Essay';
+          link.href = `/essays/${encodeURIComponent(match.slug)}`;
+          link.textContent = match.title;
+          excerpt.textContent = match.excerpt || '';
+          credit.textContent = `Shared by ${match.attribution || 'Contributor'}`;
+          results.append(article);
+        });
+      }
+    } catch(error) { resultText(status,error.message||'Matching is unavailable. Please try again later.','error'); }
+    finally { button.disabled=false; button.textContent='Find related essays →'; }
+  });
   document.querySelectorAll('form [maxlength]').forEach((field) => {
     const max = Number(field.getAttribute('maxlength'));
     if (!max || field.dataset.counterReady === 'true') return;
@@ -226,7 +262,7 @@ const initSiteInteractions = () => {
 
   document.querySelectorAll('[data-admin-action]').forEach(form => form.addEventListener('submit', async event => {
     event.preventDefault(); const action=form.dataset.adminAction; const ref=location.pathname.split('/').pop(); const csrf=document.querySelector('#admin-csrf')?.value||''; const result=document.querySelector('.admin-sidebar .form-result');
-    try { const response=await fetch(`/api/admin/submissions/${encodeURIComponent(ref)}/${action}`,{method:'POST',body:new FormData(form),headers:{'x-csrf-token':csrf,accept:'application/json'}}); const data=await response.json(); if(!response.ok)throw new Error(data.error||'Action failed.'); resultText(result,data.message,'success'); if(action==='status'||action==='assign') setTimeout(()=>location.reload(),600); }
+    try { const response=await fetch(`/api/admin/submissions/${encodeURIComponent(ref)}/${action}`,{method:'POST',body:new FormData(form),headers:{'x-csrf-token':csrf,accept:'application/json'}}); const data=await response.json(); if(!response.ok)throw new Error(data.error||'Action failed.'); resultText(result,data.message,'success'); if(action==='status'||action==='assign'||action==='matching-tags') setTimeout(()=>location.reload(),600); }
     catch(error){resultText(result,error.message,'error');}
   }));
   const teamCreate = document.querySelector('#team-create-form');
@@ -262,6 +298,16 @@ const initSiteInteractions = () => {
     } catch(error) { resultText(result,error.message,'error'); }
   });
 
+  const retryMatchingButton=document.querySelector('[data-retry-matching]');
+  if(retryMatchingButton) retryMatchingButton.addEventListener('click',async()=>{
+    const ref=location.pathname.split('/').pop(); const csrf=document.querySelector('#admin-csrf')?.value||'';
+    const result=document.querySelector('.admin-sidebar .form-result'); retryMatchingButton.disabled=true;
+    try {
+      const response=await fetch(`/api/admin/submissions/${encodeURIComponent(ref)}/matching-retry`,{method:'POST',headers:{'x-csrf-token':csrf,accept:'application/json'}});
+      const data=await response.json(); if(!response.ok)throw new Error(data.error||'Could not queue indexing retry.');
+      resultText(result,data.message,'success'); setTimeout(()=>location.reload(),650);
+    } catch(error) { resultText(result,error.message||'Could not queue indexing retry.','error'); retryMatchingButton.disabled=false; }
+  });
   const actionButton = document.querySelector('[data-publish],[data-unpublish]');
   if (actionButton) actionButton.addEventListener('click', async () => {
     const action=actionButton.hasAttribute('data-publish')?'publish':'unpublish';

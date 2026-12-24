@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig, triggers } from 'cf/config';
 
 /**
  * Three deliberately separated modes:
@@ -6,10 +6,12 @@ import { bindings, defineConfig } from 'cf/config';
  * - staging: isolated staging Worker and staging D1, remote only in explicit staging mode.
  * - production: production Worker and production D1, remote only for deploy/build operations.
  *
- * Database UUIDs are supplied through .env (ignored by Git), never committed.
- * Secret values are not configuration variables; use `cf workers secrets update`.
+ * The staging D1 UUID is a resource identifier, not a secret, so its known ID is
+ * kept here as a safe default. An environment variable can override it.
+ * Production credentials/IDs remain local configuration; secrets use
+ * `cf workers secrets update`.
  */
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isPreview }) => {
   const environment = mode === 'staging'
     ? 'staging'
     : mode === 'development' || mode === 'test'
@@ -23,13 +25,15 @@ export default defineConfig(({ mode }) => {
       databaseId: process.env.TES_DEVELOPMENT_D1_DATABASE_ID,
       publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'http://127.0.0.1:4321',
       indexing: 'false',
+      vectorizeIndexName: undefined,
     },
     staging: {
       workerName: 'the-essay-shelf-staging',
       databaseName: 'tes-staging',
-      databaseId: process.env.TES_STAGING_D1_DATABASE_ID,
-      publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://staging.example.invalid',
+      databaseId: process.env.TES_STAGING_D1_DATABASE_ID ?? 'b1c41bcd-9cac-4096-850a-6de6a8c613f4',
+      publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://the-essay-shelf-staging.abelsamuel835.workers.dev',
       indexing: 'false',
+      vectorizeIndexName: 'tes-essay-matching-staging',
     },
     production: {
       workerName: 'the-essay-shelf',
@@ -37,13 +41,30 @@ export default defineConfig(({ mode }) => {
       databaseId: process.env.TES_PRODUCTION_D1_DATABASE_ID,
       publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://theessayshelf.org',
       indexing: 'true',
+      vectorizeIndexName: 'tes-essay-matching-production',
     },
   }[environment];
+
+  // Workers AI and Vectorize have no local simulators. Keep ordinary development
+  // isolated from account resources; staging opts into remote bindings explicitly.
+  const matchingBindings = !isPreview && settings.vectorizeIndexName
+    ? {
+        AI: bindings.ai({ dev: { remote: environment !== 'development' } }),
+        ESSAY_VECTORS: bindings.vectorize({
+          name: settings.vectorizeIndexName,
+          dev: { remote: environment !== 'development' },
+        }),
+      }
+    : {};
 
   return {
     worker: {
       name: settings.workerName,
       compatibilityDate: '2026-12-20',
+      // Indexing is intentionally scheduled only in isolated staging.
+      triggers: environment === 'staging' && !isPreview
+        ? [triggers.scheduled({ schedule: '*/5 * * * *' })]
+        : [],
       env: {
         DB: bindings.d1({
           ...(settings.databaseId ? { id: settings.databaseId } : {}),
@@ -54,6 +75,11 @@ export default defineConfig(({ mode }) => {
         }),
         PUBLIC_BASE_URL: bindings.text(settings.publicBaseUrl),
         PUBLIC_INDEXING_ENABLED: bindings.text(settings.indexing),
+        // Keep matching closed until the remote indexes and initial corpus are verified.
+        ESSAY_MATCHING_ENABLED: bindings.text('false'),
+        // Background embedding may run in staging without opening reader matching.
+        ESSAY_EMBEDDING_ENABLED: bindings.text(environment === 'staging' ? 'true' : 'false'),
+        ...matchingBindings,
         ACCESS_TEAM_DOMAIN: bindings.text(process.env.ACCESS_TEAM_DOMAIN ?? 'https://REPLACE_WITH_TEAM.cloudflareaccess.com'),
         ACCESS_AUD: bindings.text(process.env.ACCESS_AUD ?? 'REPLACE_WITH_ACCESS_APPLICATION_AUD'),
         TURNSTILE_SITE_KEY: bindings.text(process.env.TURNSTILE_SITE_KEY ?? 'REPLACE_WITH_TURNSTILE_SITE_KEY'),

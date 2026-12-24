@@ -21,6 +21,9 @@ const accessSource = await read('worker/access.mjs');
 const workerCrypto = await read('worker/crypto.mjs');
 const robots = await read('src/pages/robots.txt.ts');
 const envTypes = await read('src/env.d.ts');
+const matchingConstants = await read('src/matching-constants.mjs');
+const matchingService = await read('worker/matching.mjs');
+const matchingRender = await read('src/render.mjs');
 
 check(pkg.engines?.node === '>=22.23.4', 'Node minimum must match Astro 7.5 and cf CLI requirements.');
 check(pkg.dependencies?.astro === '7.5.2', 'Astro must be pinned to the reviewed 7.5.2 version.');
@@ -31,10 +34,28 @@ check(astro.includes("runtime: 'cloudflare-binding'") || astro.includes("runtime
 check(!pkg.devDependencies?.wrangler, 'The v15 project must not retain the obsolete Wrangler CLI dependency.');
 check(!cfConfig.match(/(DATA_ENCRYPTION_KEY|EMAIL_HASH_KEY|TURNSTILE_SECRET_KEY|RESEND_API_KEY)\s*:/), 'Cloudflare secrets must not appear in cloudflare.config.ts.');
 check(cfConfig.includes('bindings.d1('), 'Cloudflare D1 binding is missing.');
-check(cfConfig.includes("defineConfig(({ mode })"), 'Development, staging and production must use explicit cf modes.');
-check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'Development must remain local and only explicit staging dev may attach to a remote D1.');
+check(cfConfig.includes("defineConfig(({ mode, isPreview })"), 'Development, staging and production must use explicit cf modes and preview context.');
+check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment !== 'development' }"), 'Ordinary development must stay local; explicit staging and authenticated production operations may use remote matching services.');
+check(cfConfig.includes('DB: bindings.d1(') && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'D1 must remain local except for explicit staging sessions.');
+check(cfConfig.includes("databaseId: process.env.TES_STAGING_D1_DATABASE_ID ?? 'b1c41bcd-9cac-4096-850a-6de6a8c613f4'"), 'The staging Worker must bind to the already-provisioned staging D1 database without requiring a local .env file.');
 check(cfConfig.includes('PUBLIC_INDEXING_ENABLED'), 'Indexing must be controlled by an explicit deployment mode variable.');
+check(layout.includes("{ href: '/match', label: 'Find essays', key: 'match' }"), 'The anonymous essay matching page must be discoverable from the main navigation.');
+check(cfConfig.includes("publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://the-essay-shelf-staging.abelsamuel835.workers.dev'"), 'Staging public base URL must match the deployed staging Worker so same-origin API requests pass the origin check.');
 check(envTypes.includes('PUBLIC_INDEXING_ENABLED: string'), 'Worker environment types must include the indexing flag.');
+check(envTypes.includes('ESSAY_MATCHING_ENABLED: string') && envTypes.includes('ESSAY_EMBEDDING_ENABLED: string') && envTypes.includes('AI?: WorkersAiBinding') && envTypes.includes('ESSAY_VECTORS?: VectorizeIndex'), 'Worker environment types must include separate matching/embedding flags and guarded AI/Vectorize bindings.');
+check(cfConfig.includes("vectorizeIndexName: undefined") && cfConfig.includes("vectorizeIndexName: 'tes-essay-matching-staging'") && cfConfig.includes("vectorizeIndexName: 'tes-essay-matching-production'"), 'Matching indexes must be separated by environment and absent in ordinary development.');
+check(cfConfig.includes('bindings.ai(') && cfConfig.includes('bindings.vectorize('), 'Workers AI and Vectorize bindings must use the cf/config binding API.');
+check(cfConfig.includes('defineConfig(({ mode, isPreview })') && cfConfig.includes('const matchingBindings = !isPreview && settings.vectorizeIndexName'), 'Build-time preview workers must omit remote-only AI and Vectorize bindings.');
+check(pkg.scripts?.['cf:build'] === 'cf build --mode development', 'Routine CI builds must use the offline development bindings.');
+check(cfConfig.includes("ESSAY_MATCHING_ENABLED: bindings.text('false')") && cfConfig.includes("dev: { remote: environment !== 'development' }"), 'Matching must remain disabled until resources are verified; remote AI/Vectorize bindings must be restricted to staging and authenticated production operations.');
+check(pkg.scripts?.['cf:vectorize:create:staging']?.includes('tes-essay-matching-staging') && pkg.scripts?.['cf:vectorize:create:production']?.includes('tes-essay-matching-production'), 'Explicit per-environment Vectorize index setup commands are required.');
+check(matchingConstants.includes("MATCHING_MODEL_ID = '@cf/baai/bge-base-en-v1.5'") && matchingConstants.includes('MATCHING_VECTOR_DIMENSIONS = 768') && matchingConstants.includes("MATCHING_VECTOR_METRIC = 'cosine'"), 'The embedding model and Vectorize index configuration must match the 768-dimensional BGE base model.');
+check(matchingConstants.includes('MATCHING_MAX_INPUT_TOKENS = 512') && matchingConstants.includes('MATCHING_MAX_THEME_TAGS = 4') && matchingConstants.includes('MATCHING_MIN_PUBLISHED_ESSAYS = 18'), 'The matching input limit, tag limit and 18-essay eligibility threshold must remain explicit.');
+check(matchingService.includes("embedding_status IS NULL OR embedding_status='pending'") && matchingService.includes('embedding_attempts < ?') && matchingService.includes('embedding_claim_token'), 'The embedding queue must backfill legacy rows, bound retries and claim work safely.');
+check(matchingService.includes("visibility='published' AND embedding_status='embedded'"), 'Search results must be revalidated against currently published embedded essays.');
+check(matchingRender.includes('id="matching-form"') && matchingRender.includes('TES does not save it'), 'The public matching page must disclose that reader descriptions are not saved by TES.');
+check(cfConfig.includes("triggers.scheduled({ schedule: '*/5 * * * *' })") && cfConfig.includes("environment === 'staging' && !isPreview"), 'Only the explicit staging environment should schedule embedding work.');
+check(cfConfig.includes("ESSAY_EMBEDDING_ENABLED: bindings.text(environment === 'staging' ? 'true' : 'false')"), 'Background embedding must remain staging-only until production is separately prepared.');
 check(robots.includes("env.PUBLIC_INDEXING_ENABLED === 'true'") && robots.includes('Disallow: /\\n'), 'Non-production robots policy must disallow crawling.');
 check(ignore.split(/\r?\n/).includes('.dev.vars') && ignore.split(/\r?\n/).includes('.secrets'), 'Local and deploy secret files must be ignored.');
 check(ignore.split(/\r?\n/).includes('.dev.vars.*'), 'Environment-specific local secret files must be ignored.');
@@ -55,7 +76,7 @@ check(worker.includes("'nonce-${nonce}'") && worker.includes('createCspNonce()')
 check(middleware.includes("if (!headers.has('content-security-policy'))"), 'Astro middleware must preserve a stricter Worker CSP when proxying an admin response.');
 check(worker.includes('const university =') || worker.includes("university: (url.searchParams.get('university')"), 'Worker browse route must parse university filter.');
 check(await access(resolve(root,'database/cloudflare/migrations/0001_initial.sql')).then(()=>true,()=>false), 'D1 initial migration is missing.');
-for (const file of ['src/pages/robots.txt.ts','src/pages/sitemap.xml.ts','src/pages/healthz.ts','src/pages/api/[...path].ts','src/pages/admin/index.ts','src/pages/admin/[...path].ts']) {
+for (const file of ['src/pages/robots.txt.ts','src/pages/sitemap.xml.ts','src/pages/healthz.ts','src/pages/match.astro','src/pages/api/[...path].ts','src/pages/admin/index.ts','src/pages/admin/[...path].ts']) {
   check(await access(resolve(root,file)).then(()=>true,()=>false), `Required Astro route is missing: ${file}`);
 }
 check(!await access(resolve(root,'wrangler.jsonc')).then(()=>true,()=>false), 'Obsolete wrangler.jsonc should be removed from the v15 cf project.');

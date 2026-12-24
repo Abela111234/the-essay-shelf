@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const files = ['worker/index.mjs', 'src/lib/d1.ts', 'src/db.mjs'];
+const files = ['worker/index.mjs', 'worker/matching.mjs', 'src/lib/d1.ts', 'src/db.mjs'];
 const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 

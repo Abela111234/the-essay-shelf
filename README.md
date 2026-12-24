@@ -15,8 +15,9 @@ The approved hand-drawn bookshelf identity is preserved. The site uses warm pape
 | Essay pages | Published-only route, reading layout, related essays, Article metadata | Implemented |
 | Contribution | Account-free text form, Turnstile Siteverify, consent version, rate limit, idempotency | Implemented; external keys required |
 | Editorial dashboard | Cloudflare Access JWT + TES staff allowlist, roles, assignments, notes, approval/publish separation, removal, audit | Implemented; Access setup required |
-| Database | Cloudflare D1 production schema and migrations | Implemented; real D1 not provisioned |
+| Database | Cloudflare D1 schema and migrations | Staging D1 provisioned and migrated; production D1 not provisioned |
 | Email | Encrypted D1 outbox, five HTML/text templates, Resend adapter, retries and admin requeue | Implemented; provider credentials required |
+| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings | Staging D1 migrated; Vectorize index configured; staging Worker deployed; background embedding enabled; reader matching remains closed pending verification and the 18-essay threshold |
 | Original document uploads | Disabled in production | Deliberately excluded until a real malware-scanning pipeline exists |
 
 ## Architecture
@@ -34,7 +35,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the request flow and boun
 - Python 3 for the local SQLite backup/restore utilities.
 - For Cloudflare build/dev: install dependencies in a network-connected environment. Exact direct dependencies are pinned in `package.json`.
 
-The current workspace ran Node 22.16.0, below the declared project version. The dependency registry was unreachable during this session, so no `node_modules`, package lock, Astro build or `cf build` is included in the verification claims. The dependency-free reference tests and source audits can still run with the current Node installation.
+GitHub Actions verifies the pinned Node 22.23.4 environment with `npm install`, `npm run check`, `npm run cf:build` and a fresh local D1-emulator migration check. These CI checks do not create or access remote Cloudflare resources. The feature branch's latest CI status is linked from its pull request.
 
 ## Run the local reference website
 
@@ -104,7 +105,7 @@ The production contribution endpoint accepts essay text only. It rejects origina
 
 ## Deployment boundary
 
-No domain, Cloudflare account, remote D1 database, Turnstile widget, Access application, email sender, secret, DNS change or public deployment was created in this work. Staging and production instructions are prepared only. Do not run remote resource creation, secret upload or deployment commands without explicit authorization.
+The isolated staging D1 database (`tes-staging`) and Vectorize index (`tes-essay-matching-staging`) are provisioned, and staging D1 migrations 0001–0003 have been applied. The staging Worker is deployed at [the staging workers.dev URL](https://the-essay-shelf-staging.abelsamuel835.workers.dev). Background embedding is enabled in staging; public indexing and reader matching remain disabled. The first deployment output exposed a placeholder `PUBLIC_BASE_URL`; the feature branch now defaults to the deployed Worker origin. A live POST smoke test subsequently reached the expected matching-disabled 503 response, confirming same-origin API validation passed. Live AI/Vectorize execution and the staging acceptance matrix still require verification. No production D1 database/index, production deployment, custom domain, DNS change or production secret has been created or changed. Do not run production resource creation, secret upload or deployment commands without explicit authorization.
 
 Read the release status, known issues and deployment runbook before activation:
 
@@ -113,3 +114,8 @@ Read the release status, known issues and deployment runbook before activation:
 - [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 - [`docs/HANDOFF.md`](docs/HANDOFF.md)
+
+
+## Anonymous essay matching
+
+The feature is deployed to the isolated staging Worker. Editors assign controlled themes during review; the five-minute staging task is configured to embed published essays in small batches, including legacy essays from before the feature. Actual scheduled embedding success still needs to be confirmed against staging D1 and Vectorize. Readers can describe interests or experiences and receive a small set of related published essays only after matching is deliberately enabled and at least 18 public essays have been successfully indexed. Reader descriptions are processed transiently by Workers AI and are not stored by TES. Production embedding and reader matching remain disabled pending separate production provisioning and review.

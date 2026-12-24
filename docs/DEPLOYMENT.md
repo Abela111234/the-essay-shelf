@@ -9,7 +9,7 @@ Stage A does not create remote resources, upload secrets, modify public DNS, pur
 - Node.js 22.23.4 or newer (`.nvmrc`).
 - npm dependencies installed from a network-connected environment.
 - Cloudflare `cf` CLI 1.2.0 (pinned in `package.json`). This project uses `cloudflare.config.ts`, not a Wrangler config.
-- A separate `.env` for CLI configuration values/DB UUIDs and `.dev.vars` for local Worker secrets. Both are ignored by Git.
+- A separate `.env` for local/production CLI configuration and `.dev.vars` for local Worker secrets. Both are ignored by Git. The existing staging D1 UUID is preconfigured as a non-secret resource identifier in `cloudflare.config.ts`.
 
 ```bash
 npm install
@@ -42,13 +42,13 @@ npm run cf:dev
 | staging | `the-essay-shelf-staging` | `tes-staging` | disabled | remote staging only when explicitly run with `--mode staging` |
 | production | `the-essay-shelf` | `tes-production` | enabled | default `cf dev` does not attach to production DB |
 
-D1 UUIDs are in ignored `.env` as `TES_DEVELOPMENT_D1_DATABASE_ID`, `TES_STAGING_D1_DATABASE_ID` and `TES_PRODUCTION_D1_DATABASE_ID`. The development ID is a local emulator identifier; staging/production IDs come from the remote database creation response. Database identifiers are not credentials, but should still be kept in per-environment configuration.
+The development and production D1 UUIDs are supplied through ignored `.env` as `TES_DEVELOPMENT_D1_DATABASE_ID` and `TES_PRODUCTION_D1_DATABASE_ID`. The already-created staging D1 database (`tes-staging`) is preconfigured in `cloudflare.config.ts`; `TES_STAGING_D1_DATABASE_ID` can override that default when intentionally replacing the staging database. Database identifiers are resource locators, not credentials.
 
 ## Staging activation (Stage B only)
 
 1. Create or select the Cloudflare account. Set account access, billing limits and recovery contacts.
-2. Create the remote staging D1 database: `npm run cf:d1:create:staging`. Save its UUID as `TES_STAGING_D1_DATABASE_ID` in ignored `.env`.
-3. Review the D1 binding and apply migrations: `npm run cf:d1:migrate:staging`. The script asks you to type `tes-staging` before modifying the remote database.
+2. Use the existing remote staging D1 database `tes-staging` (UUID is preconfigured in `cloudflare.config.ts`). Do **not** create a duplicate. Only if intentionally replacing it, create a new database and override `TES_STAGING_D1_DATABASE_ID` in ignored `.env`.
+3. Apply any pending migrations with `npm run cf:d1:migrate:staging`. The script asks you to type `tes-staging` before modifying the remote database. Migrations `0001` through `0003` were successfully applied on 2026-12-24.
 4. Create a staging Turnstile widget for the exact staging hostname. Configure public `TURNSTILE_SITE_KEY` and private `TURNSTILE_SECRET_KEY` for the staging Worker.
 5. Create a Cloudflare Access application for `/admin*` and `/api/admin/*` on the staging hostname. Require MFA where available. Set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` for staging.
 6. Configure the staging `PUBLIC_BASE_URL` and `EMAIL_FROM`. Keep indexing disabled in the staging configuration. Use a non-production sender/provider key or disable email until intentionally tested.
@@ -115,4 +115,4 @@ Use Cloudflare's current D1 export tooling and Time Travel as documented in `BAC
 
 ## Current status
 
-No remote resource, secret, domain, DNS record or deployment is activated. Astro `check/build`, `cf build`, workerd and live integration tests still need a network-connected Node 22.22+ environment. `Lighthouse` and real Core Web Vitals have not been measured.
+The staging D1 database (`tes-staging`) and Vectorize index (`tes-essay-matching-staging`) have been created. Staging D1 migrations `0001`–`0003` were applied successfully on 2026-12-24. The staging Worker (`the-essay-shelf-staging`) was successfully deployed on 2026-12-24 at https://the-essay-shelf-staging.abelsamuel835.workers.dev (deployed version `f5ec839f-24b0-4efe-a639-5f3dd5b3ed88`). Its deployment output confirms D1, AI, Vectorize, Images, Assets and a staging Session KV binding. `ESSAY_EMBEDDING_ENABLED=true`, while `ESSAY_MATCHING_ENABLED=false` and `PUBLIC_INDEXING_ENABLED=false`. The five-minute scheduled trigger is configured, but successful live AI embedding and Vectorize reads/writes have not yet been confirmed. The deployment output still showed placeholder Access and Turnstile configuration; protected staff workflows and contributor submissions therefore remain unverified. The feature branch now defaults staging `PUBLIC_BASE_URL` to the actual Worker origin; redeploy this change before same-origin POST checks. No production database/index, production deployment, custom domain, DNS record, or production secret has been created or changed. `Lighthouse` and real Core Web Vitals have not been measured.

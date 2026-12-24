@@ -23,7 +23,7 @@
     "test:worker": "node --test tests/worker.test.mjs",
     "cf:dev": "cf dev",
     "cf:dev:staging": "cf dev --mode staging",
-    "cf:build": "cf build",
+    "cf:build": "cf build --mode development",
     "cf:deploy": "cf deploy --mode production",
     "cf:deploy:staging": "cf deploy --mode staging",
     "cf:d1:create:production": "cf d1 create --name tes-production",
@@ -37,7 +37,9 @@
     "astro:dev": "astro dev",
     "astro:build": "astro build",
     "audit:design": "node scripts/audit-design.mjs",
-    "audit:d1": "node scripts/audit-d1.mjs"
+    "audit:d1": "node scripts/audit-d1.mjs",
+    "cf:vectorize:create:staging": "cf vectorize create --name tes-essay-matching-staging --index-config-dimensions 768 --index-config-metric cosine",
+    "cf:vectorize:create:production": "cf vectorize create --name tes-essay-matching-production --index-config-dimensions 768 --index-config-metric cosine"
   },
   "dependencies": {
     "@astrojs/cloudflare": "15.0.0",

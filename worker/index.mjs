@@ -1,11 +1,14 @@
 import {
   renderHome, renderBrowse, renderEssay, renderContribute, renderInfoPage,
   renderAdminDashboard, renderSubmissionDetail, renderAdminTeam,
-  renderAdminRemovals, renderAdminAudit, renderAdminMessages, renderAdminEmail,
+  renderAdminRemovals, renderAdminAudit, renderAdminMessages, renderAdminEmail, renderMatching,
 } from '../src/render.mjs';
 import { escapeHtml, htmlResponse, jsonResponse, redirect, readRequestBody, requireMeaningfulText, safeText } from '../src/utils.mjs';
 import { decryptPrivate, encryptPrivate, hmacHex, makeSlug, randomId, randomToken, safeEqual } from './crypto.mjs';
 import { verifyAccessJwt } from './access.mjs';
+import { THEME_TAGS, BACKGROUND_CATEGORIES, INTENDED_MAJORS, parseThemeTags } from '../src/matching-taxonomy.mjs';
+import { MATCHING_MAX_THEME_TAGS, MATCHING_MIN_PUBLISHED_ESSAYS, MATCHING_MAX_QUERY_CHARS } from '../src/matching-constants.mjs';
+import { processEmbeddingQueue, matchPublicEssays, deleteEssayVector, countEmbeddedEssays } from './matching.mjs';
 
 const CONSENT_VERSION = 'tes-contributor-permission-v1';
 const CONSENT_TEXT = 'I confirm that this is my work or that I have authority to share it. I retain copyright and grant The Essay Shelf non-exclusive permission to display the essay publicly if it is approved. TES may make formatting changes; substantive edits require my approval. I may request removal.';
@@ -31,8 +34,8 @@ const TRANSITIONS = {
 };
 const CAPABILITIES = {
   reviewer: new Set(['submission:read','note:create']),
-  editor: new Set(['submission:read','note:create','status:update','essay:publish','essay:unpublish','submission:assign']),
-  administrator: new Set(['submission:read','note:create','status:update','essay:publish','essay:unpublish','submission:assign','team:manage','audit:read','guardian:verify']),
+  editor: new Set(['submission:read','note:create','status:update','essay:publish','essay:unpublish','submission:assign','submission:tag']),
+  administrator: new Set(['submission:read','note:create','status:update','essay:publish','essay:unpublish','submission:assign','submission:tag','team:manage','audit:read','guardian:verify']),
 };
 const SITE_PAGES = ['about','guidelines','privacy','copyright','contact'];
 const encoder = new TextEncoder();
@@ -153,12 +156,12 @@ function assertCsrf(request, env, form = null) {
   }
 }
 
-async function readForm(request) {
+async function readForm(request, maxBytes = MAX_FORM_BYTES) {
   const contentType = (request.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
   if (!['multipart/form-data','application/x-www-form-urlencoded'].includes(contentType)) {
     throw Object.assign(new Error('This endpoint expects form data.'), { status: 415 });
   }
-  const bytes = await readRequestBody(request, MAX_FORM_BYTES);
+  const bytes = await readRequestBody(request, maxBytes);
   try {
     const replay = new Request(request.url, { method: 'POST', headers: request.headers, body: bytes });
     return await replay.formData();
@@ -435,6 +438,24 @@ async function createRemovalRequest(request, env) {
   return publicJson({ ok: true, message: 'Your request has been recorded.' }, 201);
 }
 
+async function createMatchingRequest(request, env) {
+  assertOrigin(request, env);
+  if (env.ESSAY_MATCHING_ENABLED !== 'true' || !env.AI || !env.ESSAY_VECTORS) {
+    return publicJson({ error: 'Personalized essay matching is being prepared. Browse the collection in the meantime.' }, 503);
+  }
+  if (!await rateLimit(env.DB, request, env, 'essay_match', 12, 15)) {
+    return publicJson({ error: 'Too many matching requests. Please try again in a little while.' }, 429);
+  }
+  const form = await readForm(request, 8 * 1024);
+  if (String(form.get('website') || '').trim()) return publicJson({ ok: true, matches: [] }, 202);
+  const description = requireMeaningfulText(
+    safeText(form.get('description'), MATCHING_MAX_QUERY_CHARS, 'Description', { min: 40 }),
+    'Description', { minLettersOrNumbers: 24, minDistinct: 6, maxDominantShare: 0.7 },
+  );
+  const matches = await matchPublicEssays(env, description);
+  return publicJson({ ok: true, matches });
+}
+
 async function ensureStaff(request, env) {
   return staffForRequest(request, env);
 }
@@ -474,7 +495,7 @@ async function dashboard(request, env, user) {
 async function submissionDetail(request, env, user, reference) {
   const submission = await submissionForStaff(reference, user, env);
   if (!submission) return errorResponse('Submission not found.', 404);
-  const [notesRows, history, reviewers] = await Promise.all([
+  const [notesRows, history, reviewers, matchingState] = await Promise.all([
     dbAll(env.DB, `SELECT n.note,n.created_at,u.display_name FROM review_notes n JOIN staff_users u ON u.id=n.staff_user_id
       WHERE n.submission_id=? ORDER BY n.created_at DESC`, submission.id),
     dbAll(env.DB, `SELECT e.to_status,e.reason,e.created_at,u.display_name FROM review_events e JOIN staff_users u ON u.id=e.staff_user_id
@@ -482,18 +503,20 @@ async function submissionDetail(request, env, user, reference) {
     ['administrator','editor'].includes(user.role)
       ? dbAll(env.DB, "SELECT id,display_name,email FROM staff_users WHERE role='reviewer' AND is_active=1 ORDER BY display_name")
       : Promise.resolve([]),
+    dbFirst(env.DB, `SELECT embedding_status,embedding_attempts,embedded_at FROM published_essays
+      WHERE submission_id=? AND visibility='published'`, submission.id),
   ]);
   const [notes, decodedHistory] = await Promise.all([
     Promise.all(notesRows.map(async note => ({ ...note, note: await decryptPrivate(note.note, env) }))),
     Promise.all(history.map(async event => ({ ...event, reason: event.reason ? await decryptPrivate(event.reason, env) : null }))),
   ]);
   const csrf = newCsrfCookie();
-  const html = renderSubmissionDetail({ user, submission, notes, history: decodedHistory, uploads: [], reviewers, csrf: csrf.token, preview: false });
+  const html = renderSubmissionDetail({ user, submission, notes, history: decodedHistory, uploads: [], reviewers, matchingState, csrf: csrf.token, preview: false });
   return htmlResponse(html, 200, { 'cache-control': 'no-store', 'set-cookie': csrf.cookie });
 }
 
 function capabilityForAction(action) {
-  return ({ note: 'note:create', status: 'status:update', publish: 'essay:publish', unpublish: 'essay:unpublish', assign: 'submission:assign' })[action];
+  return ({ note: 'note:create', status: 'status:update', publish: 'essay:publish', unpublish: 'essay:unpublish', assign: 'submission:assign', 'matching-tags': 'submission:tag', 'matching-retry': 'submission:tag' })[action];
 }
 
 async function addReviewNote(env, user, submission, form) {
@@ -538,6 +561,69 @@ async function changeStatus(env, user, submission, form) {
   await env.DB.batch(stmts);
 }
 
+const THEME_TAG_VALUES = new Set(THEME_TAGS.map((tag) => tag.value));
+const BACKGROUND_CATEGORY_VALUES = new Set(BACKGROUND_CATEGORIES.map((item) => item.value));
+const INTENDED_MAJOR_VALUES = new Set(INTENDED_MAJORS.map((item) => item.value));
+
+async function saveMatchingTags(env, user, submission, form) {
+  const submittedThemes = form.getAll('themeTags').map((value) => String(value).trim());
+  if (submittedThemes.length < 1 || submittedThemes.length > MATCHING_MAX_THEME_TAGS
+    || new Set(submittedThemes).size !== submittedThemes.length
+    || submittedThemes.some((value) => !THEME_TAG_VALUES.has(value))) {
+    throw Object.assign(new Error('Choose between one and four valid essay themes.'), { status: 400 });
+  }
+
+  const backgroundCategory = String(form.get('backgroundCategory') || '').trim();
+  if (!BACKGROUND_CATEGORY_VALUES.has(backgroundCategory)) {
+    throw Object.assign(new Error('Choose a valid background category.'), { status: 400 });
+  }
+
+  const intendedMajor = String(form.get('intendedMajor') || '').trim();
+  if (intendedMajor && !INTENDED_MAJOR_VALUES.has(intendedMajor)) {
+    throw Object.assign(new Error('Choose a valid intended major, or leave it blank.'), { status: 400 });
+  }
+
+  // Store themes in taxonomy order so equivalent selections have one representation.
+  const themeTags = THEME_TAGS.filter((tag) => submittedThemes.includes(tag.value)).map((tag) => tag.value);
+  const serializedThemes = JSON.stringify(themeTags);
+  const currentStoredThemes = parseThemeTags(submission.theme_tags);
+  const currentThemes = JSON.stringify(THEME_TAGS
+    .filter((tag) => currentStoredThemes.includes(tag.value))
+    .map((tag) => tag.value));
+  const normalizedMajor = intendedMajor || null;
+  const changed = currentThemes !== serializedThemes
+    || submission.background_category !== backgroundCategory
+    || (submission.intended_major || null) !== normalizedMajor;
+
+  if (!changed) return { changed: false };
+
+  const now = nowIso();
+  const publicEssay = await dbFirst(env.DB, 'SELECT id FROM published_essays WHERE submission_id=?', submission.id);
+  const metadata = JSON.stringify({
+    theme_tags: themeTags,
+    background_category: backgroundCategory,
+    intended_major: normalizedMajor,
+  });
+  const statements = [
+    env.DB.prepare(`UPDATE submissions
+      SET theme_tags=?,background_category=?,intended_major=?,updated_at=? WHERE id=?`)
+      .bind(serializedThemes, backgroundCategory, normalizedMajor, now, submission.id),
+    env.DB.prepare(`INSERT INTO audit_events (id,staff_user_id,action,entity_type,entity_id,metadata_json,created_at)
+      VALUES (?,?,'submission.matching_tags_updated','submission',?,?,?)`)
+      .bind(randomId(), user.id, submission.id, metadata, now),
+  ];
+
+  if (publicEssay) {
+    statements.push(env.DB.prepare(`UPDATE published_essays
+      SET theme_tags=?,background_category=?,intended_major=?,embedding_status='pending',embedded_at=NULL,embedding_attempts=0,embedding_claim_token=NULL,embedding_claimed_until=NULL,updated_at=?
+      WHERE id=?`)
+      .bind(serializedThemes, backgroundCategory, normalizedMajor, now, publicEssay.id));
+  }
+
+  await env.DB.batch(statements);
+  return { changed: true };
+}
+
 async function publishEssay(env, user, submission) {
   if (!['approved','scheduled'].includes(submission.status)) {
     throw Object.assign(new Error('Only approved or scheduled essays can be published.'), { status: 409 });
@@ -545,6 +631,14 @@ async function publishEssay(env, user, submission) {
   if (submission.guardian_consent_status === 'pending') {
     throw Object.assign(new Error('The additional permission check is not complete.'), { status: 409 });
   }
+  const themeTags = THEME_TAGS.filter((tag) => parseThemeTags(submission.theme_tags).includes(tag.value)).map((tag) => tag.value);
+  if (themeTags.length < 1 || themeTags.length > MATCHING_MAX_THEME_TAGS || !BACKGROUND_CATEGORY_VALUES.has(submission.background_category)) {
+    throw Object.assign(new Error('Assign the essay matching tags before publishing.'), { status: 409 });
+  }
+  if (submission.intended_major && !INTENDED_MAJOR_VALUES.has(submission.intended_major)) {
+    throw Object.assign(new Error('Update the invalid intended-major tag before publishing.'), { status: 409 });
+  }
+  const serializedThemes = JSON.stringify(themeTags);
   const [title, essayText, university, country, note, publicName] = await Promise.all([
     decryptPrivate(submission.title, env), decryptPrivate(submission.essay_text, env),
     submission.university ? decryptPrivate(submission.university, env) : null,
@@ -559,13 +653,17 @@ async function publishEssay(env, user, submission) {
   const now = nowIso();
   const statements = existing ? [
     env.DB.prepare(`UPDATE published_essays SET slug=?,title=?,category=?,essay_text=?,university=?,country=?,application_year=?,
-      attribution=?,contributor_note=?,visibility='published',published_at=?,updated_at=? WHERE id=?`)
-      .bind(slug,title,submission.category,essayText,university,country,submission.application_year,attribution,note,now,now,essayId),
+      attribution=?,contributor_note=?,visibility='published',theme_tags=?,background_category=?,intended_major=?,
+      embedding_status='pending',embedded_at=NULL,embedding_attempts=0,embedding_claim_token=NULL,embedding_claimed_until=NULL,published_at=?,updated_at=? WHERE id=?`)
+      .bind(slug,title,submission.category,essayText,university,country,submission.application_year,attribution,note,
+        serializedThemes,submission.background_category,submission.intended_major || null,now,now,essayId),
   ] : [
     env.DB.prepare(`INSERT INTO published_essays
-      (id,submission_id,slug,title,category,essay_text,university,country,application_year,attribution,contributor_note,visibility,published_at,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,'published',?,?,?)`)
-      .bind(essayId,submission.id,slug,title,submission.category,essayText,university,country,submission.application_year,attribution,note,now,now,now),
+      (id,submission_id,slug,title,category,essay_text,university,country,application_year,attribution,contributor_note,visibility,
+       theme_tags,background_category,intended_major,embedding_attempts,embedding_claim_token,embedding_claimed_until,published_at,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,'published',?,?,?,0,NULL,NULL,?,?,?)`)
+      .bind(essayId,submission.id,slug,title,submission.category,essayText,university,country,submission.application_year,attribution,note,
+        serializedThemes,submission.background_category,submission.intended_major || null,now,now,now),
   ];
   statements.push(
     env.DB.prepare("UPDATE submissions SET status='published',updated_at=? WHERE id=?").bind(now,submission.id),
@@ -587,13 +685,14 @@ async function unpublishEssay(env, user, submission) {
   if (!essay) throw Object.assign(new Error('This essay is not currently published.'), { status: 409 });
   const now = nowIso();
   await env.DB.batch([
-    env.DB.prepare("UPDATE published_essays SET visibility='unpublished',updated_at=? WHERE id=?").bind(now,essay.id),
+    env.DB.prepare("UPDATE published_essays SET visibility='unpublished',embedding_status='pending',embedded_at=NULL,embedding_attempts=0,embedding_claim_token=NULL,embedding_claimed_until=NULL,updated_at=? WHERE id=?").bind(now,essay.id),
     env.DB.prepare("UPDATE submissions SET status='approved',updated_at=? WHERE id=?").bind(now,submission.id),
     env.DB.prepare(`INSERT INTO review_events (id,submission_id,staff_user_id,from_status,to_status,reason,created_at)
       VALUES (?,?,?,'published','approved','Unpublished by editor.',?)`).bind(randomId(),submission.id,user.id,now),
     env.DB.prepare(`INSERT INTO audit_events (id,staff_user_id,action,entity_type,entity_id,metadata_json,created_at)
       VALUES (?,?,'essay.unpublished','published_essay',?,?,?)`).bind(randomId(),user.id,essay.id,JSON.stringify({slug:essay.slug}),now),
   ]);
+  await deleteEssayVector(env, essay.id);
 }
 
 async function assignSubmission(env, user, submission, form) {
@@ -620,11 +719,11 @@ async function adminApi(request, env, user, url) {
     return redirect(`${team}/cdn-cgi/access/logout?returnTo=${returnTo}`, 303);
   }
 
-  const subMatch = path.match(/^\/api\/admin\/submissions\/([A-Z0-9-]+)\/(note|status|publish|unpublish|assign)$/);
+  const subMatch = path.match(/^\/api\/admin\/submissions\/([A-Z0-9-]+)\/(note|status|publish|unpublish|assign|matching-tags|matching-retry)$/);
   if (subMatch && request.method === 'POST') {
     const [, reference, action] = subMatch;
     requireCapability(user, capabilityForAction(action));
-    const form = ['note','status','assign'].includes(action) ? await readForm(request) : null;
+    const form = ['note','status','assign','matching-tags'].includes(action) ? await readForm(request) : null;
     assertCsrf(request, env, form);
     const row = await dbFirst(env.DB, 'SELECT * FROM submissions WHERE reference_code=?', reference);
     if (!row || (user.role === 'reviewer' && row.assigned_to !== user.id)) return publicJson({ error: 'Submission not found.' }, 404);
@@ -635,6 +734,21 @@ async function adminApi(request, env, user, url) {
     if (action === 'status') {
       await changeStatus(env, user, row, form);
       return publicJson({ ok: true, message: `Status changed to ${String(form.get('status')).replaceAll('_',' ')}.` });
+    }
+    if (action === 'matching-tags') {
+      const result = await saveMatchingTags(env, user, row, form);
+      return publicJson({ ok: true, message: result.changed ? 'Essay matching tags saved.' : 'Essay matching tags are already up to date.' });
+    }
+    if (action === 'matching-retry') {
+      const essay = await dbFirst(env.DB, `SELECT id FROM published_essays WHERE submission_id=? AND visibility='published'`, row.id);
+      if (!essay) throw Object.assign(new Error('This submission has no published essay to re-index.'), { status: 409 });
+      const now = nowIso();
+      await env.DB.batch([
+        env.DB.prepare(`UPDATE published_essays SET embedding_status='pending',embedding_attempts=0,embedding_claim_token=NULL,embedding_claimed_until=NULL,embedded_at=NULL,updated_at=? WHERE id=? AND visibility='published'`).bind(now,essay.id),
+        env.DB.prepare(`INSERT INTO audit_events (id,staff_user_id,action,entity_type,entity_id,metadata_json,created_at)
+          VALUES (?,?,'essay.embedding_retry_requested','published_essay',?,'{}',?)`).bind(randomId(),user.id,essay.id,now),
+      ]);
+      return publicJson({ ok: true, message: 'The essay has been queued for another indexing attempt.' });
     }
     if (action === 'publish') {
       const slug = await publishEssay(env, user, row);
@@ -737,7 +851,7 @@ async function adminApi(request, env, user, url) {
         VALUES (?,?,'removal_request.updated','removal_request',?,?,?)`).bind(randomId(),user.id,row.id,JSON.stringify({status}),now),
     ];
     if (status === 'completed' && row.essay_id) {
-      statements.push(env.DB.prepare("UPDATE published_essays SET visibility='unpublished',updated_at=? WHERE id=?").bind(now,row.essay_id));
+      statements.push(env.DB.prepare("UPDATE published_essays SET visibility='unpublished',embedding_status='pending',embedded_at=NULL,embedding_attempts=0,embedding_claim_token=NULL,embedding_claimed_until=NULL,updated_at=? WHERE id=?").bind(now,row.essay_id));
       if (row.submission_id) statements.push(env.DB.prepare("UPDATE submissions SET status='withdrawn',updated_at=? WHERE id=?").bind(now,row.submission_id));
     } else if (status === 'declined' && row.submission_id) {
       // Restore the normal published state only when no other open removal
@@ -748,6 +862,7 @@ async function adminApi(request, env, user, url) {
         .bind(now,row.submission_id,row.submission_id,row.id));
     }
     await env.DB.batch(statements);
+    if (status === 'completed' && row.essay_id) await deleteEssayVector(env, row.essay_id);
     return publicJson({ ok: true, message: status === 'completed' ? 'Request completed; linked essay is no longer public.' : 'Removal request updated.' });
   }
 
@@ -913,6 +1028,12 @@ async function publicRoute(request, env, url, ctx) {
       },
     });
   }
+  if (request.method === 'GET' && path === '/match') {
+    const indexedCount = env.AI && env.ESSAY_VECTORS ? await countEmbeddedEssays(env.DB) : 0;
+    const enabled = env.ESSAY_MATCHING_ENABLED === 'true' && Boolean(env.AI && env.ESSAY_VECTORS)
+      && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS;
+    return htmlResponse(renderMatching({ enabled, baseUrl, preview: false }), 200, { 'cache-control': 'no-store' });
+  }
   if (request.method === 'GET' && path === '/') {
     const results = await listPublished(env.DB, { page: 1, pageSize: 3 });
     return htmlResponse(renderHome(results.rows, { baseUrl, preview: false }), 200, { 'cache-control': 'public,max-age=60' });
@@ -946,6 +1067,7 @@ async function publicRoute(request, env, url, ctx) {
       baseUrl, uploadsEnabled: false, preview: false,
     }), 200, { 'cache-control': 'no-store' });
   }
+  if (request.method === 'POST' && path === '/api/match') return createMatchingRequest(request, env);
   if (request.method === 'POST' && path === '/api/submissions') return createSubmission(request, env, ctx);
   if (request.method === 'POST' && path === '/api/contact') return createContact(request, env);
   if (request.method === 'POST' && path === '/api/removal-requests') return createRemovalRequest(request, env);
@@ -998,6 +1120,9 @@ export default {
       await dbRun(env.DB, "DELETE FROM rate_limit_events WHERE created_at < ?", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
       await dbRun(env.DB, "DELETE FROM idempotency_records WHERE created_at < ?", new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString());
       await drainOutbox(env);
+      if (env.ESSAY_EMBEDDING_ENABLED === 'true' && env.AI && env.ESSAY_VECTORS) {
+        await processEmbeddingQueue(env);
+      }
     })());
   },
 };

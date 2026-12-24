@@ -11,11 +11,47 @@ interface D1Database {
   prepare(query: string): D1PreparedStatement;
 }
 
+interface WorkersAiEmbeddingResult {
+  data?: number[][];
+  shape?: number[];
+}
+
+interface WorkersAiBinding {
+  run(model: string, input: { text: string | string[]; pooling?: 'mean' | 'cls' }): Promise<WorkersAiEmbeddingResult>;
+}
+
+interface VectorizeVector {
+  id: string;
+  values: number[];
+  metadata?: Record<string, string | number | boolean | string[]>;
+}
+
+interface VectorizeMatch {
+  id: string;
+  score: number;
+  metadata?: Record<string, string | number | boolean | string[]>;
+}
+
+interface VectorizeIndex {
+  upsert(vectors: VectorizeVector[]): Promise<{ mutationId?: string }>;
+  query(vector: number[], options?: {
+    topK?: number;
+    returnMetadata?: 'none' | 'indexed' | 'all';
+    filter?: Record<string, unknown>;
+  }): Promise<{ matches?: VectorizeMatch[] }>;
+  deleteByIds(ids: string[]): Promise<{ mutationId?: string }>;
+  describe(): Promise<{ dimensions: number; metric: string }>;
+}
+
 interface Env {
   DB: D1Database;
   ASSETS?: { fetch(request: Request): Promise<Response> };
   PUBLIC_BASE_URL: string;
   PUBLIC_INDEXING_ENABLED: string;
+  ESSAY_MATCHING_ENABLED: string;
+  ESSAY_EMBEDDING_ENABLED: string;
+  AI?: WorkersAiBinding;
+  ESSAY_VECTORS?: VectorizeIndex;
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;
   TURNSTILE_SITE_KEY: string;

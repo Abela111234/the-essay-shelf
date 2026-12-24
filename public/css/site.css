@@ -230,6 +230,13 @@ td small { display: block; margin-top: var(--space-1); color: var(--muted); font
 .team-update-form select { min-width: 6rem; }
 .team-update-form .button { min-height: calc(var(--space-unit) * 4); padding: var(--space-1) var(--space-2); }
 .admin-action-form input { width: 100%; }
+.matching-tags-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.matching-tags-fieldset legend { margin-bottom: var(--space-1); color: var(--ink); font-size: var(--type-0); font-weight: 700; }
+.matching-theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-1) var(--space-2); margin-block: var(--space-1) var(--space-2); }
+.matching-tags-form .matching-tag-option { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--ink); font-weight: 400; }
+.matching-tags-form .matching-tag-option input[type="checkbox"] { flex: 0 0 auto; width: auto; min-height: 0; margin: calc(var(--space-unit) / 4) 0 0; padding: 0; accent-color: var(--accent); }
+.matching-tags-form .matching-tag-option span { line-height: 1.4; }
+.matching-tags-form > .field-help { margin-block: var(--space-1); }
 .upload-list { display: grid; gap: var(--space-1); padding: 0; list-style: none; }
 .upload-list li { display: flex; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-1); border-bottom: 1px solid var(--line); font-size: var(--type-0); }
 .upload-list a { color: var(--accent); font-weight: 700; }
@@ -292,4 +299,116 @@ td small { display: block; margin-top: var(--space-1); color: var(--muted); font
   .brand img, .brand-mark { width: calc(var(--space-unit) * 5); height: calc(var(--space-unit) * 5); }
   .filter-form, .field-row { grid-template-columns: minmax(0, 1fr); }
   .filter-form label, .filter-form input, .filter-form select { grid-column: 1; }
+}
+
+/* Anonymous essay matching */
+.matching-shell {
+  width: min(calc(100% - 2rem), var(--content-wide));
+  margin: 0 auto var(--space-10);
+}
+.matching-panel {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(18rem, 1.2fr);
+  gap: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.matching-panel h2,
+.matching-unavailable h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--type-4);
+  font-weight: 400;
+  line-height: 1.2;
+}
+.matching-panel > div > p:last-child,
+.matching-unavailable > p:not(.eyebrow) {
+  color: var(--muted);
+}
+.matching-form {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.matching-form label {
+  font-size: var(--type-0);
+  font-weight: 700;
+}
+.matching-form textarea {
+  width: 100%;
+  min-height: 10rem;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--paper);
+  line-height: var(--leading-reading);
+  resize: vertical;
+}
+.matching-form .field-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-0);
+}
+.matching-form .button {
+  justify-self: start;
+}
+.matching-results {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-2);
+}
+.matching-result-card {
+  padding: var(--space-3);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.matching-result-card h3 {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--type-3);
+  font-weight: 400;
+}
+.matching-result-card h3 a {
+  text-decoration: none;
+}
+.matching-result-card > p:not(.eyebrow) {
+  max-width: 72ch;
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+}
+.matching-result-card small {
+  color: var(--muted);
+}
+.matching-unavailable {
+  max-width: 48rem;
+  margin: 0 auto var(--space-10);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.matching-admin-status {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2);
+  background: var(--surface);
+}
+.matching-admin-status span,
+.matching-admin-status small {
+  color: var(--muted);
+  font-size: var(--type-0);
+}
+.matching-admin-status strong {
+  text-transform: capitalize;
+}
+@media (max-width: 48rem) {
+  .matching-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+  .matching-unavailable {
+    padding: var(--space-3);
+  }
 }
