@@ -5,6 +5,7 @@
   let pageController = null;
   let observers = [];
   let introStarted = false;
+  let activeIntroAnimations = [];
 
   const abortPage = () => {
     pageController?.abort();
@@ -378,6 +379,7 @@
         { transform: `translate3d(${deltaX}px, ${deltaY}px, 0)` },
       ], panelOptions),
     ];
+    activeIntroAnimations = [...panelAnimations];
     try { await Promise.all(panelAnimations.map((animation) => animation.finished)); }
     catch { showFinalIntroState(); return; }
 
@@ -413,6 +415,7 @@
       [{ opacity: 0 }, { opacity: 1 }],
       { duration: 100, delay: 450, easing: 'linear', fill: 'forwards' },
     );
+    activeIntroAnimations = [dock, overlayLogoFade, headerLogoFade];
 
     window.setTimeout(() => {
       root.classList.add('tes-intro-live');
@@ -425,6 +428,7 @@
     headerLogo.classList.add('tes-header-logo-visible');
     headerLogoFade.cancel();
     overlay.remove();
+    activeIntroAnimations = [];
   };
 
   const initPage = () => {
@@ -445,13 +449,18 @@
     } else {
       const logo = document.querySelector('[data-header-logo]');
       if (logo) logo.classList.add('tes-header-logo-visible');
+      document.querySelector('[data-tes-intro-overlay]')?.remove();
     }
   };
 
   document.addEventListener('astro:before-swap', () => {
-    if (document.documentElement.dataset.tesIntro === 'done') {
-      document.documentElement.classList.remove('tes-intro-live');
+    const root = document.documentElement;
+    if (root.dataset.tesIntro === 'pending') {
+      activeIntroAnimations.forEach((animation) => animation.cancel());
+      activeIntroAnimations = [];
+      showFinalIntroState();
     }
+    root.classList.remove('tes-intro-live');
   });
   document.addEventListener('astro:page-load', initPage);
 })();
