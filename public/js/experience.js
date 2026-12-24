@@ -177,6 +177,7 @@
           if (combobox.dataset.open !== 'true') setOpen(true);
           setActive(activeIndex < 0 ? visible().length - 1 : activeIndex - 1);
         } else if (event.key === 'Enter' && combobox.dataset.open === 'true') {
+          event.preventDefault();
           const candidates = visible();
           if (activeIndex >= 0 && candidates[activeIndex]) {
             event.preventDefault();
