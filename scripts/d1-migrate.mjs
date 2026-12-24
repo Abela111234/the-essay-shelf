@@ -1,6 +1,11 @@
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
+
+// Load ignored local environment configuration before reading the selected database ID.
+// Node does not automatically load .env for a plain `node script.mjs` invocation.
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 const mode = process.argv[2];
 const configurations = {
@@ -10,7 +15,7 @@ const configurations = {
 };
 const selected = configurations[mode];
 if (!selected) {
-  console.error('Usage: node scripts/d1-migrate.mjs <local|staging|production>\nSet TES_DEVELOPMENT_D1_DATABASE_ID in .env for the local D1 emulator.');
+  console.error('Usage: node scripts/d1-migrate.mjs <local|staging|production>\nSet the relevant D1 database UUID in .env or export it in your shell.');
   process.exit(2);
 }
 const id = process.env[selected.variable] || '';
