@@ -132,14 +132,21 @@ const initSiteInteractions = () => {
       if (!payload.matches?.length) resultText(status, 'No close matches surfaced yet. Try describing your interests in a different way.');
       else {
         resultText(status, `Found ${payload.matches.length} essays with related themes.`, 'success');
+        const template = document.querySelector('#matching-result-template');
         payload.matches.forEach((match) => {
-          const article=document.createElement('article'); article.className='matching-result-card';
-          const category=document.createElement('p'); category.className='eyebrow'; category.textContent=match.category||'Essay';
-          const heading=document.createElement('h3'); const link=document.createElement('a');
-          link.href=`/essays/${encodeURIComponent(match.slug)}`; link.textContent=match.title; heading.append(link);
-          const excerpt=document.createElement('p'); excerpt.textContent=match.excerpt||'';
-          const credit=document.createElement('small'); credit.textContent=`Shared by ${match.attribution||'Contributor'}`;
-          article.append(category,heading,excerpt,credit); results.append(article);
+          const article = template?.content.firstElementChild?.cloneNode(true);
+          if (!(article instanceof HTMLElement)) return;
+          const category = article.querySelector('[data-match-category]');
+          const link = article.querySelector('[data-match-link]');
+          const excerpt = article.querySelector('[data-match-excerpt]');
+          const credit = article.querySelector('[data-match-credit]');
+          if (!category || !link || !excerpt || !credit) return;
+          category.textContent = match.category || 'Essay';
+          link.href = `/essays/${encodeURIComponent(match.slug)}`;
+          link.textContent = match.title;
+          excerpt.textContent = match.excerpt || '';
+          credit.textContent = `Shared by ${match.attribution || 'Contributor'}`;
+          results.append(article);
         });
       }
     } catch(error) { resultText(status,error.message||'Matching is unavailable. Please try again later.','error'); }
