@@ -406,7 +406,7 @@
     const viewportHeight = window.innerHeight;
     const logoRect = introLogo.getBoundingClientRect();
     const targetRect = headerLogo.getBoundingClientRect();
-    const startScale = 3.4;
+    const startScale = viewportWidth <= 480 ? 1.8 : viewportWidth <= 768 ? 2.7 : 3.4;
     const baseWidth = logoRect.width / startScale;
     const baseHeight = logoRect.height / startScale;
     const scaleX = targetRect.width / Math.max(1, baseWidth);
