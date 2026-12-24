@@ -114,3 +114,8 @@ Read the release status, known issues and deployment runbook before activation:
 - [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 - [`docs/HANDOFF.md`](docs/HANDOFF.md)
+
+
+## Anonymous essay matching
+
+The feature is being prepared on the isolated staging branch. Editors assign controlled themes during review; the staging Worker embeds published essays in small batches, including legacy essays from before the feature. Readers can describe interests or experiences and receive a small set of related published essays once matching is deliberately enabled and at least 18 public essays have been indexed. Reader descriptions are processed transiently by Workers AI and are not stored by TES. Production embedding and reader matching remain disabled pending separate production provisioning and review.
