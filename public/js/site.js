@@ -4,6 +4,7 @@
   let dirtySubmission = false;
   let currentSubmissionUrl = '';
   let pendingNavigation = null;
+  let allowConfirmedExit = false;
 
   const showUnsavedDialog = () => {
     const dialog = document.querySelector('#unsaved-confirm-dialog');
@@ -19,7 +20,7 @@
     });
 
     window.addEventListener('beforeunload', (event) => {
-      if (!dirtySubmission) return;
+      if (!dirtySubmission || allowConfirmedExit) return;
       event.preventDefault();
       event.returnValue = '';
     });
@@ -53,7 +54,7 @@
     const dialog = event.target;
     if (!(dialog instanceof HTMLDialogElement) || dialog.id !== 'unsaved-confirm-dialog') return;
     if (dialog.returnValue === 'leave') {
-      dirtySubmission = false;
+      allowConfirmedExit = true;
       if (pendingNavigation) window.location.assign(pendingNavigation);
     }
     pendingNavigation = null;
