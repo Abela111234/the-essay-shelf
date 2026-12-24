@@ -69,3 +69,13 @@ All admin POSTs require exact Origin and double-submit CSRF validation. A valid 
 - Contact form messages are encrypted and stored in the private `contact_messages` D1 table. Staff with the `team:manage` capability can read them at `/admin/messages`.
 - The contact route does not send an email notification or automatic reply. Staff use the reply-to address shown in the admin inbox and respond through their usual email client.
 - Essay submissions are stored separately in the private editorial queue. Confirmation and other transactional emails are tracked in `email_outbox`; delivery depends on the configured email provider.
+
+
+## Anonymous essay matching
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/match` | Matching interface; remains unavailable until matching is enabled and at least 18 public essays are indexed. |
+| POST | `/api/match` | Accept a short reader description and return up to five related published essays. |
+
+The endpoint is same-origin, rate-limited by a keyed hash of the visitor IP, and limited to 1,000 characters. The description is sent to Cloudflare Workers AI to create a query embedding. TES does not write it to D1, logs, audit events or Vectorize. Each returned vector ID is revalidated against D1; only essays that remain published and successfully embedded are returned. Similarity scores are not exposed.
