@@ -22,7 +22,7 @@ const workerCrypto = await read('worker/crypto.mjs');
 const robots = await read('src/pages/robots.txt.ts');
 const envTypes = await read('src/env.d.ts');
 
-check(pkg.engines?.node === '>=22.22.0', 'Node minimum must match Astro 7.5 and cf CLI requirements.');
+check(pkg.engines?.node === '>=22.23.4', 'Node minimum must match Astro 7.5 and cf CLI requirements.');
 check(pkg.dependencies?.astro === '7.5.2', 'Astro must be pinned to the reviewed 7.5.2 version.');
 check(pkg.dependencies?.['@astrojs/cloudflare'] === '15.0.0', 'Cloudflare adapter must be pinned to v15.');
 check(pkg.devDependencies?.cf === '1.2.0', 'Cloudflare CLI must be pinned to the reviewed 1.2.0 version.');
