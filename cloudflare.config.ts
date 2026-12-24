@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig, triggers } from 'cf/config';
 
 /**
  * Three deliberately separated modes:
@@ -59,6 +59,10 @@ export default defineConfig(({ mode, isPreview }) => {
     worker: {
       name: settings.workerName,
       compatibilityDate: '2026-12-20',
+      // Indexing is intentionally scheduled only in isolated staging.
+      triggers: environment === 'staging' && !isPreview
+        ? [triggers.scheduled({ schedule: '*/5 * * * *' })]
+        : [],
       env: {
         DB: bindings.d1({
           ...(settings.databaseId ? { id: settings.databaseId } : {}),
@@ -71,6 +75,8 @@ export default defineConfig(({ mode, isPreview }) => {
         PUBLIC_INDEXING_ENABLED: bindings.text(settings.indexing),
         // Keep matching closed until the remote indexes and initial corpus are verified.
         ESSAY_MATCHING_ENABLED: bindings.text('false'),
+        // Background indexing may run in staging without opening reader matching.
+        ESSAY_EMBEDDING_ENABLED: bindings.text(environment === 'staging' ? 'true' : 'false'),
         ...matchingBindings,
         ACCESS_TEAM_DOMAIN: bindings.text(process.env.ACCESS_TEAM_DOMAIN ?? 'https://REPLACE_WITH_TEAM.cloudflareaccess.com'),
         ACCESS_AUD: bindings.text(process.env.ACCESS_AUD ?? 'REPLACE_WITH_ACCESS_APPLICATION_AUD'),
