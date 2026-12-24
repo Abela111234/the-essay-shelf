@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
       databaseId: process.env.TES_DEVELOPMENT_D1_DATABASE_ID,
       publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'http://127.0.0.1:4321',
       indexing: 'false',
+      vectorizeIndexName: undefined,
     },
     staging: {
       workerName: 'the-essay-shelf-staging',
@@ -30,6 +31,7 @@ export default defineConfig(({ mode }) => {
       databaseId: process.env.TES_STAGING_D1_DATABASE_ID,
       publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://staging.example.invalid',
       indexing: 'false',
+      vectorizeIndexName: 'tes-essay-matching-staging',
     },
     production: {
       workerName: 'the-essay-shelf',
@@ -37,8 +39,21 @@ export default defineConfig(({ mode }) => {
       databaseId: process.env.TES_PRODUCTION_D1_DATABASE_ID,
       publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://theessayshelf.org',
       indexing: 'true',
+      vectorizeIndexName: 'tes-essay-matching-production',
     },
   }[environment];
+
+  // Workers AI and Vectorize have no local simulators. Keep ordinary development
+  // isolated from account resources; staging opts into remote bindings explicitly.
+  const matchingBindings = settings.vectorizeIndexName
+    ? {
+        AI: bindings.ai({ dev: { remote: environment === 'staging' } }),
+        ESSAY_VECTORS: bindings.vectorize({
+          name: settings.vectorizeIndexName,
+          dev: { remote: environment === 'staging' },
+        }),
+      }
+    : {};
 
   return {
     worker: {
@@ -54,6 +69,9 @@ export default defineConfig(({ mode }) => {
         }),
         PUBLIC_BASE_URL: bindings.text(settings.publicBaseUrl),
         PUBLIC_INDEXING_ENABLED: bindings.text(settings.indexing),
+        // Keep matching closed until the remote indexes and initial corpus are verified.
+        ESSAY_MATCHING_ENABLED: bindings.text('false'),
+        ...matchingBindings,
         ACCESS_TEAM_DOMAIN: bindings.text(process.env.ACCESS_TEAM_DOMAIN ?? 'https://REPLACE_WITH_TEAM.cloudflareaccess.com'),
         ACCESS_AUD: bindings.text(process.env.ACCESS_AUD ?? 'REPLACE_WITH_ACCESS_APPLICATION_AUD'),
         TURNSTILE_SITE_KEY: bindings.text(process.env.TURNSTILE_SITE_KEY ?? 'REPLACE_WITH_TURNSTILE_SITE_KEY'),
