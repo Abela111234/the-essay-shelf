@@ -62,7 +62,7 @@ These are target thresholds at the 75th percentile, not measurements already ach
 - Astro 7.5.2 and `@astrojs/cloudflare` 15.0.0 are pinned in `package.json`.
 - The adapter uses `imageService: { build: 'compile', runtime: 'cloudflare-binding' }`.
 - Cloudflare's current `cf` CLI is pinned at 1.2.0; this project does not use a Wrangler configuration.
-- Node `.nvmrc` is 22.22.0; package engine requires `>=22.22.0`.
+- Node `.nvmrc` is 22.23.4; package engine requires `>=22.23.4`.
 - `cloudflare.config.ts` separates development, staging and production modes. The local D1 emulator is the default for `cf dev`; staging remote access is explicit.
 
 The repository did not have npm dependencies installed in the inspected environment because npm registry DNS resolution failed. Consequently Astro type-check/build, `cf build`, actual D1 emulator operations and Lighthouse cannot be verified here. The exact-version source and command checks are recorded, but the build remains an external environment verification item.
