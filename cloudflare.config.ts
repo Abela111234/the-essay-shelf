@@ -6,8 +6,10 @@ import { bindings, defineConfig, triggers } from 'cf/config';
  * - staging: isolated staging Worker and staging D1, remote only in explicit staging mode.
  * - production: production Worker and production D1, remote only for deploy/build operations.
  *
- * Database UUIDs are supplied through .env (ignored by Git), never committed.
- * Secret values are not configuration variables; use `cf workers secrets update`.
+ * The staging D1 UUID is a resource identifier, not a secret, so its known ID is
+ * kept here as a safe default. An environment variable can override it.
+ * Production credentials/IDs remain local configuration; secrets use
+ * `cf workers secrets update`.
  */
 export default defineConfig(({ mode, isPreview }) => {
   const environment = mode === 'staging'
@@ -28,7 +30,7 @@ export default defineConfig(({ mode, isPreview }) => {
     staging: {
       workerName: 'the-essay-shelf-staging',
       databaseName: 'tes-staging',
-      databaseId: process.env.TES_STAGING_D1_DATABASE_ID,
+      databaseId: process.env.TES_STAGING_D1_DATABASE_ID ?? 'b1c41bcd-9cac-4096-850a-6de6a8c613f4',
       publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://staging.example.invalid',
       indexing: 'false',
       vectorizeIndexName: 'tes-essay-matching-staging',
@@ -75,7 +77,7 @@ export default defineConfig(({ mode, isPreview }) => {
         PUBLIC_INDEXING_ENABLED: bindings.text(settings.indexing),
         // Keep matching closed until the remote indexes and initial corpus are verified.
         ESSAY_MATCHING_ENABLED: bindings.text('false'),
-        // Background indexing may run in staging without opening reader matching.
+        // Background embedding may run in staging without opening reader matching.
         ESSAY_EMBEDDING_ENABLED: bindings.text(environment === 'staging' ? 'true' : 'false'),
         ...matchingBindings,
         ACCESS_TEAM_DOMAIN: bindings.text(process.env.ACCESS_TEAM_DOMAIN ?? 'https://REPLACE_WITH_TEAM.cloudflareaccess.com'),
