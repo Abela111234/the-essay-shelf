@@ -81,10 +81,11 @@
       const normalise = (value) => String(value || '').normalize('NFKD').toLocaleLowerCase().trim();
       const indexed = options.map((node) => ({
         node,
-        label: normalise(node.dataset.label || node.textContent),
-        value: normalise(node.dataset.value),
+        label: node.dataset.searchLabel || normalise(node.dataset.label || node.textContent),
+        value: node.dataset.searchValue || normalise(node.dataset.value),
       }));
       let activeIndex = -1;
+      let selectedOption = indexed.find((entry) => entry.node.getAttribute('aria-selected') === 'true')?.node || null;
       const visible = () => indexed.filter((entry) => !entry.node.hidden);
 
       const updateSelection = () => {
@@ -100,7 +101,12 @@
           valueField.value = '';
           input.setCustomValidity(input.value.trim() ? 'Choose an option from the list.' : '');
         }
-        indexed.forEach((entry) => entry.node.setAttribute('aria-selected', String(entry === match)));
+        const nextSelected = match?.node || null;
+        if (selectedOption !== nextSelected) {
+          selectedOption?.setAttribute('aria-selected', 'false');
+          nextSelected?.setAttribute('aria-selected', 'true');
+          selectedOption = nextSelected;
+        }
       };
 
       const filterOptions = () => {
@@ -145,7 +151,9 @@
         input.value = node.dataset.label || node.textContent.trim();
         valueField.value = node.dataset.value || '';
         input.setCustomValidity('');
-        options.forEach((option) => option.setAttribute('aria-selected', String(option === node)));
+        selectedOption?.setAttribute('aria-selected', 'false');
+        node.setAttribute('aria-selected', 'true');
+        selectedOption = node;
         setOpen(false);
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -204,7 +212,10 @@
           input.value = indexed.find((entry) => entry.node.dataset.value === valueField.value)?.node.dataset.label
             || (allowCustom ? valueField.value : '');
           input.setCustomValidity('');
-          options.forEach((node) => node.setAttribute('aria-selected', String(node.dataset.value === valueField.value)));
+          const nextSelected = options.find((node) => node.dataset.value === valueField.value) || null;
+          selectedOption?.setAttribute('aria-selected', 'false');
+          nextSelected?.setAttribute('aria-selected', 'true');
+          selectedOption = nextSelected;
           setOpen(false);
         });
       }, { signal });
