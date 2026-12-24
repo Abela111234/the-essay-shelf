@@ -15,9 +15,9 @@ The approved hand-drawn bookshelf identity is preserved. The site uses warm pape
 | Essay pages | Published-only route, reading layout, related essays, Article metadata | Implemented |
 | Contribution | Account-free text form, Turnstile Siteverify, consent version, rate limit, idempotency | Implemented; external keys required |
 | Editorial dashboard | Cloudflare Access JWT + TES staff allowlist, roles, assignments, notes, approval/publish separation, removal, audit | Implemented; Access setup required |
-| Database | Cloudflare D1 production schema and migrations | Implemented; real D1 not provisioned |
+| Database | Cloudflare D1 schema and migrations | Staging D1 provisioned and migrated; production D1 not provisioned |
 | Email | Encrypted D1 outbox, five HTML/text templates, Resend adapter, retries and admin requeue | Implemented; provider credentials required |
-| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings | Foundation in progress; feature flag remains off and remote indexes are not provisioned |
+| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings | Staging D1 and Vectorize resources provisioned; staging Worker deployment pending; reader matching remains closed |
 | Original document uploads | Disabled in production | Deliberately excluded until a real malware-scanning pipeline exists |
 
 ## Architecture
@@ -105,7 +105,7 @@ The production contribution endpoint accepts essay text only. It rejects origina
 
 ## Deployment boundary
 
-No domain, Cloudflare account, remote D1 database, Turnstile widget, Access application, email sender, secret, DNS change or public deployment was created in this work. Staging and production instructions are prepared only. Do not run remote resource creation, secret upload or deployment commands without explicit authorization.
+The isolated staging D1 database and Vectorize index have been provisioned for anonymous essay matching, and staging D1 migrations 0001–0003 have been applied. The staging Worker is not yet deployed. No production D1 database/index, production deployment, custom domain, DNS change or production secret has been created or changed. Do not run production resource creation, secret upload or deployment commands without explicit authorization.
 
 Read the release status, known issues and deployment runbook before activation:
 
