@@ -23,7 +23,7 @@
     "test:worker": "node --test tests/worker.test.mjs",
     "cf:dev": "cf dev",
     "cf:dev:staging": "cf dev --mode staging",
-    "cf:build": "cf build",
+    "cf:build": "cf build --mode development",
     "cf:deploy": "cf deploy --mode production",
     "cf:deploy:staging": "cf deploy --mode staging",
     "cf:d1:create:production": "cf d1 create --name tes-production",
