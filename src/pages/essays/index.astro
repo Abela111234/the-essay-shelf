@@ -63,16 +63,16 @@ const activeFilters = [
       <form id="essay-filter-form" method="get" action="/essays" class="filter-form">
         <div class="filter-search-field">
           <label for="q">Search</label>
-          <input id="q" name="q" type="search" placeholder="Title, phrase or topic" value={query.q} list="search-suggestions" autocomplete="off" />
+          <input id="q" name="q" type="search" maxlength="100" placeholder="Title, phrase or topic" value={query.q} list="search-suggestions" autocomplete="off" />
           <datalist id="search-suggestions">
             {filters.categories.map((value) => <option value={value} />)}
             {filters.universities.slice(0, 30).map((value) => <option value={value} />)}
           </datalist>
         </div>
-        <SearchableSelect id="category" name="category" label="Category" placeholder="All categories" value={query.category} options={categoryOptions} />
-        <SearchableSelect id="university" name="university" label="University" placeholder="Search universities" value={query.university} options={universityOptions} allowCustom />
-        <SearchableSelect id="country" name="country" label="Country" placeholder="Search countries" value={query.country} options={countryOptions} allowCustom />
-        <SearchableSelect id="year" name="year" label="Application year" placeholder="All years" value={query.year} options={filters.years.map((value) => String(value))} />
+        <SearchableSelect id="category" name="category" label="Category" placeholder="All categories" value={query.category} options={categoryOptions} maxLength={80} />
+        <SearchableSelect id="university" name="university" label="University" placeholder="Search universities" value={query.university} options={universityOptions} allowCustom maxLength={140} />
+        <SearchableSelect id="country" name="country" label="Country" placeholder="Search countries" value={query.country} options={countryOptions} allowCustom maxLength={90} />
+        <SearchableSelect id="year" name="year" label="Application year" placeholder="All years" value={query.year} options={filters.years.map((value) => String(value))} maxLength={4} />
         <button class="button button-primary button-full" type="submit">Show results <span aria-hidden="true">↗</span></button>
         <a class="clear-filters" href="/essays">Clear filters</a>
       </form>
