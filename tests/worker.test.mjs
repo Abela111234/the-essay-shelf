@@ -51,6 +51,8 @@ test('essay matching migration preserves NULL metadata for existing essays and d
   try {
     sqlite.exec('PRAGMA foreign_keys=ON');
     sqlite.exec(initialMigration);
+    const originalTables = sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(row => row.name);
+    const originalColumns = new Map(originalTables.map(table => [table, sqlite.prepare(`PRAGMA table_info("${table}")`).all().map(column => column.name)]));
     const now = new Date().toISOString();
     sqlite.prepare(`INSERT INTO submissions
       (id,reference_code,status,title,category,essay_text,attribution_type,contact_email_enc,contact_email_hash,consent_version,consent_text,consent_at,idempotency_key,created_at,updated_at)
@@ -79,8 +81,17 @@ test('essay matching migration preserves NULL metadata for existing essays and d
       .run('new-essay','new-submission','new-essay','New essay title',now,now);
     assert.equal(sqlite.prepare(`SELECT embedding_status FROM published_essays WHERE id='new-essay'`).get().embedding_status,'pending');
 
-    const schema = sqlite.prepare(`SELECT name,sql FROM sqlite_master WHERE type='table'`).all();
-    assert.equal(schema.some(({name,sql}) => /visitor_(?:input|query)|matching_(?:input|query)/i.test(`${name} ${sql || ''}`)),false);
+    const migratedTables = sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(row => row.name);
+    assert.deepEqual(migratedTables, originalTables, 'the migration must not introduce any table for reader input or otherwise');
+    const additions = new Map(migratedTables.map(table => {
+      const after = sqlite.prepare(`PRAGMA table_info("${table}")`).all().map(column => column.name);
+      return [table, after.filter(column => !originalColumns.get(table).includes(column))];
+    }));
+    assert.deepEqual(additions.get('submissions'), ['theme_tags','background_category','intended_major']);
+    assert.deepEqual(additions.get('published_essays'), ['theme_tags','background_category','intended_major','embedding_status','embedded_at']);
+    for (const [table, columns] of additions) {
+      if (!['submissions','published_essays'].includes(table)) assert.deepEqual(columns, [], `unexpected columns added to ${table}`);
+    }
   } finally {
     sqlite.close();
   }
