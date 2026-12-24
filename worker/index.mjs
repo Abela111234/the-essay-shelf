@@ -7,6 +7,7 @@ import { escapeHtml, htmlResponse, jsonResponse, redirect, readRequestBody, requ
 import { decryptPrivate, encryptPrivate, hmacHex, makeSlug, randomId, randomToken, safeEqual } from './crypto.mjs';
 import { verifyAccessJwt } from './access.mjs';
 import { THEME_TAGS, BACKGROUND_CATEGORIES, INTENDED_MAJORS, parseThemeTags } from '../src/matching-taxonomy.mjs';
+import { MATCHING_MAX_THEME_TAGS } from '../src/matching-constants.mjs';
 
 const CONSENT_VERSION = 'tes-contributor-permission-v1';
 const CONSENT_TEXT = 'I confirm that this is my work or that I have authority to share it. I retain copyright and grant The Essay Shelf non-exclusive permission to display the essay publicly if it is approved. TES may make formatting changes; substantive edits require my approval. I may request removal.';
@@ -545,7 +546,7 @@ const INTENDED_MAJOR_VALUES = new Set(INTENDED_MAJORS.map((item) => item.value))
 
 async function saveMatchingTags(env, user, submission, form) {
   const submittedThemes = form.getAll('themeTags').map((value) => String(value).trim());
-  if (submittedThemes.length < 1 || submittedThemes.length > 4
+  if (submittedThemes.length < 1 || submittedThemes.length > MATCHING_MAX_THEME_TAGS
     || new Set(submittedThemes).size !== submittedThemes.length
     || submittedThemes.some((value) => !THEME_TAG_VALUES.has(value))) {
     throw Object.assign(new Error('Choose between one and four valid essay themes.'), { status: 400 });
@@ -610,7 +611,7 @@ async function publishEssay(env, user, submission) {
     throw Object.assign(new Error('The additional permission check is not complete.'), { status: 409 });
   }
   const themeTags = THEME_TAGS.filter((tag) => parseThemeTags(submission.theme_tags).includes(tag.value)).map((tag) => tag.value);
-  if (themeTags.length < 1 || themeTags.length > 4 || !BACKGROUND_CATEGORY_VALUES.has(submission.background_category)) {
+  if (themeTags.length < 1 || themeTags.length > MATCHING_MAX_THEME_TAGS || !BACKGROUND_CATEGORY_VALUES.has(submission.background_category)) {
     throw Object.assign(new Error('Assign the essay matching tags before publishing.'), { status: 409 });
   }
   if (submission.intended_major && !INTENDED_MAJOR_VALUES.has(submission.intended_major)) {
