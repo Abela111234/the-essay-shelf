@@ -101,12 +101,12 @@ const navItems = [
           </summary>
           <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
             {navItems.map((item) => (
-              <a href={item.href} aria-current={active === item.key ? 'page' : undefined}>
+              <a href={item.href} data-nav-key={item.key} aria-current={active === item.key ? 'page' : undefined}>
                 {item.label}
                 {item.key === 'saved' && <span class="saved-count" data-saved-count hidden>0</span>}
               </a>
             ))}
-            <a class="nav-cta" href="/contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Submit an essay</a>
+            <a class="nav-cta" href="/contribute" data-nav-key="contribute" aria-current={active === 'contribute' ? 'page' : undefined}>Submit an essay</a>
           </nav>
         </details>
       </PageContainer>
