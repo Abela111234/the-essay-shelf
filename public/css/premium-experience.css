@@ -666,8 +666,8 @@ html[data-tes-intro="pending"] .site-header [data-header-logo] {
   opacity: 1;
 }
 
-/* The intro is painted above the already-loaded page. Two immutable triangles
-   meet along one diagonal seam, then move only with transforms. */
+/* The intro is painted above the loaded page. Two equal panels meet at a
+   precise horizontal midpoint and move vertically to uncover the hero. */
 .tes-intro-overlay {
   position: fixed;
   z-index: 1000;
@@ -692,24 +692,13 @@ html[data-tes-intro="pending"] body[data-page="home"] .tes-intro-overlay {
 
 .tes-intro-panel-a {
   z-index: 1;
-  clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%);
+  clip-path: inset(0 0 50% 0);
 }
 
 .tes-intro-panel-b {
   z-index: 1;
-  clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+  clip-path: inset(50% 0 0 0);
 }
-
-@media (min-width: 481px) and (max-width: 899px) {
-  .tes-intro-panel-a { clip-path: polygon(0 0, 70% 0, 30% 100%, 0 100%); }
-  .tes-intro-panel-b { clip-path: polygon(70% 0, 100% 0, 100% 100%, 30% 100%); }
-}
-
-@media (max-width: 480px) {
-  .tes-intro-panel-a { clip-path: polygon(0 0, 84% 0, 16% 100%, 0 100%); }
-  .tes-intro-panel-b { clip-path: polygon(84% 0, 100% 0, 100% 100%, 16% 100%); }
-}
-
 .tes-intro-logo {
   position: absolute;
   z-index: 2;
