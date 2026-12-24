@@ -191,7 +191,7 @@ async function handleSubmission(request, db, config) {
   const attributionType = String(form.get('attributionType') || '');
   if (!['full_name','first_name','preferred_name','anonymous'].includes(attributionType)) throw Object.assign(new Error('Choose an attribution option.'), { status:400 });
   let attributionName = attributionType === 'anonymous' ? null : requireMeaningfulText(safeText(form.get('attributionName'),80,'Display name',{min:2}),'Display name',{minLettersOrNumbers:2,minDistinct:2,maxDominantShare:0.85});
-  if (attributionType === 'first_name' && attributionName) attributionName = attributionName.split(/\\s+/)[0];
+  if (attributionType === 'first_name' && attributionName) attributionName = attributionName.split(/\s+/)[0];
   if (form.get('consent') !== 'yes' || form.get('thirdPartyCheck') !== 'yes') throw Object.assign(new Error('Please confirm the permission and privacy statements.'), { status:400 });
   if (String(form.get('consentVersion') || '') !== CONSENT_VERSION) throw Object.assign(new Error('Please refresh the page and read the current permission statement.'), { status:400 });
   const ageGroup = String(form.get('ageGroup') || '');
