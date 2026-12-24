@@ -144,7 +144,7 @@ test('Astro transition lifecycle and cinematic intro use the intended persistent
   assert.match(editorial, /document\.addEventListener\('astro:page-load', refreshPageState\)/);
   assert.doesNotMatch(editorial, /refreshPageState\(\);\s*\}\)\(\)/);
   assert.match(styles, /clip-path: polygon/);
-  assert.match(styles, /cubic-bezier\(0\.76, 0, 0\.24, 1\)/);
+  assert.match(experience, /cubic-bezier\\(0\\.76, 0, 0\\.24, 1\\)/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
 });
 
