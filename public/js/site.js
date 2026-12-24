@@ -57,15 +57,11 @@
       if (pendingNavigation) window.location.assign(pendingNavigation);
     }
     pendingNavigation = null;
-    pendingBackNavigation = false;
   }, true);
 
 const initSiteInteractions = () => {
   currentSubmissionUrl = document.querySelector('#submission-form') ? window.location.href : '';
   const submissionForm = document.querySelector('#submission-form');
-  if (submissionForm && !history.state?.__tesDirtyGuard) {
-    history.pushState({ ...(history.state || {}), __tesDirtyGuard: true }, '', window.location.href);
-  }
   const essayText = document.querySelector('#essayText');
   const wordCount = document.querySelector('#word-count');
   if (essayText && wordCount) {
@@ -113,30 +109,28 @@ const initSiteInteractions = () => {
   });
 
   const resultText = (node, message, kind = '') => { if (!node) return; node.textContent = message; node.className = `form-result ${kind}`.trim(); };
-  if (submissionForm) {
-    submissionForm.querySelectorAll('[maxlength]').forEach((field) => {
-      const max = Number(field.getAttribute('maxlength'));
-      if (!max || field.dataset.counterReady === 'true') return;
-      field.dataset.counterReady = 'true';
-      const counter = document.createElement('span');
-      counter.className = 'tes-character-count';
-      counter.hidden = true;
-      counter.setAttribute('aria-live', 'polite');
-      counter.textContent = `0/${max}`;
-      const combobox = field.closest('[data-combobox]');
-      (combobox || field).insertAdjacentElement('afterend', counter);
-      const updateCounter = () => {
-        if (field.value.length > max) field.value = field.value.slice(0, max);
-        const length = field.value.length;
-        counter.textContent = `${length}/${max}`;
-        counter.hidden = length < Math.ceil(max * .8);
-        counter.classList.toggle('is-near-limit', length >= Math.ceil(max * .8));
-        counter.classList.toggle('is-at-limit', length >= max);
-      };
-      field.addEventListener('input', updateCounter);
-      updateCounter();
-    });
-  }
+  document.querySelectorAll('#submission-form [maxlength], #contact-form [maxlength], #removal-form [maxlength]').forEach((field) => {
+    const max = Number(field.getAttribute('maxlength'));
+    if (!max || field.dataset.counterReady === 'true') return;
+    field.dataset.counterReady = 'true';
+    const counter = document.createElement('span');
+    counter.className = 'tes-character-count';
+    counter.hidden = true;
+    counter.setAttribute('aria-live', 'polite');
+    counter.textContent = `0/${max}`;
+    const combobox = field.closest('[data-combobox]');
+    (combobox || field).insertAdjacentElement('afterend', counter);
+    const updateCounter = () => {
+      if (field.value.length > max) field.value = field.value.slice(0, max);
+      const length = field.value.length;
+      counter.textContent = `${length}/${max}`;
+      counter.hidden = length < Math.ceil(max * .8);
+      counter.classList.toggle('is-near-limit', length >= Math.ceil(max * .8));
+      counter.classList.toggle('is-at-limit', length >= max);
+    };
+    field.addEventListener('input', updateCounter);
+    updateCounter();
+  });
   if (submissionForm) submissionForm.addEventListener('submit', async event => {
     event.preventDefault();
     const result = document.querySelector('#submission-result');
@@ -204,6 +198,8 @@ const initSiteInteractions = () => {
   const removalForm = document.querySelector('#removal-form');
   if (removalForm) removalForm.addEventListener('submit', async event => {
     event.preventDefault(); const result=removalForm.querySelector('.form-result');
+    removalForm.querySelectorAll('input:not([type="checkbox"]):not([type="hidden"]), textarea').forEach((field) => { field.value = field.value.trim(); });
+    if (!removalForm.reportValidity()) return;
     try { const response=await fetch('/api/removal-requests',{method:'POST',body:new FormData(removalForm),headers:{accept:'application/json'}}); const data=await response.json(); if(!response.ok)throw new Error(data.error||'Request not sent.'); removalForm.reset(); resultText(result,data.message,'success'); }
     catch(error){resultText(result,error.message,'error');}
   });
@@ -211,6 +207,8 @@ const initSiteInteractions = () => {
   const contactForm = document.querySelector('#contact-form');
   if (contactForm) contactForm.addEventListener('submit', async event => {
     event.preventDefault(); const result=contactForm.querySelector('.form-result');
+    contactForm.querySelectorAll('input:not([type="checkbox"]):not([type="hidden"]), textarea').forEach((field) => { field.value = field.value.trim(); });
+    if (!contactForm.reportValidity()) return;
     try { const response=await fetch('/api/contact',{method:'POST',body:new FormData(contactForm),headers:{accept:'application/json'}}); const data=await response.json(); if(!response.ok)throw new Error(data.error||'Message not sent.'); contactForm.reset(); resultText(result,data.message,'success'); }
     catch(error){resultText(result,error.message,'error');}
   });
