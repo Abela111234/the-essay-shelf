@@ -230,6 +230,13 @@ td small { display: block; margin-top: var(--space-1); color: var(--muted); font
 .team-update-form select { min-width: 6rem; }
 .team-update-form .button { min-height: calc(var(--space-unit) * 4); padding: var(--space-1) var(--space-2); }
 .admin-action-form input { width: 100%; }
+.matching-tags-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.matching-tags-fieldset legend { margin-bottom: var(--space-1); color: var(--ink); font-size: var(--type-0); font-weight: 700; }
+.matching-theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-1) var(--space-2); margin-block: var(--space-1) var(--space-2); }
+.matching-tags-form .matching-tag-option { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--ink); font-weight: 400; }
+.matching-tags-form .matching-tag-option input[type="checkbox"] { flex: 0 0 auto; width: auto; min-height: 0; margin: 0.2em 0 0; padding: 0; accent-color: var(--accent); }
+.matching-tags-form .matching-tag-option span { line-height: 1.4; }
+.matching-tags-form > .field-help { margin-block: var(--space-1); }
 .upload-list { display: grid; gap: var(--space-1); padding: 0; list-style: none; }
 .upload-list li { display: flex; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-1); border-bottom: 1px solid var(--line); font-size: var(--type-0); }
 .upload-list a { color: var(--accent); font-weight: 700; }
