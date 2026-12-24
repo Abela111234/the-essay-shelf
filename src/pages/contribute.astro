@@ -50,7 +50,7 @@ const categories = [
         <h2>About the essay</h2>
         <label for="title">Essay title <span class="required">*</span></label>
         <input id="title" name="title" required minlength="3" maxlength="150" data-meaningful-field="title" />
-        <SearchableSelect id="category" name="category" label="Essay category" placeholder="Choose a category" options={categories} required />
+        <SearchableSelect id="category" name="category" label="Essay category" placeholder="Choose a category" options={categories} required maxLength={80} />
         <div class="field-row">
           <div class="autocomplete-field">
             <SearchableSelect id="university" name="university" label="University (optional)" placeholder="Search or enter a university" options={[...UNIVERSITIES, 'Other']} allowCustom otherField="university" maxLength={140} />
@@ -70,7 +70,7 @@ const categories = [
           </div>
         </div>
         <div class="field-row">
-          <div><label for="applicationYear">Application year (optional)</label><input id="applicationYear" name="applicationYear" type="number" min="2000" max="2100" inputmode="numeric" /></div>
+          <div><label for="applicationYear">Application year (optional)</label><input id="applicationYear" name="applicationYear" type="text" inputmode="numeric" pattern="20[0-9]{2}|2100" minlength="4" maxlength="4" placeholder="2027" /></div>
           <div><label for="applicationPrompt">Original prompt (optional)</label><input id="applicationPrompt" name="applicationPrompt" maxlength="600" /></div>
         </div>
         <label for="essayText">Essay text <span class="required">*</span></label>
@@ -112,6 +112,7 @@ const categories = [
             { value: 'minor', label: 'I am under 18' },
           ]}
           required
+          maxLength={30}
         />
         <p class="field-help">Submissions from contributors under 18 receive an additional permission review.</p>
       </div>
