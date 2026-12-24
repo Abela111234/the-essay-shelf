@@ -5,6 +5,9 @@ const root = process.cwd();
 const baseCss = await readFile(join(root, 'public/css/site.css'), 'utf8');
 const redesignCss = await readFile(join(root, 'public/css/redesign.css'), 'utf8');
 const css = `${baseCss}\n${redesignCss}`;
+const introCss = await readFile(join(root, 'public/css/premium-experience.css'), 'utf8');
+const introJs = await readFile(join(root, 'public/js/experience.js'), 'utf8');
+const layoutSource = await readFile(join(root, 'src/layouts/SiteLayout.astro'), 'utf8');
 const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 
@@ -58,6 +61,24 @@ for (const match of css.matchAll(spacingProperties)) {
 check(tokenBlock.includes('--duration-fast: 140ms') && tokenBlock.includes('--duration-medium: 220ms'), 'Motion durations must use the approved token system.');
 check(css.includes('@media (prefers-reduced-motion: reduce)'), 'Reduced-motion media query is required.');
 check(css.includes('@view-transition { navigation: auto; }'), 'Native view-transition declaration is expected for page continuity.');
+
+// Homepage intro is a timed sequence, not an incidental transition: guard its choreography.
+check(introJs.includes('const INTRO_HOLD_MS = 4000;'), 'The homepage intro must hold the fully visible mark and background for at least four seconds.');
+const introPaintWait = introJs.indexOf('window.requestAnimationFrame(() => window.requestAnimationFrame(resolve))');
+const introHoldWait = introJs.indexOf('window.setTimeout(resolve, INTRO_HOLD_MS)');
+const introCut = introJs.indexOf('const panelAnimations = [');
+check(introPaintWait >= 0 && introHoldWait > introPaintWait && introCut > introHoldWait, 'The four-second hold must begin after the overlay paints and complete before either panel starts moving.');
+const topIntroPanel = introCss.match(/\.tes-intro-panel-a\s*\{([^}]+)\}/)?.[1] ?? '';
+const bottomIntroPanel = introCss.match(/\.tes-intro-panel-b\s*\{([^}]+)\}/)?.[1] ?? '';
+check(topIntroPanel.includes('clip-path: inset(0 0 50% 0)') && bottomIntroPanel.includes('clip-path: inset(50% 0 0 0)'), 'The intro panels must form equal top and bottom halves along a horizontal midpoint.');
+check(introJs.includes('duration: 620') && introJs.includes("easing: 'cubic-bezier(0.76, 0, 0.24, 1)'"), 'The horizontal cut must retain the specified 620ms duration and sharp easing curve.');
+check(introJs.includes('translate3d(0, ${-viewportHeight}px, 0)') && introJs.includes('translate3d(0, ${viewportHeight}px, 0)'), 'The top and bottom intro panels must leave vertically, not diagonally.');
+check(!topIntroPanel.includes('polygon(') && !bottomIntroPanel.includes('polygon('), 'The intro seam must not regress to diagonal polygon clipping.');
+const introDockWait = introJs.indexOf('await dock.finished');
+const introCrossfadeWait = introJs.indexOf('await Promise.allSettled([overlayLogoFade.finished, headerLogoFade.finished])');
+const introHeroReveal = introJs.indexOf("root.classList.add('tes-intro-live')");
+check(introDockWait >= 0 && introCrossfadeWait > introDockWait && introHeroReveal > introCrossfadeWait, 'Hero content must enter only after the logo dock and crossfade complete.');
+check(layoutSource.includes('tes-intro-played-v2'), 'The revised intro must replay once for existing sessions after this update.');
 
 async function collect(dir, extension = null) {
   const entries = await readdir(dir, { withFileTypes: true });
