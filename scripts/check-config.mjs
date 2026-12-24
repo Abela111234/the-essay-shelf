@@ -33,7 +33,8 @@ check(!pkg.devDependencies?.wrangler, 'The v15 project must not retain the obsol
 check(!cfConfig.match(/(DATA_ENCRYPTION_KEY|EMAIL_HASH_KEY|TURNSTILE_SECRET_KEY|RESEND_API_KEY)\s*:/), 'Cloudflare secrets must not appear in cloudflare.config.ts.');
 check(cfConfig.includes('bindings.d1('), 'Cloudflare D1 binding is missing.');
 check(cfConfig.includes("defineConfig(({ mode, isPreview })"), 'Development, staging and production must use explicit cf modes and preview context.');
-check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment !== 'development' }"), 'Ordinary development must stay local; explicit staging and authenticated production operations may use remote services.');
+check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment !== 'development' }"), 'Ordinary development must stay local; explicit staging and authenticated production operations may use remote matching services.');
+check(cfConfig.includes('DB: bindings.d1(') && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'D1 must remain local except for explicit staging sessions.');
 check(cfConfig.includes('PUBLIC_INDEXING_ENABLED'), 'Indexing must be controlled by an explicit deployment mode variable.');
 check(envTypes.includes('PUBLIC_INDEXING_ENABLED: string'), 'Worker environment types must include the indexing flag.');
 check(envTypes.includes('ESSAY_MATCHING_ENABLED: string') && envTypes.includes('AI?: WorkersAiBinding') && envTypes.includes('ESSAY_VECTORS?: VectorizeIndex'), 'Worker environment types must include the guarded AI and Vectorize bindings.');
@@ -41,7 +42,7 @@ check(cfConfig.includes("vectorizeIndexName: undefined") && cfConfig.includes("v
 check(cfConfig.includes('bindings.ai(') && cfConfig.includes('bindings.vectorize('), 'Workers AI and Vectorize bindings must use the cf/config binding API.');
 check(cfConfig.includes('defineConfig(({ mode, isPreview })') && cfConfig.includes('const matchingBindings = !isPreview && settings.vectorizeIndexName'), 'Build-time preview workers must omit remote-only AI and Vectorize bindings.');
 check(pkg.scripts?.['cf:build'] === 'cf build --mode development', 'Routine CI builds must use the offline development bindings.');
-check(cfConfig.includes("ESSAY_MATCHING_ENABLED: bindings.text('false')") && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'Matching must remain disabled until resources are verified; only explicit staging development may use remote matching bindings.');
+check(cfConfig.includes("ESSAY_MATCHING_ENABLED: bindings.text('false')") && cfConfig.includes("dev: { remote: environment !== 'development' }"), 'Matching must remain disabled until resources are verified; remote AI/Vectorize bindings must be restricted to staging and authenticated production operations.');
 check(pkg.scripts?.['cf:vectorize:create:staging']?.includes('tes-essay-matching-staging') && pkg.scripts?.['cf:vectorize:create:production']?.includes('tes-essay-matching-production'), 'Explicit per-environment Vectorize index setup commands are required.');
 check(matchingConstants.includes("MATCHING_MODEL_ID = '@cf/baai/bge-base-en-v1.5'") && matchingConstants.includes('MATCHING_VECTOR_DIMENSIONS = 768') && matchingConstants.includes("MATCHING_VECTOR_METRIC = 'cosine'"), 'The embedding model and Vectorize index configuration must match the 768-dimensional BGE base model.');
 check(matchingConstants.includes('MATCHING_MAX_INPUT_TOKENS = 512') && matchingConstants.includes('MATCHING_MAX_THEME_TAGS = 4') && matchingConstants.includes('MATCHING_MIN_PUBLISHED_ESSAYS = 18'), 'The matching input limit, tag limit and 18-essay eligibility threshold must remain explicit.');
