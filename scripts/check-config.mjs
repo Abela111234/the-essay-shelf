@@ -21,6 +21,7 @@ const accessSource = await read('worker/access.mjs');
 const workerCrypto = await read('worker/crypto.mjs');
 const robots = await read('src/pages/robots.txt.ts');
 const envTypes = await read('src/env.d.ts');
+const matchingConstants = await read('src/matching-constants.mjs');
 
 check(pkg.engines?.node === '>=22.23.4', 'Node minimum must match Astro 7.5 and cf CLI requirements.');
 check(pkg.dependencies?.astro === '7.5.2', 'Astro must be pinned to the reviewed 7.5.2 version.');
@@ -41,6 +42,8 @@ check(cfConfig.includes('bindings.ai(') && cfConfig.includes('bindings.vectorize
 check(cfConfig.includes('defineConfig(({ mode, isPreview })') && cfConfig.includes('const matchingBindings = !isPreview && settings.vectorizeIndexName'), 'Build-time preview workers must omit remote-only AI and Vectorize bindings.');
 check(cfConfig.includes("ESSAY_MATCHING_ENABLED: bindings.text('false')") && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'Matching must remain disabled until resources are verified; only explicit staging development may use remote matching bindings.');
 check(pkg.scripts?.['cf:vectorize:create:staging']?.includes('tes-essay-matching-staging') && pkg.scripts?.['cf:vectorize:create:production']?.includes('tes-essay-matching-production'), 'Explicit per-environment Vectorize index setup commands are required.');
+check(matchingConstants.includes("MATCHING_MODEL_ID = '@cf/baai/bge-base-en-v1.5'") && matchingConstants.includes('MATCHING_VECTOR_DIMENSIONS = 768') && matchingConstants.includes("MATCHING_VECTOR_METRIC = 'cosine'"), 'The embedding model and Vectorize index configuration must match the 768-dimensional BGE base model.');
+check(matchingConstants.includes('MATCHING_MAX_INPUT_TOKENS = 512') && matchingConstants.includes('MATCHING_MAX_THEME_TAGS = 4') && matchingConstants.includes('MATCHING_MIN_PUBLISHED_ESSAYS = 18'), 'The matching input limit, tag limit and 18-essay eligibility threshold must remain explicit.');
 check(robots.includes("env.PUBLIC_INDEXING_ENABLED === 'true'") && robots.includes('Disallow: /\\n'), 'Non-production robots policy must disallow crawling.');
 check(ignore.split(/\r?\n/).includes('.dev.vars') && ignore.split(/\r?\n/).includes('.secrets'), 'Local and deploy secret files must be ignored.');
 check(ignore.split(/\r?\n/).includes('.dev.vars.*'), 'Environment-specific local secret files must be ignored.');
