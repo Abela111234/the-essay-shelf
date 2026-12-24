@@ -116,7 +116,7 @@ const initSiteInteractions = () => {
   });
 
   const resultText = (node, message, kind = '') => { if (!node) return; node.textContent = message; node.className = `form-result ${kind}`.trim(); };
-  document.querySelectorAll('#submission-form [maxlength], #contact-form [maxlength], #removal-form [maxlength]').forEach((field) => {
+  document.querySelectorAll('form [maxlength]').forEach((field) => {
     const max = Number(field.getAttribute('maxlength'));
     if (!max || field.dataset.counterReady === 'true') return;
     field.dataset.counterReady = 'true';
