@@ -31,7 +31,7 @@ export default defineConfig(({ mode, isPreview }) => {
       workerName: 'the-essay-shelf-staging',
       databaseName: 'tes-staging',
       databaseId: process.env.TES_STAGING_D1_DATABASE_ID ?? 'b1c41bcd-9cac-4096-850a-6de6a8c613f4',
-      publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://staging.example.invalid',
+      publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'https://the-essay-shelf-staging.abelsamuel835.workers.dev',
       indexing: 'false',
       vectorizeIndexName: 'tes-essay-matching-staging',
     },
