@@ -35,6 +35,11 @@ check(cfConfig.includes("defineConfig(({ mode })"), 'Development, staging and pr
 check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'Development must remain local and only explicit staging dev may attach to a remote D1.');
 check(cfConfig.includes('PUBLIC_INDEXING_ENABLED'), 'Indexing must be controlled by an explicit deployment mode variable.');
 check(envTypes.includes('PUBLIC_INDEXING_ENABLED: string'), 'Worker environment types must include the indexing flag.');
+check(envTypes.includes('ESSAY_MATCHING_ENABLED: string') && envTypes.includes('AI?: WorkersAiBinding') && envTypes.includes('ESSAY_VECTORS?: VectorizeIndex'), 'Worker environment types must include the guarded AI and Vectorize bindings.');
+check(cfConfig.includes("vectorizeIndexName: undefined") && cfConfig.includes("vectorizeIndexName: 'tes-essay-matching-staging'") && cfConfig.includes("vectorizeIndexName: 'tes-essay-matching-production'"), 'Matching indexes must be separated by environment and absent in ordinary development.');
+check(cfConfig.includes('bindings.ai(') && cfConfig.includes('bindings.vectorize('), 'Workers AI and Vectorize bindings must use the cf/config binding API.');
+check(cfConfig.includes("ESSAY_MATCHING_ENABLED: bindings.text('false')") && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'Matching must remain disabled until resources are verified; only explicit staging development may use remote matching bindings.');
+check(pkg.scripts?.['cf:vectorize:create:staging']?.includes('tes-essay-matching-staging') && pkg.scripts?.['cf:vectorize:create:production']?.includes('tes-essay-matching-production'), 'Explicit per-environment Vectorize index setup commands are required.');
 check(robots.includes("env.PUBLIC_INDEXING_ENABLED === 'true'") && robots.includes('Disallow: /\\n'), 'Non-production robots policy must disallow crawling.');
 check(ignore.split(/\r?\n/).includes('.dev.vars') && ignore.split(/\r?\n/).includes('.secrets'), 'Local and deploy secret files must be ignored.');
 check(ignore.split(/\r?\n/).includes('.dev.vars.*'), 'Environment-specific local secret files must be ignored.');
