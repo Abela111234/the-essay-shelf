@@ -48,6 +48,7 @@ Cloudflare Access protects `/admin*` and `/api/admin/*`. The Worker verifies the
 | POST | `/api/admin/submissions/:reference/note` | `note:create` | Add private note |
 | POST | `/api/admin/submissions/:reference/status` | `status:update` | Change editorial state |
 | POST | `/api/admin/submissions/:reference/assign` | `submission:assign` | Assign reviewer |
+| POST | `/api/admin/submissions/:reference/matching-tags` | `submission:tag` | Save controlled essay themes, background category and optional intended major |
 | POST | `/api/admin/submissions/:reference/guardian-verify` | `guardian:verify` | Record additional permission check |
 | POST | `/api/admin/submissions/:reference/publish` | `essay:publish` | Publish an approved essay |
 | POST | `/api/admin/submissions/:reference/unpublish` | `essay:unpublish` | Remove from public view |
