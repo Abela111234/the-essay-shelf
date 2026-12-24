@@ -10,7 +10,8 @@ import { webcrypto } from 'node:crypto';
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 const ORIGIN = 'https://tes.test';
-const migration = await readFile(new URL('../database/cloudflare/migrations/0001_initial.sql', import.meta.url), 'utf8');
+const initialMigration = await readFile(new URL('../database/cloudflare/migrations/0001_initial.sql', import.meta.url), 'utf8');
+const matchingMetadataMigration = await readFile(new URL('../database/cloudflare/migrations/0002_essay_matching_metadata.sql', import.meta.url), 'utf8');
 
 class TestStatement {
   constructor(db, sql, values = []) { this.db = db; this.sql = sql; this.values = values; }
@@ -26,7 +27,8 @@ class TestD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
     this.sqlite.exec('PRAGMA foreign_keys=ON');
-    this.sqlite.exec(migration);
+    this.sqlite.exec(initialMigration);
+    this.sqlite.exec(matchingMetadataMigration);
   }
   prepare(sql) { return new TestStatement(this, sql); }
   async batch(statements) {
@@ -43,6 +45,46 @@ class TestD1 {
   }
   close() { this.sqlite.close(); }
 }
+
+test('essay matching migration preserves NULL metadata for existing essays and defaults new projections to pending', () => {
+  const sqlite = new DatabaseSync(':memory:');
+  try {
+    sqlite.exec('PRAGMA foreign_keys=ON');
+    sqlite.exec(initialMigration);
+    const now = new Date().toISOString();
+    sqlite.prepare(`INSERT INTO submissions
+      (id,reference_code,status,title,category,essay_text,attribution_type,contact_email_enc,contact_email_hash,consent_version,consent_text,consent_at,idempotency_key,created_at,updated_at)
+      VALUES (?,?, 'published',?,'Personal statement','private source text','anonymous','encrypted','hash','v1','consent',?,?,?,?)`)
+      .run('legacy-submission','LEGACY-1','Legacy essay title',now,'legacy-idempotency-key',now,now);
+    sqlite.prepare(`INSERT INTO published_essays
+      (id,submission_id,slug,title,category,essay_text,attribution,visibility,published_at,created_at,updated_at)
+      VALUES (?,?,? ,?,'Personal statement','public essay text','Anonymous','published',?,?,?)`)
+      .run('legacy-essay','legacy-submission','legacy-essay','Legacy essay title',now,now,now);
+
+    sqlite.exec(matchingMetadataMigration);
+    const legacy = sqlite.prepare(`SELECT theme_tags,background_category,intended_major,embedding_status,embedded_at
+      FROM published_essays WHERE id='legacy-essay'`).get();
+    assert.deepEqual(Object.values(legacy), [null,null,null,null,null]);
+    const legacySubmission = sqlite.prepare(`SELECT theme_tags,background_category,intended_major
+      FROM submissions WHERE id='legacy-submission'`).get();
+    assert.deepEqual(Object.values(legacySubmission), [null,null,null]);
+
+    sqlite.prepare(`INSERT INTO submissions
+      (id,reference_code,title,category,essay_text,attribution_type,contact_email_enc,contact_email_hash,consent_version,consent_text,consent_at,idempotency_key,created_at,updated_at)
+      VALUES (?,?,?,'Personal statement','new private source text','anonymous','encrypted','hash','v1','consent',?,?,?,?)`)
+      .run('new-submission','NEW-1','New essay title',now,'new-idempotency-key',now,now);
+    sqlite.prepare(`INSERT INTO published_essays
+      (id,submission_id,slug,title,category,essay_text,attribution,created_at,updated_at)
+      VALUES (?,?,?,?,'Personal statement','new public essay text','Anonymous',?,?)`)
+      .run('new-essay','new-submission','new-essay','New essay title',now,now);
+    assert.equal(sqlite.prepare(`SELECT embedding_status FROM published_essays WHERE id='new-essay'`).get().embedding_status,'pending');
+
+    const schema = sqlite.prepare(`SELECT name,sql FROM sqlite_master WHERE type='table'`).all();
+    assert.equal(schema.some(({name,sql}) => /visitor_(?:input|query)|matching_(?:input|query)/i.test(`${name} ${sql || ''}`)),false);
+  } finally {
+    sqlite.close();
+  }
+});
 
 function makeEnv(DB, overrides = {}) {
   return {
