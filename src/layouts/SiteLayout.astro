@@ -30,26 +30,27 @@ const navItems = [
 ];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-tes-intro={active === 'home' ? undefined : 'done'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline nonce={Astro.locals.cspNonce}>
-      (() => {
-        const root = document.documentElement;
-        if (root.dataset.tesIntro) return;
-        let play = false;
-        try {
-          play = window.location.pathname === '/'
-            && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            && sessionStorage.getItem('tes-intro-played-v1') !== '1';
-          if (play) sessionStorage.setItem('tes-intro-played-v1', '1');
-        } catch {
-          play = false;
-        }
-        root.dataset.tesIntro = play ? 'pending' : 'done';
-      })();
-    </script>
+    {active === 'home' && (
+      <script is:inline nonce={Astro.locals.cspNonce}>
+        (() => {
+          const root = document.documentElement;
+          if (root.dataset.tesIntro) return;
+          let play = false;
+          try {
+            const alreadyPlayed = sessionStorage.getItem('tes-intro-played-v1') === '1';
+            play = !alreadyPlayed && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            sessionStorage.setItem('tes-intro-played-v1', '1');
+          } catch {
+            play = false;
+          }
+          root.dataset.tesIntro = play ? 'pending' : 'done';
+        })();
+      </script>
+    )}
     <ClientRouter />
     <meta name="theme-color" content={active === 'home' ? '#F0F3EF' : '#faf7f7'} />
     <meta name="color-scheme" content="light" />
