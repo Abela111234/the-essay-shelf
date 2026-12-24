@@ -36,7 +36,7 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       pendingNavigation = destination.href;
-        showUnsavedDialog();
+      showUnsavedDialog();
     }, true);
 
     window.addEventListener('popstate', (event) => {
@@ -145,6 +145,10 @@ const initSiteInteractions = () => {
     otherFieldPairs.forEach(updateOtherField);
     submissionForm.querySelectorAll('input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]), textarea').forEach((field) => {
       if (!field.disabled) field.value = field.value.trim();
+    });
+    submissionForm.querySelectorAll('[data-combobox]').forEach((combobox) => {
+      const submittedValue = combobox.querySelector('[data-combobox-value]');
+      if (submittedValue) submittedValue.value = submittedValue.value.trim();
     });
     const meaningful = (value, minCount, minDistinct, maxDominantShare) => {
       const chars = Array.from(value.normalize('NFKC').toLocaleLowerCase().match(/[\\p{L}\\p{N}]/gu) || []);
