@@ -17,7 +17,7 @@ The approved hand-drawn bookshelf identity is preserved. The site uses warm pape
 | Editorial dashboard | Cloudflare Access JWT + TES staff allowlist, roles, assignments, notes, approval/publish separation, removal, audit | Implemented; Access setup required |
 | Database | Cloudflare D1 schema and migrations | Staging D1 provisioned and migrated; production D1 not provisioned |
 | Email | Encrypted D1 outbox, five HTML/text templates, Resend adapter, retries and admin requeue | Implemented; provider credentials required |
-| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings | Staging D1 migrated; Vectorize index configured; staging Worker deployed; background embedding enabled; reader matching remains closed pending verification and the 18-essay threshold |
+| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings, public `/match` route | Staging `/match` returns HTTP 200 and shows the closed/empty-collection state; reader matching remains disabled pending production setup and the 18-essay threshold |
 | Original document uploads | Disabled in production | Deliberately excluded until a real malware-scanning pipeline exists |
 
 ## Architecture
@@ -113,9 +113,6 @@ Read the release status, known issues and deployment runbook before activation:
 - [`docs/REBUILD_ACCEPTANCE.md`](docs/REBUILD_ACCEPTANCE.md) — line-by-line scorecard for the latest design/security/performance brief.
 - [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
-- [`docs/HANDOFF.md`](docs/HANDOFF.md)
+- [`docs/HANDOFF.md`](docs/HANDOFF.md## Anonymous essay matching
 
-
-## Anonymous essay matching
-
-The feature is deployed to the isolated staging Worker. Editors assign controlled themes during review; the five-minute staging task is configured to embed published essays in small batches, including legacy essays from before the feature. Actual scheduled embedding success still needs to be confirmed against staging D1 and Vectorize. Readers can describe interests or experiences and receive a small set of related published essays only after matching is deliberately enabled and at least 18 public essays have been successfully indexed. Reader descriptions are processed transiently by Workers AI and are not stored by TES. Production embedding and reader matching remain disabled pending separate production provisioning and review.
+The feature is merged into `main` and deployed to the isolated staging Worker. The public `/match` page and main-navigation link are live on staging; its route returns HTTP 200 and correctly shows the closed/empty-collection state. Staging `/healthz` also returns HTTP 200, `robots.txt` blocks indexing, and same-origin `POST /api/match` returns the expected HTTP 503 while matching is disabled. Editors assign controlled themes during review; a five-minute staging task is configured to embed published essays in small batches, including legacy essays. Because the staging corpus is currently empty, actual scheduled Workers AI embedding and Vectorize query/write behavior has not been exercised against essays. Readers will receive up to five related public essays only after matching is deliberately enabled, required resources are configured, and at least 18 public essays have been successfully indexed. Reader descriptions are processed transiently and are not stored by TES. Production D1, the production Vectorize index, production Access/Turnstile configuration, embedding and reader matching remain unconfigured; the public production deployment has not been updated.
