@@ -1100,3 +1100,10 @@ html[data-tes-intro="pending"]:not(.tes-intro-live) body[data-page="home"] .home
     transform: translate(-50%, -50%) scale(1.8);
   }
 }
+
+
+/* Only the two diagonal panels are dark; the overlay itself must reveal the hero
+   after they move away, including during the hold and the logo dock. */
+.tes-intro-overlay {
+  background: transparent;
+}
