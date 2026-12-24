@@ -6,7 +6,8 @@ import { COUNTRIES } from '../data/countries';
 import { UNIVERSITIES } from '../data/universities';
 
 const siteKey = String(env.TURNSTILE_SITE_KEY ?? '');
-const submissionEnabled = Boolean(siteKey && env.TURNSTILE_SECRET_KEY);
+const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
+const submissionEnabled = Boolean(siteKey && turnstileSecretConfigured);
 const randomBytes = crypto.getRandomValues(new Uint8Array(24));
 const idempotencyKey = Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 const categories = [
@@ -49,8 +50,8 @@ const categories = [
         <p class="eyebrow">02 · Essay details</p>
         <h2>About the essay</h2>
         <label for="title">Essay title <span class="required">*</span></label>
-        <input id="title" name="title" required maxlength="180" />
-        <SearchableSelect id="category" name="category" label="Essay category" placeholder="Choose a category" options={categories} required />
+        <input id="title" name="title" required minlength="3" maxlength="150" data-meaningful-field="title" />
+        <SearchableSelect id="category" name="category" label="Essay category" placeholder="Choose a category" options={categories} required maxLength={80} />
         <div class="field-row">
           <div class="autocomplete-field">
             <SearchableSelect id="university" name="university" label="University (optional)" placeholder="Search or enter a university" options={[...UNIVERSITIES, 'Other']} allowCustom otherField="university" maxLength={140} />
@@ -70,36 +71,37 @@ const categories = [
           </div>
         </div>
         <div class="field-row">
-          <div><label for="applicationYear">Application year (optional)</label><input id="applicationYear" name="applicationYear" type="number" min="2000" max="2100" inputmode="numeric" /></div>
+          <div><label for="applicationYear">Application year (optional)</label><input id="applicationYear" name="applicationYear" type="text" inputmode="numeric" pattern="20[0-9]{2}|2100" minlength="4" maxlength="4" placeholder="2027" /></div>
           <div><label for="applicationPrompt">Original prompt (optional)</label><input id="applicationPrompt" name="applicationPrompt" maxlength="600" /></div>
         </div>
         <label for="essayText">Essay text <span class="required">*</span></label>
-        <textarea id="essayText" name="essayText" required minlength="80" maxlength="30000" rows="14" placeholder="Paste your essay here."></textarea>
-        <div class="field-bottom"><span id="word-count" aria-live="polite">0 words</span><span>80–30,000 characters</span></div>
+        <textarea id="essayText" name="essayText" required minlength="120" maxlength="30000" rows="14" placeholder="Paste your essay here." data-meaningful-field="essay"></textarea>
+        <div class="field-bottom"><span id="word-count" aria-live="polite">0 words</span><span>120–30,000 characters</span></div>
         <label for="contributorNote">Note for readers (optional)</label>
-        <textarea id="contributorNote" name="contributorNote" rows="3" maxlength="1200" placeholder="Add brief context that will help readers understand the essay."></textarea>
+        <textarea id="contributorNote" name="contributorNote" rows="3" maxlength="500" placeholder="Add brief context that will help readers understand the essay."></textarea>
         <p class="field-help">Paste the essay text directly. Document uploads are not enabled.</p>
       </div>
       <div class="form-section">
         <p class="eyebrow">03 · Attribution</p>
         <h2>Choose your public credit</h2>
-        <SearchableSelect
-          id="attributionType"
-          name="attributionType"
-          label="How should we credit you?"
-          placeholder="Choose how your name appears"
-          options={[
-            { value: 'anonymous', label: 'Anonymous' },
-            { value: 'first_name', label: 'First name only' },
-            { value: 'preferred_name', label: 'A preferred name' },
-            { value: 'full_name', label: 'Full name' },
-          ]}
-          value="anonymous"
-          required
-        />
-        <div id="attribution-name-wrap" hidden>
-          <label for="attributionName">Name to display</label>
-          <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" />
+        <fieldset class="credit-fieldset">
+          <legend>Credit <span class="required" aria-hidden="true">*</span></legend>
+          <div class="credit-options" role="radiogroup" aria-label="Credit">
+            <label class="credit-choice">
+              <input type="radio" name="attributionType" value="anonymous" checked required />
+              <span>Anonymous</span>
+            </label>
+            <label class="credit-choice">
+              <input type="radio" name="attributionType" value="preferred_name" required />
+              <span>Credit by name</span>
+            </label>
+          </div>
+        </fieldset>
+        <div id="attribution-name-wrap" class="credit-name-wrap" data-credit-name-wrap aria-hidden="true">
+          <div class="credit-name-inner">
+            <label for="attributionName">Display name</label>
+            <input id="attributionName" name="attributionName" maxlength="80" autocomplete="name" disabled data-meaningful-field="name" />
+          </div>
         </div>
         <SearchableSelect
           id="ageGroup"
@@ -111,6 +113,7 @@ const categories = [
             { value: 'minor', label: 'I am under 18' },
           ]}
           required
+          maxLength={30}
         />
         <p class="field-help">Submissions from contributors under 18 receive an additional permission review.</p>
       </div>

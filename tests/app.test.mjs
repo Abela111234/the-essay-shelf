@@ -1,6 +1,6 @@
 import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -119,6 +119,50 @@ test('contribution page has an idempotency token and no public app account step'
   assert.match(html,/name=\"idempotencyKey\" value=\"[A-Za-z0-9_-]{20,}\"/);
   assert.match(html,/name=\"contactEmail\"/);
   assert.doesNotMatch(html,/create an account|sign up/i);
+});
+
+test('Astro transition lifecycle and cinematic intro use the intended persistent elements', () => {
+  const layout = readFileSync(new URL('../src/layouts/SiteLayout.astro', import.meta.url), 'utf8');
+  const experience = readFileSync(new URL('../public/js/experience.js', import.meta.url), 'utf8');
+  const interactions = readFileSync(new URL('../public/js/site.js', import.meta.url), 'utf8');
+  const editorial = readFileSync(new URL('../public/js/editorial.js', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../public/css/premium-experience.css', import.meta.url), 'utf8');
+
+  assert.equal((layout.match(/transition:persist/g) || []).length, 1);
+  assert.match(layout, /<header[^>]*transition:persist="tes-site-header"/);
+  assert.match(layout, /data-tes-intro=\{active === 'home' \? undefined : 'done'\}/);
+  assert.match(layout, /data-tes-intro-overlay/);
+  assert.match(experience, /document\.addEventListener\('astro:page-load', initPage\)/);
+  assert.doesNotMatch(experience, /initPage\(\);/);
+  assert.match(experience, /document\.addEventListener\('astro:before-swap'/);
+  assert.match(experience, /pending\.forEach\(\(combobox\) => comboObserver\.observe\(combobox\)\)/);
+  assert.match(experience, /aria-activedescendant/);
+  assert.match(experience, /event\.preventDefault\(\);\s*const candidates = visible\(\);/);
+  assert.match(experience, /const startScale = viewportWidth <= 480 \? 1\.8 : viewportWidth <= 768 \? 2\.7 : 3\.4/);
+  assert.match(styles, /\.tes-intro-overlay\s*\{\s*background: transparent;/);
+  assert.match(interactions, /document\.addEventListener\('astro:page-load', initSiteInteractions\)/);
+  assert.doesNotMatch(interactions, /initSiteInteractions\(\);/);
+  assert.match(interactions, /addEventListener\('beforeunload'/);
+  assert.match(interactions, /addEventListener\('popstate'/);
+  assert.match(editorial, /document\.addEventListener\('astro:page-load', refreshPageState\)/);
+  assert.doesNotMatch(editorial, /refreshPageState\(\);\s*\}\)\(\)/);
+  assert.match(styles, /clip-path: polygon/);
+  assert.match(experience, /cubic-bezier\(0\.76, 0, 0\.24, 1\)/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+});
+
+test('Astro contribution form uses only anonymous or named credit with bounded fields', () => {
+  const source = readFileSync(new URL('../src/pages/contribute.astro', import.meta.url), 'utf8');
+  const choices = [...source.matchAll(/name="attributionType" value="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(choices, ['anonymous', 'preferred_name']);
+  assert.match(source, /<legend>Credit/);
+  assert.match(source, /for="attributionName">Display name/);
+  assert.match(source, /name="attributionName" maxlength="80"/);
+  assert.match(source, /id="title" name="title" required minlength="3" maxlength="150"/);
+  assert.match(source, /id="contributorNote" name="contributorNote" rows="3" maxlength="500"/);
+  assert.match(source, /id="essayText" name="essayText" required minlength="120" maxlength="30000"/);
+  assert.match(source, /id="applicationYear"[^>]*maxlength="4"/);
+  assert.doesNotMatch(source, /SearchableSelect\s+id="attributionType"/);
 });
 
 test('visitors can browse only publicly published essays', async () => {
@@ -295,6 +339,31 @@ test('first-name attribution stores only the first name and invalid categories f
   const row=db.prepare('SELECT attribution_type,attribution_name FROM submissions WHERE reference_code=?').get(reference);
   assert.equal(row.attribution_type,'first_name');
   assert.equal(decryptPrivate(row.attribution_name,env),'Abel');
+});
+
+test('submission validation rejects whitespace titles, oversized names and emoji-only essays on the server', async () => {
+  const blankTitle = await submit({ title: '   ' });
+  assert.equal(blankTitle.status, 400);
+  assert.match((await blankTitle.json()).error, /Essay title/);
+
+  const longName = await submit({ attributionType: 'preferred_name', attributionName: 'A'.repeat(1000) });
+  assert.equal(longName.status, 400);
+  assert.match((await longName.json()).error, /Display name/);
+
+  const emojiEssay = await submit({ essayText: '🧡'.repeat(100) });
+  assert.equal(emojiEssay.status, 400);
+  assert.match((await emojiEssay.json()).error, /meaningful letters or numbers/);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM submissions').get().n, 0);
+});
+
+test('submission email is validated on the server and request bodies are bounded', async () => {
+  const invalidEmail = await submit({ contactEmail: 'writer@invalid' });
+  assert.equal(invalidEmail.status, 400);
+  assert.match((await invalidEmail.json()).error, /valid email/);
+
+  const oversized = await submit({ contributorNote: 'x'.repeat(200_000) });
+  assert.equal(oversized.status, 413);
+  assert.match((await oversized.json()).error, /too large/i);
 });
 
 test('administrator can provision staff; last active administrator cannot be removed', async () => {

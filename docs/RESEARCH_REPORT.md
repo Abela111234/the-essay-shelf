@@ -44,7 +44,7 @@ D1 is an adequate relational store for the anticipated modest dataset, but the r
 
 ## Execution status
 
-`node --test` runs the Node reference tests and Worker adapter tests against a SQLite-backed D1 compatibility harness. Config, design and SQL source audits also run without package installation. The current environment has Node 22.16.0, below the declared Node 22.22.0 minimum, and npm registry DNS failed with `EAI_AGAIN`. Accordingly, Astro type-check/build, `cf build`, actual `workerd`, Lighthouse and live Cloudflare/email integrations have not run.
+`node --test` runs the Node reference tests and Worker adapter tests against a SQLite-backed D1 compatibility harness. Config, design and SQL source audits also run without package installation. The current environment has Node 22.16.0, below the declared Node 22.23.4 minimum, and npm registry DNS failed with `EAI_AGAIN`. Accordingly, Astro type-check/build, `cf build`, actual `workerd`, Lighthouse and live Cloudflare/email integrations have not run.
 
 For exact sources and per-topic notes, see [`RESEARCH_REGISTER.md`](RESEARCH_REGISTER.md) and [`REBUILD_RESEARCH.md`](REBUILD_RESEARCH.md).
 

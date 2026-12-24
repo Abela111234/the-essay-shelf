@@ -2,7 +2,7 @@
 
 ## Blocking verification before staging approval
 
-- The current environment has Node `v22.16.0`, while the repository requires Node `>=22.22.0`.
+- The current environment has Node `v22.16.0`, while the repository requires Node `>=22.23.4`.
 - npm registry lookup failed (`EAI_AGAIN registry.npmjs.org`); package dependencies could not be installed.
 - Astro `check`/build, Cloudflare `cf build`, `cf dev` and actual workerd execution are not verified for the redesign branch.
 - No browser inspection of the new Astro output has been completed. Responsive layout, CSS columns, featured grid, menu behavior, text wrapping and overflow require fresh visual review.

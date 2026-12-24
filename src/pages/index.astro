@@ -48,20 +48,20 @@ const schema = {
     </div>
     <PageContainer className="reading-room-hero-content">
     <div class="home-introduction">
-      <p class="home-kicker">A free collection of student-written college essays</p>
-      <h1 class="home-title" id="home-title">Read college application essays shared by their authors.</h1>
-      <p class="home-introduction-copy">
+      <p class="home-kicker" data-intro-content="kicker">A free collection of student-written college essays</p>
+      <h1 class="home-title" id="home-title" data-intro-content="headline">Read college application essays shared by their authors.</h1>
+      <p class="home-introduction-copy" data-intro-content="copy">
         Browse essays that students chose to publish. Each page includes the details its author shared, such as the college, country and application year.
       </p>
-      <div class="home-actions">
+      <div class="home-actions" data-intro-content="actions">
         <a class="home-action-primary" href="/essays">Explore the essays</a>
         <a class="home-action-secondary" href="/about">About the collection</a>
       </div>
-      <p class="home-reassurance">Every published essay is free to read and shared with its author’s permission.</p>
+      <p class="home-reassurance" data-intro-content="reassurance">Every published essay is free to read and shared with its author’s permission.</p>
     </div>
 
     {leadEssay ? (
-      <article class="home-featured" aria-label="Featured student essay" data-hero-card>
+      <article class="home-featured" aria-label="Featured student essay" data-hero-card data-intro-content="card">
         <a class="home-feature-art" data-theme={leadEssay.category} href={essayUrl(leadEssay.slug)} aria-label={`Read ${leadEssay.title}`}>
           <span class="home-feature-art-label">{leadEssay.category}</span>
           <blockquote class="home-feature-art-quote">{excerptFor(leadEssay.excerpt ?? leadEssay.essay_text, 132)}</blockquote>
@@ -75,7 +75,7 @@ const schema = {
         </div>
       </article>
     ) : (
-      <aside class="home-featured home-featured-empty" data-hero-card>
+      <aside class="home-featured home-featured-empty" data-hero-card data-intro-content="card">
         <div class="home-feature-copy">
           <EmptyStateMark />
           <h2>The first published essay will appear here.</h2>

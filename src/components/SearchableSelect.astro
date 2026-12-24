@@ -27,6 +27,7 @@ const {
 const items = options.map((option) => typeof option === 'string' ? { value: option, label: option } : option);
 const selected = items.find((option) => option.value === value);
 const displayValue = selected?.label ?? (allowCustom ? value : '');
+const normaliseSearch = (text: string) => text.normalize('NFKD').toLocaleLowerCase().trim();
 ---
 <div
   class="tes-combobox"
@@ -75,6 +76,8 @@ const displayValue = selected?.label ?? (allowCustom ? value : '');
         data-combobox-option
         data-value={option.value}
         data-label={option.label}
+        data-search-label={normaliseSearch(option.label)}
+        data-search-value={normaliseSearch(option.value)}
       >{option.label}</button>
     ))}
     <p class="tes-combobox-empty" data-combobox-empty hidden>No matching options.</p>

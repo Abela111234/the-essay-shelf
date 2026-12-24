@@ -1,6 +1,4 @@
 ---
-import { Picture } from 'astro:assets';
-import essaysIndexImage from '../../assets/photography/infralist-com-UOiNcIb6IWQ-unsplash.jpg';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageContainer from '../../components/PageContainer.astro';
 import SearchableSelect from '../../components/SearchableSelect.astro';
@@ -51,18 +49,6 @@ const activeFilters = [
 ---
 <SiteLayout title="Browse college application essays" description="Read college application essays shared by their authors. Search by topic, university, country and application year." active="essays" interactive={true}>
   <section class="page-hero compact-hero library-hero library-hero-with-image full-bleed">
-    <Picture
-      src={essaysIndexImage}
-      alt=""
-      width={1920}
-      height={1080}
-      widths={[800, 1920]}
-      sizes="100vw"
-      formats={['avif', 'webp']}
-      class="library-hero-photo"
-      loading="eager"
-      fetchpriority="high"
-    />
     <PageContainer className="library-hero-copy">
       <p class="eyebrow">The collection</p>
       <h1>Browse college<br /><em>application essays.</em></h1>
@@ -77,16 +63,16 @@ const activeFilters = [
       <form id="essay-filter-form" method="get" action="/essays" class="filter-form">
         <div class="filter-search-field">
           <label for="q">Search</label>
-          <input id="q" name="q" type="search" placeholder="Title, phrase or topic" value={query.q} list="search-suggestions" autocomplete="off" />
+          <input id="q" name="q" type="search" maxlength="100" placeholder="Title, phrase or topic" value={query.q} list="search-suggestions" autocomplete="off" />
           <datalist id="search-suggestions">
             {filters.categories.map((value) => <option value={value} />)}
             {filters.universities.slice(0, 30).map((value) => <option value={value} />)}
           </datalist>
         </div>
-        <SearchableSelect id="category" name="category" label="Category" placeholder="All categories" value={query.category} options={categoryOptions} />
-        <SearchableSelect id="university" name="university" label="University" placeholder="Search universities" value={query.university} options={universityOptions} allowCustom />
-        <SearchableSelect id="country" name="country" label="Country" placeholder="Search countries" value={query.country} options={countryOptions} allowCustom />
-        <SearchableSelect id="year" name="year" label="Application year" placeholder="All years" value={query.year} options={filters.years.map((value) => String(value))} />
+        <SearchableSelect id="category" name="category" label="Category" placeholder="All categories" value={query.category} options={categoryOptions} maxLength={80} />
+        <SearchableSelect id="university" name="university" label="University" placeholder="Search universities" value={query.university} options={universityOptions} allowCustom maxLength={140} />
+        <SearchableSelect id="country" name="country" label="Country" placeholder="Search countries" value={query.country} options={countryOptions} allowCustom maxLength={90} />
+        <SearchableSelect id="year" name="year" label="Application year" placeholder="All years" value={query.year} options={filters.years.map((value) => String(value))} maxLength={4} />
         <button class="button button-primary button-full" type="submit">Show results <span aria-hidden="true">↗</span></button>
         <a class="clear-filters" href="/essays">Clear filters</a>
       </form>

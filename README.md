@@ -29,7 +29,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the request flow and boun
 
 ## Requirements
 
-- Node.js **22.22.0 or newer** (see `.nvmrc` and `package.json`).
+- Node.js **22.23.4 or newer** (see `.nvmrc` and `package.json`).
 - npm.
 - Python 3 for the local SQLite backup/restore utilities.
 - For Cloudflare build/dev: install dependencies in a network-connected environment. Exact direct dependencies are pinned in `package.json`.

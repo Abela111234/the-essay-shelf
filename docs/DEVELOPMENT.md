@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js 22.22.0 or newer (`.nvmrc` and `package.json` engines).
+- Node.js 22.23.4 or newer (`.nvmrc` and `package.json` engines).
 - npm with registry access for Astro, TypeScript, Cloudflare adapter and `cf` CLI dependencies.
 - Python 3 for the local SQLite backup/restore scripts.
 

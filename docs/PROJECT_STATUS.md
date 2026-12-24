@@ -53,7 +53,7 @@ The Essay Shelf is a free, author-respecting library of authentic college applic
 
 ## Environment blockers
 
-- Available Node: `v22.16.0`; project requirement: `>=22.22.0`.
+- Available Node: `v22.16.0`; project requirement: `>=22.23.4`.
 - npm registry lookup failed with DNS `EAI_AGAIN`; dependencies could not be installed.
 - Astro `check`/build and Cloudflare `cf build` have not been run on this revision.
 - No real Cloudflare account, staging D1 database, Access application, Turnstile widget or mail-provider credentials have been used.

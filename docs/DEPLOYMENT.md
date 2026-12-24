@@ -6,7 +6,7 @@ Stage A does not create remote resources, upload secrets, modify public DNS, pur
 
 ## Local prerequisites
 
-- Node.js 22.22.0 or newer (`.nvmrc`).
+- Node.js 22.23.4 or newer (`.nvmrc`).
 - npm dependencies installed from a network-connected environment.
 - Cloudflare `cf` CLI 1.2.0 (pinned in `package.json`). This project uses `cloudflare.config.ts`, not a Wrangler config.
 - A separate `.env` for CLI configuration values/DB UUIDs and `.dev.vars` for local Worker secrets. Both are ignored by Git.

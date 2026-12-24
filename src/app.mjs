@@ -4,7 +4,7 @@ import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listPublishedEssays, getPublishedEssay, getFilterOptions, isoNow, createStaffUser } from './db.mjs';
 import { hashPassword, verifyPassword, encryptPrivate, decryptPrivate, encryptBytes, decryptBytes, privateEmailHash, sha256, randomToken, newId, setCookie, clearCookie, slugify, secureEqual } from './security.mjs';
-import { escapeHtml, jsonResponse, htmlResponse, redirect, readCookieHeader, safeText, uploadByteLimit } from './utils.mjs';
+import { escapeHtml, jsonResponse, htmlResponse, redirect, readCookieHeader, readRequestBody, requireMeaningfulText, safeText, uploadByteLimit } from './utils.mjs';
 import { renderHome, renderBrowse, renderEssay, renderContribute, renderInfoPage, renderAdminLogin, renderAdminDashboard, renderSubmissionDetail, renderAdminTeam, renderAdminRemovals, renderAdminAudit, renderAdminMessages, renderAdminEmail } from './render.mjs';
 
 const PUBLIC_ROOT = resolve(fileURLToPath(new URL('../public/', import.meta.url)));
@@ -72,7 +72,18 @@ async function verifyTurnstile(token, env) {
 }
 
 function validateEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 254;
+  if (typeof email !== 'string' || email.length > 254 || email.length < 6) return false;
+  const at = email.lastIndexOf('@');
+  if (at < 1 || at > 64 || at !== email.indexOf('@')) return false;
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+  if (!/^[A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+$/.test(local)) return false;
+  if (domain.length > 253 || !domain.includes('.') || domain.startsWith('.') || domain.endsWith('.')) return false;
+  const labels = domain.split('.');
+  return labels.every((label) => label.length > 0 && label.length <= 63
+    && /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label))
+    && /^[A-Za-z]{2,63}$/.test(labels.at(-1));
 }
 
 function createReference() { return `TES-${randomBytes(4).toString('hex').toUpperCase()}`; }
@@ -101,8 +112,13 @@ async function parseFormData(request) {
   if (!['multipart/form-data','application/x-www-form-urlencoded'].includes(contentType)) {
     throw Object.assign(new Error('This endpoint expects form data.'), { status:415 });
   }
-  try { return await request.formData(); }
-  catch { throw Object.assign(new Error('The submitted form could not be read. Please refresh and try again.'), { status:400 }); }
+  const bytes = await readRequestBody(request, 160 * 1024);
+  try {
+    const replay = new Request(request.url, { method: 'POST', headers: request.headers, body: bytes });
+    return await replay.formData();
+  } catch {
+    throw Object.assign(new Error('The submitted form could not be read. Please refresh and try again.'), { status:400 });
+  }
 }
 
 function sessionForRequest(db, request) {
@@ -160,21 +176,21 @@ async function handleSubmission(request, db, config) {
   if (String(form.get('website') || '').trim()) return jsonResponse({ ok:true, reference:'TES-RECEIVED' },202);
   const contactEmail = safeText(form.get('contactEmail'),254,'Email address');
   if (!validateEmail(contactEmail)) throw Object.assign(new Error('Enter a valid email address.'), { status:400 });
-  const title = safeText(form.get('title'),180,'Title',{min:3});
+  const title = requireMeaningfulText(safeText(form.get('title'),150,'Essay title',{min:3}),'Essay title',{minLettersOrNumbers:3,minDistinct:3,maxDominantShare:0.82});
   const category = safeText(form.get('category'),80,'Category',{min:3});
   const allowedCategories = new Set(['Personal statement','Community and identity','Academic interest','Challenge and growth','Why this university','Extracurricular experience','Other supplement']);
   if (!allowedCategories.has(category)) throw Object.assign(new Error('Choose one of the listed essay categories.'),{status:400});
-  const essayText = safeText(form.get('essayText'),30000,'Essay text',{min:80});
+  const essayText = requireMeaningfulText(safeText(form.get('essayText'),30000,'Essay text',{min:120}),'Essay text',{minLettersOrNumbers:60,minDistinct:8,maxDominantShare:0.45});
   const university = safeText(form.get('university'),140,'University',{optional:true});
   const country = safeText(form.get('country'),90,'Country',{optional:true});
   const applicationPrompt = safeText(form.get('applicationPrompt'),600,'Prompt',{optional:true});
-  const contributorNote = safeText(form.get('contributorNote'),1200,'Contributor note',{optional:true});
+  const contributorNote = safeText(form.get('contributorNote'),500,'Contributor note',{optional:true});
   const yearRaw = String(form.get('applicationYear') || '').trim();
   const applicationYear = yearRaw ? Number(yearRaw) : null;
   if (applicationYear !== null && (!Number.isInteger(applicationYear) || applicationYear < 2000 || applicationYear > 2100)) throw Object.assign(new Error('Enter a valid application year.'), { status:400 });
   const attributionType = String(form.get('attributionType') || '');
   if (!['full_name','first_name','preferred_name','anonymous'].includes(attributionType)) throw Object.assign(new Error('Choose an attribution option.'), { status:400 });
-  let attributionName = attributionType === 'anonymous' ? null : safeText(form.get('attributionName'),80,'Public name',{min:1});
+  let attributionName = attributionType === 'anonymous' ? null : requireMeaningfulText(safeText(form.get('attributionName'),80,'Display name',{min:2}),'Display name',{minLettersOrNumbers:2,minDistinct:2,maxDominantShare:0.85});
   if (attributionType === 'first_name' && attributionName) attributionName = attributionName.split(/\s+/)[0];
   if (form.get('consent') !== 'yes' || form.get('thirdPartyCheck') !== 'yes') throw Object.assign(new Error('Please confirm the permission and privacy statements.'), { status:400 });
   if (String(form.get('consentVersion') || '') !== CONSENT_VERSION) throw Object.assign(new Error('Please refresh the page and read the current permission statement.'), { status:400 });

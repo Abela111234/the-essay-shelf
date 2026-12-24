@@ -270,6 +270,44 @@ test('submission rejects a wrong origin and invalid Turnstile response', async (
   assert.equal(d1.sqlite.prepare('SELECT count(*) AS n FROM submissions').get().n, 0);
 });
 
+test('Worker rejects whitespace title, oversized display name and emoji-only essay on the server', async () => {
+  const blankTitle = submissionForm({ key: 'tes-idempotency-key-0000000007' });
+  blankTitle.set('title', '   ');
+  const blankTitleResponse = await worker.fetch(formRequest('/api/submissions', blankTitle), env, { waitUntil() {} });
+  assert.equal(blankTitleResponse.status, 400);
+  assert.match((await blankTitleResponse.json()).error, /Essay title/);
+
+  const oversizedName = submissionForm({ key: 'tes-idempotency-key-0000000008' });
+  oversizedName.set('attributionType', 'preferred_name');
+  oversizedName.set('attributionName', 'A'.repeat(1000));
+  const oversizedNameResponse = await worker.fetch(formRequest('/api/submissions', oversizedName), env, { waitUntil() {} });
+  assert.equal(oversizedNameResponse.status, 400);
+  assert.match((await oversizedNameResponse.json()).error, /Display name/);
+
+  const emojiEssay = submissionForm({ key: 'tes-idempotency-key-0000000009' });
+  emojiEssay.set('essayText', '🧡'.repeat(100));
+  const emojiEssayResponse = await worker.fetch(formRequest('/api/submissions', emojiEssay), env, { waitUntil() {} });
+  assert.equal(emojiEssayResponse.status, 400);
+  assert.match((await emojiEssayResponse.json()).error, /meaningful letters or numbers/);
+
+  assert.equal(d1.sqlite.prepare('SELECT count(*) AS n FROM submissions').get().n, 0);
+  assert.equal(siteverifyCalls, 0);
+});
+
+test('Worker validates email format and rejects oversized request streams before parsing', async () => {
+  const invalidEmail = submissionForm({ key: 'tes-idempotency-key-0000000010' });
+  invalidEmail.set('contactEmail', 'writer@invalid');
+  const invalidEmailResponse = await worker.fetch(formRequest('/api/submissions', invalidEmail), env, { waitUntil() {} });
+  assert.equal(invalidEmailResponse.status, 400);
+  assert.match((await invalidEmailResponse.json()).error, /valid email/);
+
+  const oversized = new FormData();
+  oversized.set('large', 'x'.repeat(180_000));
+  const oversizedResponse = await worker.fetch(formRequest('/api/submissions', oversized), env, { waitUntil() {} });
+  assert.equal(oversizedResponse.status, 413);
+  assert.match((await oversizedResponse.json()).error, /too large/i);
+});
+
 test('original document upload is refused in the production submission endpoint', async () => {
   const form = submissionForm({ key: 'tes-idempotency-key-0000000004' });
   form.set('originalFile', new File(['%PDF-1.7'], 'essay.pdf', { type: 'application/pdf' }));

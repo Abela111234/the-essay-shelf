@@ -3,7 +3,7 @@ import {
   renderAdminDashboard, renderSubmissionDetail, renderAdminTeam,
   renderAdminRemovals, renderAdminAudit, renderAdminMessages, renderAdminEmail,
 } from '../src/render.mjs';
-import { escapeHtml, htmlResponse, jsonResponse, redirect, readRequestBody, safeText } from '../src/utils.mjs';
+import { escapeHtml, htmlResponse, jsonResponse, redirect, readRequestBody, requireMeaningfulText, safeText } from '../src/utils.mjs';
 import { decryptPrivate, encryptPrivate, hmacHex, makeSlug, randomId, randomToken, safeEqual } from './crypto.mjs';
 import { verifyAccessJwt } from './access.mjs';
 
@@ -11,6 +11,9 @@ const CONSENT_VERSION = 'tes-contributor-permission-v1';
 const CONSENT_TEXT = 'I confirm that this is my work or that I have authority to share it. I retain copyright and grant The Essay Shelf non-exclusive permission to display the essay publicly if it is approved. TES may make formatting changes; substantive edits require my approval. I may request removal.';
 const MAX_FORM_BYTES = 160 * 1024;
 const MAX_ESSAY_CHARS = 30_000;
+const MAX_TITLE_CHARS = 150;
+const MAX_CONTRIBUTOR_NOTE_CHARS = 500;
+const MAX_PUBLIC_NAME_CHARS = 80;
 const CATEGORIES = new Set([
   'Personal statement', 'Community and identity', 'Academic interest',
   'Challenge and growth', 'Why this university', 'Extracurricular experience', 'Other supplement',
@@ -39,7 +42,20 @@ const dbAll = async (db, sql, ...values) => (await db.prepare(sql).bind(...value
 const dbRun = (db, sql, ...values) => db.prepare(sql).bind(...values).run();
 const nowIso = () => new Date().toISOString();
 const escapeLike = value => String(value).replace(/[\\%_]/g, char => `\\${char}`);
-const isEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) && value.length <= 254;
+const isEmail = (value) => {
+  if (typeof value !== 'string' || value.length > 254 || value.length < 6) return false;
+  const at = value.lastIndexOf('@');
+  if (at < 1 || at > 64 || at !== value.indexOf('@')) return false;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+  if (!/^[A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+$/.test(local)) return false;
+  if (domain.length > 253 || !domain.includes('.') || domain.startsWith('.') || domain.endsWith('.')) return false;
+  const labels = domain.split('.');
+  return labels.every((label) => label.length > 0 && label.length <= 63
+    && /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label))
+    && /^[A-Za-z]{2,63}$/.test(labels.at(-1));
+};
 
 function siteBase(request, env) {
   const requestUrl = new URL(request.url);
@@ -295,14 +311,14 @@ async function createSubmission(request, env, ctx) {
   }
   const contactEmail = safeText(form.get('contactEmail'), 254, 'Email address', { min: 5 });
   if (!isEmail(contactEmail)) throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
-  const title = safeText(form.get('title'), 180, 'Title', { min: 3 });
+  const title = requireMeaningfulText(safeText(form.get('title'), MAX_TITLE_CHARS, 'Essay title', { min: 3 }), 'Essay title', { minLettersOrNumbers: 3, minDistinct: 3, maxDominantShare: 0.82 });
   const category = safeText(form.get('category'), 80, 'Category', { min: 3 });
   if (!CATEGORIES.has(category)) throw Object.assign(new Error('Choose one of the listed essay categories.'), { status: 400 });
-  const essayText = safeText(form.get('essayText'), MAX_ESSAY_CHARS, 'Essay text', { min: 80 });
+  const essayText = requireMeaningfulText(safeText(form.get('essayText'), MAX_ESSAY_CHARS, 'Essay text', { min: 120 }), 'Essay text', { minLettersOrNumbers: 60, minDistinct: 8, maxDominantShare: 0.45 });
   const university = safeText(form.get('university'), 140, 'University', { optional: true });
   const country = safeText(form.get('country'), 90, 'Country', { optional: true });
   const prompt = safeText(form.get('applicationPrompt'), 600, 'Prompt', { optional: true });
-  const contributorNote = safeText(form.get('contributorNote'), 1_200, 'Contributor note', { optional: true });
+  const contributorNote = safeText(form.get('contributorNote'), MAX_CONTRIBUTOR_NOTE_CHARS, 'Contributor note', { optional: true });
   const yearText = String(form.get('applicationYear') || '').trim();
   const applicationYear = yearText ? Number(yearText) : null;
   if (applicationYear !== null && (!Number.isInteger(applicationYear) || applicationYear < 2000 || applicationYear > 2100)) {
@@ -312,7 +328,7 @@ async function createSubmission(request, env, ctx) {
   if (!['full_name','first_name','preferred_name','anonymous'].includes(attributionType)) {
     throw Object.assign(new Error('Choose an attribution option.'), { status: 400 });
   }
-  let attributionName = attributionType === 'anonymous' ? null : safeText(form.get('attributionName'), 80, 'Public name', { min: 1 });
+  let attributionName = attributionType === 'anonymous' ? null : requireMeaningfulText(safeText(form.get('attributionName'), MAX_PUBLIC_NAME_CHARS, 'Display name', { min: 2 }), 'Display name', { minLettersOrNumbers: 2, minDistinct: 2, maxDominantShare: 0.85 });
   if (attributionType === 'first_name' && attributionName) attributionName = attributionName.split(/\s+/)[0];
   if (form.get('consent') !== 'yes' || form.get('thirdPartyCheck') !== 'yes') {
     throw Object.assign(new Error('Please confirm the permission and privacy statements.'), { status: 400 });

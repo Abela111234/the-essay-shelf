@@ -81,7 +81,7 @@ The automated test count increased from 49 to 50 because a regression test was a
 
 ## 4. Blocked in this environment
 
-- The available Node runtime is `v22.16.0`; the project explicitly requires Node `>=22.22.0`.
+- The available Node runtime is `v22.16.0`; the project explicitly requires Node `>=22.23.4`.
 - Dependencies are not installed. npm registry DNS resolution failed with `EAI_AGAIN`, preventing a reproducible install in this environment.
 - Consequently `astro check`, `astro build`, `cf build`, `cf dev` and `workerd` verification were not run.
 - No Cloudflare account configuration or live external credentials were available for a real staging Worker, D1, Access, Turnstile or Resend test.
