@@ -13,6 +13,8 @@ TES is an Astro 7 server-rendered website on Cloudflare Workers. It separates pu
 | Static assets | Cloudflare Workers Static Assets via Astro adapter | CSS, JavaScript and compiled `astro:assets` image output |
 | Application API / editorial backend | `worker/index.mjs` | Submission, contact/removal, staff auth, editorial workflow, audit, outbox and scheduled work |
 | Relational database | Cloudflare D1 | Private submissions, staff, public essay projection, notes, audit, outbox and request records |
+| Embedding model | Cloudflare Workers AI · `@cf/baai/bge-base-en-v1.5` | Creates 768-dimensional text embeddings from approved public essay content and transient reader descriptions |
+| Similarity index | Cloudflare Vectorize | Stores public-essay vectors separately for staging and production; cosine similarity search |
 | Staff identity | Cloudflare Access | Authentication boundary, signed JWT assertion and Access policy |
 | Bot mitigation | Cloudflare Turnstile | Anonymous contribution verification and server-side Siteverify |
 | Transactional email | Resend | Queued notifications through a durable outbox |
@@ -96,6 +98,10 @@ All D1 query text is fixed at authoring time. Request values are supplied throug
 
 `PUBLIC_INDEXING_ENABLED` is `false` in development and staging. `robots.txt` disallows the entire non-production site and its sitemap returns no public URLs with `X-Robots-Tag: noindex`. Cloudflare Access should additionally protect the staging hostname. Do not rely on robots as an access-control mechanism.
 
+Anonymous essay matching uses the Workers AI model `@cf/baai/bge-base-en-v1.5` and a 768-dimensional Vectorize index with cosine distance. Staging and production have separate index names: `tes-essay-matching-staging` and `tes-essay-matching-production`. Ordinary development binds neither Workers AI nor Vectorize, because neither service has a local simulator. Explicit `cf dev --mode staging` uses remote staging bindings; it can incur Workers AI usage and must never point at production resources. Production receives its own bindings at build/deploy time.
+
+The `ESSAY_MATCHING_ENABLED` flag is deliberately `false` in every configured mode until the remote indexes exist, their dimensions and metric are confirmed, the public essay corpus has been embedded and reconciled, and the anonymous endpoint has passed its privacy and abuse tests. Binding configuration does not create a Vectorize index. Index creation is a separate, authenticated Cloudflare account action. After signing in with `cf auth login`, an authorized operator can create the isolated indexes with `npm run cf:vectorize:create:staging` and `npm run cf:vectorize:create:production`. These commands create remote resources; they are not run by CI or ordinary builds. Never use a production binding or index for staging tests.
+
 ## Storage boundary
 
 Production document upload is disabled. No original contributor documents are sent to a public URL or stored in the Worker release. The Node reference adapter includes local encrypted quarantine and ClamAV scan gating, but this is not a production scanning service. Add R2 only alongside a real scanner/quarantine workflow, private object keys, authorized download, deletion and retention tests.
@@ -106,7 +112,7 @@ Contributor messages are stored as encrypted outbox intents. Cron processes them
 
 ## Architecture validation boundary
 
-The Worker module, D1 schema and route workflows are integration-tested using a D1-compatible SQLite harness. The design/config/source audits pass. This environment has not installed Astro or `cf` packages because npm registry DNS failed, and its current Node runtime is 22.16.0 rather than the declared 22.23.4. Therefore `astro check`, Astro build, `cf build`, actual `cf dev`/workerd execution and real Cloudflare D1/Access/Turnstile/Resend verification remain outstanding. No deployment is claimed.
+The Worker module, D1 schema and route workflows are integration-tested using a D1-compatible SQLite harness. CI additionally runs Astro checks, project tests, configuration/design/SQL audits, the Cloudflare Worker build and the production D1 migrations against a fresh local D1 emulator. These checks do not provision or contact remote Cloudflare resources. Real Cloudflare Access, Turnstile, Resend, Workers AI inference, Vectorize index creation and remote staging/production behavior remain separate verification tasks. No deployment is claimed.
 
 
 ## Security headers on static and dynamic responses
