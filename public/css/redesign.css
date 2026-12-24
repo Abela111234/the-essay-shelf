@@ -114,7 +114,7 @@
 .filter-form label, .form-section label, .removal-box label { color: var(--ink); }
 .filter-form input, .filter-form select, .submission-form input, .submission-form select, .submission-form textarea, .contact-form input, .contact-form textarea, .removal-box input, .removal-box textarea { border-color: #cfc2b3; border-radius: 0; background: var(--surface-raised); }
 .filter-form input:focus, .filter-form select:focus, .submission-form input:focus, .submission-form select:focus, .submission-form textarea:focus { border-color: var(--accent); outline-color: var(--accent); }
-.filter-search-field, .filter-field { display: grid; gap: var(--space-1); }
+.filter-search-field { display: grid; gap: var(--space-1); }
 .filter-panel-heading { margin-bottom: var(--space-2); }
 .filter-panel-heading .eyebrow { margin-bottom: var(--space-1); }
 .clear-filters { color: var(--accent); }
