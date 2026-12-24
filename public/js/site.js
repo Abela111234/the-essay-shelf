@@ -4,6 +4,7 @@
   let dirtySubmission = false;
   let currentSubmissionUrl = '';
   let pendingNavigation = null;
+  let pendingBackNavigation = false;
   let allowConfirmedExit = false;
 
   const showUnsavedDialog = () => {
@@ -39,11 +40,12 @@
     }, true);
 
     window.addEventListener('popstate', (event) => {
-      if (!dirtySubmission || !currentSubmissionUrl) return;
+      if (allowConfirmedExit || !dirtySubmission || !currentSubmissionUrl) return;
       const destination = window.location.href;
       event.stopImmediatePropagation();
       history.pushState({ ...(history.state || {}), __tesDirtyGuard: true }, '', currentSubmissionUrl);
       pendingNavigation = destination;
+      pendingBackNavigation = true;
       showUnsavedDialog();
     }, true);
   };
@@ -54,13 +56,17 @@
     const dialog = event.target;
     if (!(dialog instanceof HTMLDialogElement) || dialog.id !== 'unsaved-confirm-dialog') return;
     if (dialog.returnValue === 'leave') {
+      dirtySubmission = false;
       allowConfirmedExit = true;
-      if (pendingNavigation) window.location.assign(pendingNavigation);
+      if (pendingBackNavigation) history.back();
+      else if (pendingNavigation) window.location.assign(pendingNavigation);
     }
     pendingNavigation = null;
+    pendingBackNavigation = false;
   }, true);
 
 const initSiteInteractions = () => {
+  allowConfirmedExit = false;
   currentSubmissionUrl = document.querySelector('#submission-form') ? window.location.href : '';
   const submissionForm = document.querySelector('#submission-form');
   const essayText = document.querySelector('#essayText');
