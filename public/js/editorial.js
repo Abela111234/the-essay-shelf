@@ -246,5 +246,4 @@
   };
 
   document.addEventListener('astro:page-load', refreshPageState);
-  refreshPageState();
 })();
