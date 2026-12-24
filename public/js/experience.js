@@ -7,6 +7,7 @@
   let introStarted = false;
   let activeIntroAnimations = [];
   let activeIntroToken = null;
+  const INTRO_HOLD_MS = 4000;
 
   const abortPage = () => {
     pageController?.abort();
@@ -377,22 +378,26 @@
       return;
     }
 
+    // Let the overlay paint before starting the non-negotiable four-second hold.
+    await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
+    if (activeIntroToken !== introToken) return;
+    await new Promise((resolve) => window.setTimeout(resolve, INTRO_HOLD_MS));
+    if (activeIntroToken !== introToken) return;
+
     const panelOptions = {
       duration: 620,
       easing: 'cubic-bezier(0.76, 0, 0.24, 1)',
       fill: 'forwards',
     };
-    const seamOffset = window.innerWidth <= 480 ? 0.68 : window.innerWidth <= 899 ? 0.4 : 0.2;
-    const deltaX = window.innerWidth * 1.3;
-    const deltaY = deltaX * seamOffset * window.innerWidth / Math.max(1, window.innerHeight);
+    const viewportHeight = window.innerHeight;
     const panelAnimations = [
       panelA.animate([
         { transform: 'translate3d(0, 0, 0)' },
-        { transform: `translate3d(${-deltaX}px, ${-deltaY}px, 0)` },
+        { transform: `translate3d(0, ${-viewportHeight}px, 0)` },
       ], panelOptions),
       panelB.animate([
         { transform: 'translate3d(0, 0, 0)' },
-        { transform: `translate3d(${deltaX}px, ${deltaY}px, 0)` },
+        { transform: `translate3d(0, ${viewportHeight}px, 0)` },
       ], panelOptions),
     ];
     activeIntroAnimations = [...panelAnimations];
@@ -435,18 +440,17 @@
     );
     activeIntroAnimations = [dock, overlayLogoFade, headerLogoFade];
 
-    window.setTimeout(() => {
-      if (activeIntroToken === introToken) root.classList.add('tes-intro-live');
-    }, 440);
 
     try { await dock.finished; }
     catch { /* Navigation or reduced motion may cancel the dock. */ }
     if (activeIntroToken !== introToken) return;
     await Promise.allSettled([overlayLogoFade.finished, headerLogoFade.finished]);
+    if (activeIntroToken !== introToken) return;
     root.dataset.tesIntro = 'done';
     headerLogo.classList.add('tes-header-logo-visible');
     headerLogoFade.cancel();
     overlay.remove();
+    root.classList.add('tes-intro-live');
     activeIntroAnimations = [];
     activeIntroToken = null;
   };
