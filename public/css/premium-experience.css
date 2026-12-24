@@ -1086,3 +1086,17 @@ html[data-tes-intro="pending"]:not(.tes-intro-live) body[data-page="home"] .home
   transform: scale(1.15);
   animation: none;
 }
+
+
+/* Keep the complete horizontal wordmark inside the screen before docking. */
+@media (min-width: 481px) and (max-width: 768px) {
+  .tes-intro-logo {
+    transform: translate(-50%, -50%) scale(2.7);
+  }
+}
+
+@media (max-width: 480px) {
+  .tes-intro-logo {
+    transform: translate(-50%, -50%) scale(1.8);
+  }
+}
