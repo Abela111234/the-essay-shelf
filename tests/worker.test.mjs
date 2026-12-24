@@ -521,6 +521,7 @@ test('Cloudflare Access JWT gates admin routes and reviewer access is assignment
   assert.equal(detail.status, 200);
   const detailHtml = await detail.text();
   assert.match(detailHtml, /Hidden for reviewer role/);
+  assert.doesNotMatch(detailHtml, /Essay matching metadata/);
   assert.doesNotMatch(detailHtml, /contributor@example\.test/);
   const deniedUnassigned = await worker.fetch(authenticatedRequest(`/admin/submissions/${unassignedReceipt.reference}`, reviewerJwt), env, { waitUntil() {} });
   assert.equal(deniedUnassigned.status, 404);
@@ -530,6 +531,14 @@ test('Cloudflare Access JWT gates admin routes and reviewer access is assignment
     method: 'POST', body: forbiddenForm,
   }), env, { waitUntil() {} });
   assert.equal(forbidden.status, 403);
+
+  const forbiddenTagsForm = new FormData();
+  forbiddenTagsForm.append('themeTags', 'intellectual_curiosity');
+  forbiddenTagsForm.set('backgroundCategory', 'not_stated');
+  const forbiddenTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${assignedReceipt.reference}/matching-tags`, reviewerJwt, {
+    method: 'POST', body: forbiddenTagsForm,
+  }), env, { waitUntil() {} });
+  assert.equal(forbiddenTags.status, 403, 'reviewers cannot assign matching metadata');
 
   const noteForm = new FormData(); noteForm.set('note', 'This is an editorial note for the assigned essay.');
   const cookieToken = detail.headers.get('set-cookie').split(';')[0].split('=').slice(1).join('=');
@@ -592,6 +601,34 @@ test('editorial approval and publication are separate; publication creates a pub
   const beforePublish = await fetchWorker('/essays/learning-to-speak-up');
   assert.equal(beforePublish.status, 404, 'approval alone must not create a public URL');
 
+  const publishWithoutTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/publish`, jwt, {
+    method: 'POST', headers: cookieHeaders,
+  }), env, { waitUntil() {} });
+  assert.equal(publishWithoutTags.status, 409, 'an essay cannot be published before editorial matching tags are assigned');
+
+  const invalidTagsForm = new FormData();
+  invalidTagsForm.append('themeTags', 'reader_supplied_value');
+  invalidTagsForm.set('backgroundCategory', 'not_stated');
+  const invalidTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
+    method: 'POST', body: invalidTagsForm, headers: cookieHeaders,
+  }), env, { waitUntil() {} });
+  assert.equal(invalidTags.status, 400, 'only values from the controlled taxonomy are accepted');
+
+  const tagsForm = new FormData();
+  tagsForm.append('themeTags', 'challenge_resilience');
+  tagsForm.append('themeTags', 'intellectual_curiosity');
+  tagsForm.set('backgroundCategory', 'international_education');
+  tagsForm.set('intendedMajor', 'mathematics');
+  const saveTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
+    method: 'POST', body: tagsForm, headers: cookieHeaders,
+  }), env, { waitUntil() {} });
+  assert.equal(saveTags.status, 200);
+  assert.equal((await saveTags.json()).ok, true);
+  const privateTags = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major FROM submissions WHERE reference_code=?').get(receipt.reference);
+  assert.deepEqual(JSON.parse(privateTags.theme_tags), ['intellectual_curiosity','challenge_resilience'], 'themes are stored in stable taxonomy order');
+  assert.equal(privateTags.background_category, 'international_education');
+  assert.equal(privateTags.intended_major, 'mathematics');
+
   const publish = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/publish`, jwt, {
     method: 'POST', headers: cookieHeaders,
   }), env, { waitUntil() {} });
@@ -605,8 +642,36 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.match(publicHtml, /A careful essay about finding a voice/);
   assert.match(publicHtml, /Anonymous/);
   assert.doesNotMatch(publicHtml, /contributor@example\.test/);
+  assert.doesNotMatch(publicHtml, /intellectual_curiosity|challenge_resilience/, 'internal tag keys are not rendered on the public essay page');
   assert.equal(d1.sqlite.prepare("SELECT status FROM submissions WHERE reference_code=?").get(receipt.reference).status, 'published');
+  const publishedTags = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major,embedding_status,embedded_at FROM published_essays WHERE submission_id=(SELECT id FROM submissions WHERE reference_code=?)').get(receipt.reference);
+  assert.deepEqual(JSON.parse(publishedTags.theme_tags), ['intellectual_curiosity','challenge_resilience']);
+  assert.equal(publishedTags.background_category, 'international_education');
+  assert.equal(publishedTags.intended_major, 'mathematics');
+  assert.equal(publishedTags.embedding_status, 'pending');
+  assert.equal(publishedTags.embedded_at, null);
   assert.equal(d1.sqlite.prepare("SELECT count(*) AS n FROM audit_events WHERE action='essay.published'").get().n, 1);
+
+  // Changing editorial tags on an already-published essay updates its public projection
+  // and resets its future embedding state so the vector index can be refreshed.
+  const submissionId = d1.sqlite.prepare('SELECT id FROM submissions WHERE reference_code=?').get(receipt.reference).id;
+  d1.sqlite.prepare("UPDATE published_essays SET embedding_status='embedded',embedded_at=? WHERE submission_id=?").run(new Date().toISOString(), submissionId);
+  const retagForm = new FormData();
+  retagForm.append('themeTags', 'community_service');
+  retagForm.append('themeTags', 'identity_belonging');
+  retagForm.set('backgroundCategory', 'first_generation');
+  retagForm.set('intendedMajor', 'computer_science');
+  const retag = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
+    method: 'POST', body: retagForm, headers: cookieHeaders,
+  }), env, { waitUntil() {} });
+  assert.equal(retag.status, 200);
+  const retagged = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major,embedding_status,embedded_at FROM published_essays WHERE submission_id=?').get(submissionId);
+  assert.deepEqual(JSON.parse(retagged.theme_tags), ['identity_belonging','community_service']);
+  assert.equal(retagged.background_category, 'first_generation');
+  assert.equal(retagged.intended_major, 'computer_science');
+  assert.equal(retagged.embedding_status, 'pending');
+  assert.equal(retagged.embedded_at, null);
+  assert.equal(d1.sqlite.prepare("SELECT count(*) AS n FROM audit_events WHERE action='submission.matching_tags_updated'").get().n, 2);
 
   // A rights/removal request enters the editorial state machine; declining it
   // restores the published state, while completing a later request unpublishes.
