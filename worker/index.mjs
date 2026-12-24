@@ -661,7 +661,7 @@ async function publishEssay(env, user, submission) {
     env.DB.prepare(`INSERT INTO published_essays
       (id,submission_id,slug,title,category,essay_text,university,country,application_year,attribution,contributor_note,visibility,
        theme_tags,background_category,intended_major,embedding_attempts,embedding_claim_token,embedding_claimed_until,published_at,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,'published',0,NULL,NULL,?,?,?)`)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,'published',?,?,?,0,NULL,NULL,?,?,?)`)
       .bind(essayId,submission.id,slug,title,submission.category,essayText,university,country,submission.application_year,attribution,note,
         serializedThemes,submission.background_category,submission.intended_major || null,now,now,now),
   ];
