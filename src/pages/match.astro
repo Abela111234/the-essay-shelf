@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { MATCHING_MIN_PUBLISHED_ESSAYS } from '../matching-constants.mjs';
 import { countEmbeddedEssays } from '../../worker/matching.mjs';
 
+const baseUrl = String(env.PUBLIC_BASE_URL || Astro.url.origin).replace(/\/$/, '');
 const resourcesReady = Boolean(env.AI && env.ESSAY_VECTORS);
 const indexedCount = resourcesReady ? await countEmbeddedEssays(env.DB) : 0;
 const matchingEnabled = env.ESSAY_MATCHING_ENABLED === 'true'
@@ -15,6 +16,7 @@ const matchingEnabled = env.ESSAY_MATCHING_ENABLED === 'true'
   title="Find essays that connect"
   description="Find public college application essays with themes, interests and experiences related to the perspective you describe."
   active="match"
+  canonical={`${baseUrl}/match`}
   interactive={matchingEnabled}
   noindex={!matchingEnabled}
 >
