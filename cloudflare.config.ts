@@ -50,7 +50,7 @@ export default defineConfig(({ mode, isPreview }) => {
         AI: bindings.ai({ dev: { remote: environment === 'staging' } }),
         ESSAY_VECTORS: bindings.vectorize({
           name: settings.vectorizeIndexName,
-          dev: { remote: environment === 'staging' },
+          dev: { remote: environment !== 'development' },
         }),
       }
     : {};
@@ -65,7 +65,7 @@ export default defineConfig(({ mode, isPreview }) => {
           name: settings.databaseName,
           // Only an explicit staging dev session may connect to the staging DB.
           // Development stays local; production is never used by `cf dev` by default.
-          dev: { remote: environment === 'staging' },
+          dev: { remote: environment !== 'development' },
         }),
         PUBLIC_BASE_URL: bindings.text(settings.publicBaseUrl),
         PUBLIC_INDEXING_ENABLED: bindings.text(settings.indexing),
