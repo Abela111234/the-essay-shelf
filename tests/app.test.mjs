@@ -137,6 +137,9 @@ test('Astro transition lifecycle and cinematic intro use the intended persistent
   assert.match(experience, /document\.addEventListener\('astro:before-swap'/);
   assert.match(experience, /pending\.forEach\(\(combobox\) => comboObserver\.observe\(combobox\)\)/);
   assert.match(experience, /aria-activedescendant/);
+  assert.match(experience, /event\.preventDefault\(\);\s*const candidates = visible\(\);/);
+  assert.match(experience, /const startScale = viewportWidth <= 480 \? 1\.8 : viewportWidth <= 768 \? 2\.7 : 3\.4/);
+  assert.match(styles, /\.tes-intro-overlay\s*\{\s*background: transparent;/);
   assert.match(interactions, /document\.addEventListener\('astro:page-load', initSiteInteractions\)/);
   assert.doesNotMatch(interactions, /initSiteInteractions\(\);/);
   assert.match(interactions, /addEventListener\('beforeunload'/);
