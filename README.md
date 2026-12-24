@@ -17,7 +17,7 @@ The approved hand-drawn bookshelf identity is preserved. The site uses warm pape
 | Editorial dashboard | Cloudflare Access JWT + TES staff allowlist, roles, assignments, notes, approval/publish separation, removal, audit | Implemented; Access setup required |
 | Database | Cloudflare D1 schema and migrations | Staging D1 provisioned and migrated; production D1 not provisioned |
 | Email | Encrypted D1 outbox, five HTML/text templates, Resend adapter, retries and admin requeue | Implemented; provider credentials required |
-| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings | Staging D1 and Vectorize resources provisioned; staging Worker deployment pending; reader matching remains closed |
+| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings | Staging D1 migrated; Vectorize index configured; staging Worker deployed; background embedding enabled; reader matching remains closed pending verification and the 18-essay threshold |
 | Original document uploads | Disabled in production | Deliberately excluded until a real malware-scanning pipeline exists |
 
 ## Architecture
@@ -105,7 +105,7 @@ The production contribution endpoint accepts essay text only. It rejects origina
 
 ## Deployment boundary
 
-The isolated staging D1 database and Vectorize index have been provisioned for anonymous essay matching, and staging D1 migrations 0001–0003 have been applied. The staging Worker is not yet deployed. No production D1 database/index, production deployment, custom domain, DNS change or production secret has been created or changed. Do not run production resource creation, secret upload or deployment commands without explicit authorization.
+The isolated staging D1 database (`tes-staging`) and Vectorize index (`tes-essay-matching-staging`) are provisioned, and staging D1 migrations 0001–0003 have been applied. The staging Worker is deployed at [the staging workers.dev URL](https://the-essay-shelf-staging.abelsamuel835.workers.dev). Background embedding is enabled in staging; public indexing and reader matching remain disabled. The first deployment exposed a placeholder `PUBLIC_BASE_URL`; the staging configuration now defaults to the deployed Worker origin so same-origin API requests validate correctly. Live AI/Vectorize execution and the staging acceptance matrix still require verification. No production D1 database/index, production deployment, custom domain, DNS change or production secret has been created or changed. Do not run production resource creation, secret upload or deployment commands without explicit authorization.
 
 Read the release status, known issues and deployment runbook before activation:
 
@@ -118,4 +118,4 @@ Read the release status, known issues and deployment runbook before activation:
 
 ## Anonymous essay matching
 
-The feature is being prepared on the isolated staging branch. Editors assign controlled themes during review; the staging Worker embeds published essays in small batches, including legacy essays from before the feature. Readers can describe interests or experiences and receive a small set of related published essays once matching is deliberately enabled and at least 18 public essays have been indexed. Reader descriptions are processed transiently by Workers AI and are not stored by TES. Production embedding and reader matching remain disabled pending separate production provisioning and review.
+The feature is deployed to the isolated staging Worker. Editors assign controlled themes during review; the five-minute staging task is configured to embed published essays in small batches, including legacy essays from before the feature. Actual scheduled embedding success still needs to be confirmed against staging D1 and Vectorize. Readers can describe interests or experiences and receive a small set of related published essays only after matching is deliberately enabled and at least 18 public essays have been successfully indexed. Reader descriptions are processed transiently by Workers AI and are not stored by TES. Production embedding and reader matching remain disabled pending separate production provisioning and review.
