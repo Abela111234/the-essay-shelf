@@ -483,14 +483,19 @@ test('anonymous matching requires its feature flag and the 18-essay readiness th
   const form=new FormData(); form.set('description','I enjoy mathematics, building things and learning from unusual perspectives.');
   const disabled=await worker.fetch(formRequest('/api/match',form),makeEnv(d1),{waitUntil(){}});
   assert.equal(disabled.status,503);
+  let modelCalls=0, vectorQueries=0;
   const matchingEnv=makeEnv(d1,{
     ESSAY_MATCHING_ENABLED:'true',
-    AI:{run:async()=>({data:[Array(768).fill(0.2)]})},
-    ESSAY_VECTORS:{upsert:async()=>({}),deleteByIds:async()=>({}),query:async()=>({matches:[]})},
+    AI:{run:async()=>{modelCalls+=1;return{data:[Array(768).fill(0.2)]};}},
+    ESSAY_VECTORS:{
+      upsert:async()=>({}),deleteByIds:async()=>({}),
+      query:async()=>{vectorQueries+=1;return{matches:[]};},
+    },
   });
   const belowThreshold=await worker.fetch(formRequest('/api/match',form),matchingEnv,{waitUntil(){}});
   assert.equal(belowThreshold.status,503);
-  assert.match((await belowThreshold.json()).error,/18 published essays/);
+  assert.equal(modelCalls,0);
+  assert.equal(vectorQueries,0);
 });
 
 test('anonymous matching returns only currently published embedded essays and never persists reader text',async()=>{
