@@ -69,7 +69,7 @@ No Lighthouse Performance, Accessibility or Best Practices score is claimed. No 
 ## Version and execution constraints
 
 - Astro `7.5.2`, Cloudflare adapter `15.0.0`, `cf` CLI `1.2.0`, TypeScript `5.9.3` are pinned in `package.json`.
-- Node minimum is `22.22.0` (`.nvmrc`); the available runtime in this workspace is `22.16.0`.
+- Node minimum is `22.23.4` (`.nvmrc`); the available runtime in this workspace is `22.16.0`.
 - Npm registry DNS failed with `EAI_AGAIN`, so no dependency installation, lockfile generation, Astro check/build or `cf build` was possible.
 - `node --test`, configuration, design, D1 and Python syntax audits ran without fetching packages.
 - Cloudflare Access, D1, Turnstile and Resend were not activated. No remote resource, domain or deployment was created.
