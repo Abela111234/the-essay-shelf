@@ -118,3 +118,10 @@ The Worker module, D1 schema and route workflows are integration-tested using a 
 ## Security headers on static and dynamic responses
 
 Dynamic Astro/Worker responses receive a per-response nonce policy because they may include a JSON-LD data script or Turnstile integration. Prerendered pages do not execute Astro middleware at request time; Cloudflare serves them from Workers Static Assets. `public/_headers` therefore applies a separate static CSP and browser security-header set to the static path. The static policy allows only same-origin scripts/styles/images/fonts/connections and has no inline-script allowance. Tests inspect both policies.
+
+
+## Anonymous essay matching
+
+The isolated staging Worker processes public-essay embeddings in batches of five on a five-minute schedule. It embeds title, category, public essay text and editor-assigned metadata with `@cf/baai/bge-base-en-v1.5`, storing 768-dimensional vectors by public essay ID. Existing public essays whose migration state is `NULL` are included in the initial backfill. Inference failures are retried up to three times; editors or administrators can request another attempt from the private submission screen. Short-lived claim tokens prevent overlapping scheduled runs from claiming the same essay; abandoned claims expire. Re-tagging and republishing reset the queue state. Unpublishing and completed removal requests attempt to delete the vector, and every search result is independently checked against D1 before it is returned.
+
+Reader descriptions are bounded, same-origin and rate-limited. They are sent to Workers AI only for the duration of matching and are never stored in D1, logs, audit events or the vector index. Reader matching remains disabled until an explicit feature-flag change and a minimum of 18 successfully indexed public essays. Production embedding remains disabled.
