@@ -75,7 +75,7 @@ check(worker.includes("'nonce-${nonce}'") && worker.includes('createCspNonce()')
 check(middleware.includes("if (!headers.has('content-security-policy'))"), 'Astro middleware must preserve a stricter Worker CSP when proxying an admin response.');
 check(worker.includes('const university =') || worker.includes("university: (url.searchParams.get('university')"), 'Worker browse route must parse university filter.');
 check(await access(resolve(root,'database/cloudflare/migrations/0001_initial.sql')).then(()=>true,()=>false), 'D1 initial migration is missing.');
-for (const file of ['src/pages/robots.txt.ts','src/pages/sitemap.xml.ts','src/pages/healthz.ts','src/pages/api/[...path].ts','src/pages/admin/index.ts','src/pages/admin/[...path].ts']) {
+for (const file of ['src/pages/robots.txt.ts','src/pages/sitemap.xml.ts','src/pages/healthz.ts','src/pages/match.astro','src/pages/api/[...path].ts','src/pages/admin/index.ts','src/pages/admin/[...path].ts']) {
   check(await access(resolve(root,file)).then(()=>true,()=>false), `Required Astro route is missing: ${file}`);
 }
 check(!await access(resolve(root,'wrangler.jsonc')).then(()=>true,()=>false), 'Obsolete wrangler.jsonc should be removed from the v15 cf project.');
