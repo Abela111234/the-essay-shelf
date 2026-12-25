@@ -10,9 +10,10 @@ All API errors use JSON `{ "error": "..." }` with an appropriate HTTP status and
 | GET | `/essays` | Search, filters and pagination | Public |
 | GET | `/essays/:slug` | One published essay and related essays | Public |
 | GET | `/contribute` | Account-free text submission form | Public |
-| POST | `/api/submissions` | Submit essay and permission | Exact Origin + rate limit + Turnstile |
-| POST | `/api/contact` | Submit contact message | Exact Origin + rate limit + Turnstile (`tes_contact`) |
-| POST | `/api/removal-requests` | Request essay removal | Exact Origin + rate limit + Turnstile (`tes_removal`) |
+| POST | `/api/submissions` | Submit essay and permission | Exact Origin + native/D1 rate limit + Turnstile (`tes_contribute`) |
+| POST | `/api/match` | Find related published essays | Exact Origin + native/D1 rate limit + Turnstile (`tes_match`) |
+| POST | `/api/contact` | Submit contact message | Exact Origin + D1 rate limit + Turnstile (`tes_contact`) |
+| POST | `/api/removal-requests` | Request essay removal | Exact Origin + D1 rate limit + Turnstile (`tes_removal`) |
 | GET | `/sitemap.xml` | Published-only sitemap | Public |
 | GET | `/robots.txt` | Search crawler rules | Public |
 | GET | `/healthz` | D1 connectivity health check | Public; no private data |
@@ -23,7 +24,7 @@ Accepts `multipart/form-data` or URL-encoded text fields, with body bounded to 1
 
 Required: `contactEmail`, `title`, `category`, `essayText`, `attributionType`, `consent=yes`, `thirdPartyCheck=yes`, `idempotencyKey`, `cf-turnstile-response`. Optional: `university`, `country`, `applicationYear`, `applicationPrompt`, `contributorNote`, `attributionName`, `website` honeypot.
 
-The Worker validates lengths and values, returns an existing receipt for a previously accepted idempotency key, applies the native Workers IP rate limit plus the D1 backstop, verifies Turnstile server-side, encrypts private values and records consent. A minor submission receives a pending additional-permission state and cannot be approved until an administrator records the permission check. A successful response returns a receipt/reference; it does not mean the essay was approved or published.
+The Worker validates lengths and values, returns an existing receipt for a previously accepted idempotency key, applies the native Workers IP rate limit plus the D1 backstop, verifies Turnstile server-side for hostname and `tes_contribute` action, encrypts private values and records consent. A minor submission receives a pending additional-permission state and cannot be approved until an administrator records the permission check. A successful response returns a receipt/reference; it does not mean the essay was approved or published.
 
 Possible statuses: `201` accepted, `400` invalid form, `403` cross-origin/Turnstile failure, `413` body too large, `415` unsupported format/upload, `429` rate limit.
 
