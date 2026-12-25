@@ -28,6 +28,9 @@ Worker tests execute the D1 SQL migrations through a SQLite-backed D1-compatible
 
 ## Source audits
 
+Each public write endpoint is checked against a named server-side form schema (`submission`, `matching`, `contact`, `removal`) before its semantic field validators run. The schemas reject unrecognized and repeated fields, invalid field types and over-limit values. Regression tests verify unknown/repeated fields are rejected without persistence.
+
+
 ### Design audit
 
 `node scripts/audit-design.mjs` checks:
