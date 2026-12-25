@@ -4,7 +4,9 @@
 
 - [x] Public Astro website routes and responsive CSS design system.
 - [x] Essay library with query search, category, university, country and year filters, pagination and individual reading pages.
-- [x] Account-free, text-only contribution flow with consent, validation, Turnstile server-verification path, rate limiting and idempotency.
+- [x] Account-free, text-only contribution flow with consent, validation, action-bound Turnstile server-verification path, native Workers IP rate limiting, D1 backstop and idempotency.
+- [x] Action-bound Turnstile Siteverify on matching, contact and rights/removal public writes.
+- [x] Separate native Workers Rate Limiting bindings for submissions and matching; D1 backstops retained.
 - [x] Access JWT integration path and server-side TES roles/assignment permissions.
 - [x] Reviewer assignment, notes, editorial state machine, approval/publish separation, unpublish and removal workflow.
 - [x] D1 schema, migrations and parameterized query layer.
@@ -12,11 +14,12 @@
 - [x] Resend outbox adapter, HTML/plain-text templates, retries and admin requeue path.
 - [x] Strict nonce-based CSP for dynamic HTML plus strict Cloudflare `_headers` CSP for prerendered static pages; no `unsafe-inline`/`unsafe-eval`.
 - [x] Three Cloudflare CLI modes: local development, non-indexed staging and production.
-- [x] 49 automated tests pass in local Node/D1-compatible harnesses.
+- [x] 67 automated tests pass in CI (Quality run #116, 2026-12-25).
 - [x] Type-scale/spacing/font-role/image/orphaned-class/component design source audit passes.
 - [x] D1 SQL source audit passes; every production prepared query binds values.
-- [ ] Astro type check and production build in Node 22.22+ environment.
-- [ ] `cf build`, local workerd execution and Cloudflare asset route validation.
+- [x] Astro type check: 47 files, 0 errors/warnings/hints (CI).
+- [x] `cf build --mode development` and isolated local D1 migration checks 0001–0003 (CI).
+- [ ] `cf dev` / workerd HTTP execution and live Cloudflare asset/header route validation.
 - [ ] Fresh browser visual review and full reader/contributor/editor E2E.
 - [ ] Lighthouse mobile/desktop scores: Performance 90+, Accessibility 90+, Best Practices 90+; no results have yet been measured.
 - [ ] Keyboard-only, screen-reader and independent WCAG review.
@@ -31,7 +34,8 @@
 | Create Cloudflare remote D1 | No standalone setup fee expected; recheck plan | Cloudflare account | Remote database | Required |
 | Build/deploy staging Worker | Usage/plan dependent | Cloudflare account | Staging endpoint | Required |
 | Configure Access application | Verify plan/limits at activation | Cloudflare account and team identities | Protects admin routes | Required |
-| Configure Turnstile | Free tier currently listed; recheck | Cloudflare account | Public challenge | Required |
+| Configure Turnstile | Free tier currently listed; recheck | Cloudflare account | Public challenge | Required — create staging/production widgets, sitekeys and secrets for tes_contribute, tes_match, tes_contact and tes_removal |
+| Configure dashboard WAF rate limits | Plan-dependent; recheck | Cloudflare account | Edge abuse/cost protection | Required — rules for /api/submissions, /api/match, /api/contact and /api/removal-requests |
 | Verify Resend sender | Depends on volume/provider plan | Resend account/API key | SPF/DKIM/DMARC DNS | Required |
 | Configure production secrets | No separate fee | Sensitive credential values | Worker secret store | Required |
 | Modify public DNS and deploy production | May incur usage/domain fee | Registrar and Cloudflare accounts | Public website | Required |
