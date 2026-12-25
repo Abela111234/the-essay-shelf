@@ -496,7 +496,8 @@ test('contact and removal public writes require action-specific Turnstile verifi
   let missing=await worker.fetch(formRequest('/api/contact',contact),env,{waitUntil(){}});
   assert.equal(missing.status,403);
 
-  const contactVerified=new FormData(contact);
+  const contactVerified=new FormData();
+  for (const [key,value] of contact.entries()) contactVerified.set(key,value);
   contactVerified.set('cf-turnstile-response','test-turnstile-contact-token');
   const contactResponse=await worker.fetch(formRequest('/api/contact',contactVerified),env,{waitUntil(){}});
   assert.equal(contactResponse.status,201);
@@ -507,7 +508,8 @@ test('contact and removal public writes require action-specific Turnstile verifi
   let removalMissing=await worker.fetch(formRequest('/api/removal-requests',removal),env,{waitUntil(){}});
   assert.equal(removalMissing.status,403);
 
-  const removalVerified=new FormData(removal);
+  const removalVerified=new FormData();
+  for (const [key,value] of removal.entries()) removalVerified.set(key,value);
   removalVerified.set('cf-turnstile-response','test-turnstile-removal-token');
   const removalResponse=await worker.fetch(formRequest('/api/removal-requests',removalVerified),env,{waitUntil(){}});
   assert.equal(removalResponse.status,201);
