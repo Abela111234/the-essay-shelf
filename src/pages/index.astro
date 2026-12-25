@@ -160,10 +160,11 @@ const schema = {
   </section>
 
   <script>
-    import { createFluid, dye } from '@dilukangelo/fluidkit';
+    type FluidInstance = import('@dilukangelo/fluidkit').Fluid;
+    type DeviceHints = Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
 
-    let activeFluid = null;
-    let activeController = null;
+    let activeFluid: FluidInstance | null = null;
+    let activeController: AbortController | null = null;
     let idlePause = 0;
     let initToken = 0;
 
@@ -186,9 +187,10 @@ const schema = {
 
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+      const device = navigator as DeviceHints;
       const lowPower = (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 6)
-        || (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
-        || navigator.connection?.saveData === true;
+        || (device.deviceMemory !== undefined && device.deviceMemory <= 4)
+        || device.connection?.saveData === true;
       if (reducedMotion || coarsePointer || window.innerWidth <= 760 || lowPower) {
         canvas.remove();
         return;
@@ -224,7 +226,7 @@ const schema = {
         activeController = new AbortController();
         const { signal } = activeController;
         const colors = ['#C76B4A', '#D9A441', '#71856A'];
-        let previous = null;
+        let previous: { x: number; y: number } | null = null;
         fluid.pause();
 
         const pauseWhenIdle = () => {
