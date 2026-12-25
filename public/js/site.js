@@ -142,6 +142,7 @@ const initSiteInteractions = () => {
           const credit = article.querySelector('[data-match-credit]');
           if (!category || !link || !excerpt || !credit) return;
           category.textContent = match.category || 'Essay';
+          category.dataset.theme = match.category || 'Other supplement';
           link.href = `/essays/${encodeURIComponent(match.slug)}`;
           link.textContent = match.title;
           excerpt.textContent = match.excerpt || '';
