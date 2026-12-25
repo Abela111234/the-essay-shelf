@@ -384,3 +384,43 @@ body[data-page="home"] .footer-bottom { border-color: rgba(231, 206, 166, .25); 
   body[data-page="home"] .home-invitation { min-height: 20rem; }
   body[data-page="home"] .home-featured-empty { width: 100%; }
 }
+
+
+/* The essays catalogue opens with the warm library-and-ladder photograph. */
+body[data-page="essays"] .library-hero-with-image::before {
+  background:
+    linear-gradient(100deg, rgba(37, 29, 25, .93) 0%, rgba(51, 38, 31, .78) 48%, rgba(47, 37, 31, .38) 100%),
+    linear-gradient(0deg, rgba(39, 29, 24, .42), rgba(39, 29, 24, .04) 66%);
+}
+body[data-page="essays"] .library-hero-copy .eyebrow { color: #E8B85B; }
+body[data-page="essays"] .library-hero-copy h1,
+body[data-page="essays"] .library-hero-copy h1 em { color: #FFFCF6; }
+body[data-page="essays"] .library-hero-copy > p:not(.eyebrow) { color: rgba(255, 252, 246, .88); }
+body[data-page="essays"] .library-hero-copy .library-summary { color: rgba(255, 252, 246, .78); }
+
+.library-hero-media {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.library-hero-media .library-hero-photo,
+.library-hero-media .library-hero-photo img {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 48%;
+}
+.library-hero-media .library-hero-photo img {
+  filter: saturate(.86) contrast(1.05);
+}
+@media (max-width: 54rem) {
+  .library-hero-media .library-hero-photo,
+  .library-hero-media .library-hero-photo img { object-position: 59% center; }
+}
