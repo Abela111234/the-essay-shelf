@@ -1,28 +1,19 @@
 # Restart handoff
 
-## Current continuation checkpoint — 2026-12-24
+## Current continuation checkpoint — 2026-12-25
 
-This section supersedes older branch and staging instructions below.
+This section supersedes earlier branch, design and test-count instructions below.
 
-- Active branch: `main`.
-- PR [#11 — Build the foundations for anonymous essay matching](https://github.com/Abela111234/the-essay-shelf/pull/11) was squash-merged on 2026-12-24 as commit `843ddc06a554e175f678c407320c53120791a314`.
-- The latest feature-branch Quality workflow (#106) passed on `4e57cf856225193984f9d100607242e2677690c2`: Astro checks, project tests, configuration/design/SQL audits, Cloudflare Worker build, and isolated local D1 migration verification. The fix was to avoid TypeScript's literal-type narrowing on the configured matching flag.
-- Staging D1: `tes-staging`, UUID `b1c41bcd-9cac-4096-850a-6de6a8c613f4`; migrations `0001`–`0003` applied successfully on 2026-12-24.
-- Staging Vectorize index: `tes-essay-matching-staging`, 768 dimensions, cosine metric.
-- Staging Worker: `the-essay-shelf-staging`, deployed at https://the-essay-shelf-staging.abelsamuel835.workers.dev (version `f5ec839f-24b0-4efe-a639-5f3dd5b3ed88`).
-- Live staging smoke tests on 2026-12-24: `/healthz` HTTP 200; `/robots.txt` HTTP 200 with `Disallow: /`; `/match` HTTP 200 and renders the intended collection-growing state; same-origin `POST /api/match` HTTP 503 with the expected matching-disabled response. The `/match` page is noindex/non-interactive until the feature flag, resources and 18-indexed-essay threshold are satisfied.
-- There are currently no published essays in the matching corpus. The five-minute staging embedding schedule is configured, but real Workers AI embedding and Vectorize query/write behavior has not yet been exercised against essays.
-- Staging has `ESSAY_EMBEDDING_ENABLED=true`, `ESSAY_MATCHING_ENABLED=false`, and `PUBLIC_INDEXING_ENABLED=false`. Do not enable matching simply to make the smoke test pass.
-- Production is **not deployed**. The checked-in production config expects `TES_PRODUCTION_D1_DATABASE_ID`, and the production D1 database and Vectorize index have not been provisioned. Access and Turnstile values remain placeholders; production secrets and custom-domain/DNS setup have not been completed. Do not run a production deploy until those prerequisites are verified.
-- Production matching and embedding must remain disabled until production resources are configured, privacy/security checks are completed, and a real corpus is available. The public page can be present before then and should show the collection-growing state.
-
-### Next release steps
-
-1. Confirm the production Cloudflare account, custom domain and DNS ownership.
-2. Provision the production D1 database and matching Vectorize index; store the returned D1 UUID locally as `TES_PRODUCTION_D1_DATABASE_ID` in the ignored `.env`.
-3. Apply production migrations only after confirming the selected database UUID. Configure production Access, Turnstile and Worker secrets separately from staging.
-4. Run `npm run cf:deploy` only after the full production environment is ready. Keep the matching feature flag off; verify the public `/match` page and core reader routes before enabling anything.
-5. When the essay corpus exists, enable production embedding, confirm real AI/Vectorize indexing, and only then consider opening anonymous matching after at least 18 public essays are embedded.
+- Active refinement branch: `refinement/poetcore-fluid-security`.
+- Draft PR [#12 — Warm Poetcore redesign and public endpoint hardening](https://github.com/Abela111234/the-essay-shelf/pull/12) is open against `main`. It has not been merged or deployed.
+- Latest Quality workflow: [run #116 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51697696590), commit `f7a043947a65ea9f07da001a4b46f5a0f98644b4`.
+- Verified in that run: Astro diagnostics (47 files, 0 errors/warnings/hints), 67/67 tests, configuration audit, design audit, SQL audit, `cf build --mode development`, and all three migrations against a disposable local D1 database.
+- The design layer uses warm paper/ink and terracotta `#A34F36`, marigold `#D9A441`, rose `#96586B`, moss `#5B713F`, teal `#386E67` and plum `#775B82`. Existing asymmetric layout and licensed photography were retained.
+- Homepage-only fluid interaction uses `@elementalfx/fluid@0.1.1`, lazily imported, low quality, warm palette, pointer splats, idle pause/clear and reduced-motion/coarse-pointer/low-power fallbacks.
+- Public write endpoints now use action-bound server-side Turnstile verification: `tes_contribute`, `tes_match`, `tes_contact`, `tes_removal`. Submission and matching also use native Workers Rate Limiting bindings plus D1 backstops.
+- Cloudflare dashboard actions remain outstanding: create staging/production Turnstile widgets and keys; add WAF rate-limit rules; test real tokens and limits on staging. No production merge/deploy is authorized by this PR.
+- Lighthouse, real-browser console checks, manual keyboard/screen-reader review, independent WCAG review, penetration testing and real live-provider verification have not been run. Do not claim Lighthouse scores.
+- Existing staging resources/deployment noted below remain separate from this unmerged PR; the current refinement branch has not been deployed to staging.
 
 
 ## Workspace
