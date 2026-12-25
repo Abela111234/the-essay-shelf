@@ -62,11 +62,13 @@ The public production path accepts essay text. Original documents remain disable
 
 D1 is an adequate relational store for the anticipated modest dataset, but the real Cloudflare CPU use of SSR, Access JWT verification and cryptography has not been measured. Free-tier suitability cannot be claimed until a private staging deployment is permitted and request CPU/usage is observed. Email, Turnstile and Access require account-level configuration and real credentials.
 
-## Execution status
+## Initial local execution snapshot — 21 December 2026 (superseded)
 
-`node --test` runs the Node reference tests and Worker adapter tests against a SQLite-backed D1 compatibility harness. Config, design and SQL source audits also run without package installation. The current environment has Node 22.16.0, below the declared Node 22.23.4 minimum, and npm registry DNS failed with `EAI_AGAIN`. Accordingly, Astro type-check/build, `cf build`, actual `workerd`, Lighthouse and live Cloudflare/email integrations have not run.
+During the first inspection, the local shell had Node 22.16.0 (below the repository's declared 22.23.4 minimum) and npm registry DNS returned `EAI_AGAIN`. That was an environment-specific blocker at the time, not the current branch verification state.
 
-For exact sources and per-topic notes, see [`RESEARCH_REGISTER.md`](RESEARCH_REGISTER.md) and [`REBUILD_RESEARCH.md`](REBUILD_RESEARCH.md).
+The later branch-head Quality run [#126](https://github.com/Abela111234/the-essay-shelf/actions/runs/51699235668) installed dependencies, passed Astro diagnostics (47 files, no errors/warnings/hints), passed all 68 tests, passed config/design/D1 SQL audits, built the Cloudflare Worker and verified migrations 0001–0003 against an isolated local D1 emulator. Lighthouse, real-browser request/console checks and live Cloudflare/email integrations remain outstanding.
+
+For current sources and per-topic notes, see [`RESEARCH_REGISTER.md`](RESEARCH_REGISTER.md) and [`REBUILD_RESEARCH.md`](REBUILD_RESEARCH.md).
 
 
 ## Design rules applied to the implementation
