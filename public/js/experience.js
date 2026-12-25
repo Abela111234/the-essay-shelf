@@ -455,7 +455,26 @@
     activeIntroToken = null;
   };
 
+  const syncPageIdentity = () => {
+    const page = document.querySelector('meta[name="tes-page"]')?.content;
+    if (page) document.body.dataset.page = page;
+    return page || document.body.dataset.page || '';
+  };
+
+  const restorePageAfterSwap = () => {
+    const page = syncPageIdentity();
+    const direction = document.documentElement.dataset.astroTransition;
+
+    // A link-driven return to Home should open at its beginning, not inherit
+    // the scroll offset of the page that was just left. History Back keeps
+    // Astro's native scroll restoration so readers return to their old place.
+    if (page === 'home' && direction !== 'back') {
+      window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+    }
+  };
+
   const initPage = () => {
+    syncPageIdentity();
     abortPage();
     pageController = new AbortController();
     const signal = pageController.signal;
@@ -488,5 +507,6 @@
     }
     root.classList.remove('tes-intro-live');
   });
+  document.addEventListener('astro:after-swap', restorePageAfterSwap);
   document.addEventListener('astro:page-load', initPage);
 })();
