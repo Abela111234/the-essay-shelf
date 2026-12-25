@@ -253,11 +253,11 @@ const schema = {
           const dx = (x - previous.x) * 4200;
           const dy = (y - previous.y) * 4200;
           previous = { x, y };
+          pauseWhenIdle();
           if (Math.hypot(dx, dy) < 3) return;
           const colorIndex = (Math.floor(x * 3) + Math.floor(y * 2)) % colors.length;
           fluid.resume();
           fluid.splat(x, y, dx, dy, { color: colors[colorIndex], radius: 0.075 });
-          pauseWhenIdle();
         }, { passive: true, signal });
 
         hero.addEventListener('pointerleave', () => {
