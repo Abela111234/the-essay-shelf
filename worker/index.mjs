@@ -170,6 +170,28 @@ async function readForm(request, maxBytes = MAX_FORM_BYTES) {
   }
 }
 
+async function enforceEdgeRateLimit(request, env, bindingName, action) {
+  const binding = env[bindingName];
+  if (!binding?.limit) {
+    if (env.RATE_LIMIT_REQUIRED === 'true') {
+      throw Object.assign(new Error('Request protection is temporarily unavailable. Please try again later.'), { status: 503 });
+    }
+    // Local development and offline tests retain the D1-backed rate limiter.
+    return true;
+  }
+  const ip = request.headers.get('cf-connecting-ip');
+  if (!ip) {
+    throw Object.assign(new Error('Request protection could not identify this connection.'), { status: 503 });
+  }
+  const hostname = new URL(request.url).hostname;
+  try {
+    const result = await binding.limit({ key: `${hostname}:${action}:${ip}` });
+    return result?.success === true;
+  } catch {
+    throw Object.assign(new Error('Request protection is temporarily unavailable. Please try again later.'), { status: 503 });
+  }
+}
+
 async function rateLimit(db, request, env, action, max, windowMinutes) {
   const ip = request.headers.get('cf-connecting-ip') || 'missing-cloudflare-ip';
   const subjectHash = await hmacHex(`${action}:${ip}`, env.EMAIL_HASH_KEY);
@@ -181,7 +203,7 @@ async function rateLimit(db, request, env, action, max, windowMinutes) {
   return Number(result.meta?.changes || 0) > 0;
 }
 
-async function verifyTurnstile(token, request, env) {
+async function verifyTurnstile(token, request, env, expectedAction = 'tes_contribute') {
   if (!token || !env.TURNSTILE_SECRET_KEY) return false;
   try {
     const payload = new URLSearchParams({
@@ -197,7 +219,7 @@ async function verifyTurnstile(token, request, env) {
     if (result.success !== true) return false;
     const hostname = new URL(request.url).hostname;
     if (result.hostname !== hostname) return false;
-    if (result.action !== 'tes_contribute') return false;
+    if (result.action !== expectedAction) return false;
     return true;
   } catch { return false; }
 }
@@ -305,6 +327,9 @@ async function createSubmission(request, env, ctx) {
   if (!/^[A-Za-z0-9_-]{24,100}$/.test(idempotencyKey)) throw Object.assign(new Error('Refresh the form and try again.'), { status: 400 });
   const previous = await dbFirst(env.DB, 'SELECT response_json FROM idempotency_records WHERE key=?', idempotencyKey);
   if (previous) return publicJson(JSON.parse(previous.response_json), 200);
+  if (!await enforceEdgeRateLimit(request, env, 'SUBMISSION_RATE_LIMITER', 'submission')) {
+    return publicJson({ error: 'Too many submissions from this connection. Please try again later.' }, 429);
+  }
   if (!await rateLimit(env.DB, request, env, 'submission', 3, 60)) {
     return publicJson({ error: 'Too many submissions from this connection. Please try again later.' }, 429);
   }
@@ -443,6 +468,9 @@ async function createMatchingRequest(request, env) {
   if (env.ESSAY_MATCHING_ENABLED !== 'true' || !env.AI || !env.ESSAY_VECTORS) {
     return publicJson({ error: 'Personalized essay matching is being prepared. Browse the collection in the meantime.' }, 503);
   }
+  if (!await enforceEdgeRateLimit(request, env, 'MATCHING_RATE_LIMITER', 'essay_match')) {
+    return publicJson({ error: 'Too many matching requests. Please try again in a little while.' }, 429);
+  }
   if (!await rateLimit(env.DB, request, env, 'essay_match', 12, 15)) {
     return publicJson({ error: 'Too many matching requests. Please try again in a little while.' }, 429);
   }
@@ -452,6 +480,12 @@ async function createMatchingRequest(request, env) {
     safeText(form.get('description'), MATCHING_MAX_QUERY_CHARS, 'Description', { min: 40 }),
     'Description', { minLettersOrNumbers: 24, minDistinct: 6, maxDominantShare: 0.7 },
   );
+  if (await countEmbeddedEssays(env.DB) < MATCHING_MIN_PUBLISHED_ESSAYS) {
+    return publicJson({ error: 'Personalized matching will open once enough published essays are ready.' }, 503);
+  }
+  if (!await verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_match')) {
+    throw Object.assign(new Error('Please complete the spam check before matching essays.'), { status: 403 });
+  }
   const matches = await matchPublicEssays(env, description);
   return publicJson({ ok: true, matches });
 }
@@ -1030,9 +1064,12 @@ async function publicRoute(request, env, url, ctx) {
   }
   if (request.method === 'GET' && path === '/match') {
     const indexedCount = env.AI && env.ESSAY_VECTORS ? await countEmbeddedEssays(env.DB) : 0;
+    const turnstileReady = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
     const enabled = env.ESSAY_MATCHING_ENABLED === 'true' && Boolean(env.AI && env.ESSAY_VECTORS)
-      && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS;
-    return htmlResponse(renderMatching({ enabled, baseUrl, preview: false }), 200, { 'cache-control': 'no-store' });
+      && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS && turnstileReady;
+    return htmlResponse(renderMatching({
+      enabled, turnstileSiteKey: env.TURNSTILE_SITE_KEY || '', baseUrl, preview: false,
+    }), 200, { 'cache-control': 'no-store' });
   }
   if (request.method === 'GET' && path === '/') {
     const results = await listPublished(env.DB, { page: 1, pageSize: 3 });
