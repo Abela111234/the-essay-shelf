@@ -1,10 +1,10 @@
 # Project status
 
 **Last updated:** 2026-12-25  
-**Stage:** Existing staging environment is separate; Poetcore refinement is in draft PR #12 and is not deployed  
+**Stage:** Existing staging environment is separate; Poetcore refinement is in draft PR #12; an isolated Cloudflare PR preview exists, but the changes are not promoted to staging or production  
 **Current build target:** Astro 7.5.2 + Cloudflare Workers + D1  
 **Refinement branch:** `refinement/poetcore-fluid-security`  
-**Latest automated test result:** 67 passed, 0 failed (Quality run #116)
+**Latest automated test result:** 68 passed, 0 failed (Quality run #123)
 
 ## Product direction
 
@@ -12,7 +12,7 @@ The Essay Shelf is a free, author-respecting library of authentic college applic
 
 ## Current Poetcore refinement — 25 December 2026
 
-Draft PR [#12](https://github.com/Abela111234/the-essay-shelf/pull/12) adds a warm paper/ink palette, category-specific accents, textured differentiated dark bands, proportionate empty states, responsive card/focus/hover behavior, asymmetric reveal timing and homepage-only pointer-driven fluid. The current branch is CI-green (Astro, 67 tests, config/design/SQL audits, Cloudflare build and isolated local D1 migration checks). It has not been merged or deployed.
+Draft PR [#12](https://github.com/Abela111234/the-essay-shelf/pull/12) adds a warm paper/ink palette, category-specific accents, textured differentiated dark bands, proportionate empty states, responsive card/focus/hover behavior, asymmetric reveal timing and homepage-only pointer-driven fluid. The current branch is CI-green (Astro, 68 tests, config/design/SQL audits, Cloudflare build and isolated local D1 migration checks). PR #12 remains draft and unmerged; Cloudflare's PR preview is separate from existing staging and production.
 
 Turnstile verification is action-bound on contribution, matching, contact and rights/removal writes. Submission and matching use native Workers Rate Limiting bindings plus D1 backstops. The dashboard widgets/keys and WAF rules still need owner setup. Lighthouse and manual browser/accessibility checks remain unverified.
 
