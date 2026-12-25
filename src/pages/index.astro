@@ -165,9 +165,11 @@ const schema = {
     let activeController: AbortController | null = null;
     let idlePause = 0;
     let initToken = 0;
+    let fluidStarting = false;
 
     const cleanupFluid = () => {
       initToken += 1;
+      fluidStarting = false;
       activeController?.abort();
       activeController = null;
       if (idlePause) window.clearTimeout(idlePause);
@@ -177,10 +179,14 @@ const schema = {
     };
 
     const initialiseFluid = async () => {
-      cleanupFluid();
+      if (activeFluid || fluidStarting) return;
+      fluidStarting = true;
       const token = initToken;
       const hero = document.querySelector('.reading-room-hero');
-      if (!(hero instanceof HTMLElement)) return;
+      if (!(hero instanceof HTMLElement)) {
+        fluidStarting = false;
+        return;
+      }
 
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
       const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
@@ -189,11 +195,17 @@ const schema = {
         || (device.deviceMemory !== undefined && device.deviceMemory <= 4)
         || device.connection?.saveData === true;
 
-      if (motionPreference.matches || coarsePointer || window.innerWidth <= 760 || lowPower) return;
+      if (motionPreference.matches || coarsePointer || window.innerWidth <= 760 || lowPower) {
+        fluidStarting = false;
+        return;
+      }
 
       try {
         const { createFluid } = await import('@elementalfx/fluid');
-        if (token !== initToken || !hero.isConnected || motionPreference.matches) return;
+        if (token !== initToken || !hero.isConnected || motionPreference.matches) {
+          fluidStarting = false;
+          return;
+        }
 
         const fluid = createFluid(hero, {
           mode: 'background',
@@ -228,6 +240,7 @@ const schema = {
         if (!ready || token !== initToken || !hero.isConnected || motionPreference.matches) {
           fluid.destroy();
           if (activeFluid === fluid) activeFluid = null;
+          fluidStarting = false;
           return;
         }
 
@@ -240,6 +253,8 @@ const schema = {
             idlePause = 0;
           }, 900);
         };
+
+        fluidStarting = false;
 
         hero.addEventListener('pointermove', (event) => {
           if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
