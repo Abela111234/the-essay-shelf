@@ -2,14 +2,14 @@
 
 ## Latest verified CI run
 
-**GitHub Actions Quality run #116** on PR #12, commit `f7a043947a65ea9f07da001a4b46f5a0f98644b4`, completed successfully on 25 December 2026.
+**GitHub Actions Quality run #123** on PR #12, commit `c09ef68a582c46ed415f3648836af72859082eef`, completed successfully on 25 December 2026.
 
-[Open the CI run](https://github.com/Abela111234/the-essay-shelf/actions/runs/51697696590)
+[Open the CI run](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473)
 
 | Check | Latest result | Scope |
 |---|---|---|
 | Astro diagnostics | **47 files, 0 errors, 0 warnings, 0 hints** | Astro routes and components |
-| Node test suite | **67 passed, 0 failed** | Reference app and Cloudflare Worker adapter |
+| Node test suite | **68 passed, 0 failed** | Reference app and Cloudflare Worker adapter |
 | `scripts/check-config.mjs` | **Passed** | Cloudflare config, bindings, modes, route and security assertions |
 | `scripts/audit-design.mjs` | **Passed** | Type scale, two font roles, 8 px rhythm, reduced motion, image rules, unused CSS/component checks |
 | `scripts/audit-d1.mjs` | **Passed** | Fixed SQL strings and mandatory D1 parameter binding |
