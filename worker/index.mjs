@@ -40,16 +40,16 @@ const CAPABILITIES = {
 const SITE_PAGES = ['about','guidelines','privacy','copyright','contact'];
 const PUBLIC_FORM_SCHEMAS = Object.freeze({
   submission: Object.freeze({
-    contactEmail: { required: true, max: 254 },
-    title: { required: true, max: MAX_TITLE_CHARS },
-    category: { required: true, max: 80 },
-    essayText: { required: true, max: MAX_ESSAY_CHARS },
-    attributionType: { required: true, max: 30 },
-    ageGroup: { required: true, max: 30 },
-    consent: { required: true, max: 8, values: ['yes'] },
-    thirdPartyCheck: { required: true, max: 8, values: ['yes'] },
-    idempotencyKey: { required: true, max: 100 },
-    consentVersion: { required: true, max: 80 },
+    contactEmail: { max: 254 },
+    title: { max: MAX_TITLE_CHARS },
+    category: { max: 80 },
+    essayText: { max: MAX_ESSAY_CHARS },
+    attributionType: { max: 30 },
+    ageGroup: { max: 30 },
+    consent: { max: 8, values: ['yes'] },
+    thirdPartyCheck: { max: 8, values: ['yes'] },
+    idempotencyKey: { max: 100 },
+    consentVersion: { max: 80 },
     university: { max: 140 },
     universityOther: { max: 140 },
     country: { max: 90 },
@@ -63,19 +63,19 @@ const PUBLIC_FORM_SCHEMAS = Object.freeze({
     originalFile: { type: 'file' },
   }),
   matching: Object.freeze({
-    description: { required: true, max: MATCHING_MAX_QUERY_CHARS },
+    description: { max: MATCHING_MAX_QUERY_CHARS },
     website: { max: 2048 },
     'cf-turnstile-response': { max: 2048 },
   }),
   contact: Object.freeze({
-    email: { required: true, max: 254 },
-    message: { required: true, max: 3000 },
+    email: { max: 254 },
+    message: { max: 3000 },
     website: { max: 2048 },
     'cf-turnstile-response': { max: 2048 },
   }),
   removal: Object.freeze({
-    email: { required: true, max: 254 },
-    message: { required: true, max: 3000 },
+    email: { max: 254 },
+    message: { max: 3000 },
     slug: { max: 100 },
     website: { max: 2048 },
     'cf-turnstile-response': { max: 2048 },
@@ -108,13 +108,6 @@ function assertPublicFormSchema(form, schemaName) {
     }
   }
 
-  for (const [name, rule] of Object.entries(schema)) {
-    if (!rule.required) continue;
-    const value = form.get(name);
-    if (typeof value !== 'string' || !value.trim()) {
-      throw Object.assign(new Error('Please complete all required fields and try again.'), { status: 400 });
-    }
-  }
 }
 
 const encoder = new TextEncoder();
