@@ -40,10 +40,10 @@ const CAPABILITIES = {
 const SITE_PAGES = ['about','guidelines','privacy','copyright','contact'];
 const PUBLIC_FORM_SCHEMAS = Object.freeze({
   submission: Object.freeze({
-    contactEmail: { max: 254 },
-    title: { max: MAX_TITLE_CHARS },
-    category: { max: 80 },
-    essayText: { max: MAX_ESSAY_CHARS },
+    contactEmail: { max: 254, label: 'Email address' },
+    title: { max: MAX_TITLE_CHARS, label: 'Essay title' },
+    category: { max: 80, label: 'Essay category' },
+    essayText: { max: MAX_ESSAY_CHARS, label: 'Essay text' },
     attributionType: { max: 30 },
     ageGroup: { max: 30 },
     consent: { max: 8, values: ['yes'] },
@@ -57,19 +57,19 @@ const PUBLIC_FORM_SCHEMAS = Object.freeze({
     applicationYear: { max: 4 },
     applicationPrompt: { max: 600 },
     contributorNote: { max: MAX_CONTRIBUTOR_NOTE_CHARS },
-    attributionName: { max: MAX_PUBLIC_NAME_CHARS },
+    attributionName: { max: MAX_PUBLIC_NAME_CHARS, label: 'Display name' },
     website: { max: 2048 },
     'cf-turnstile-response': { max: 2048 },
     originalFile: { type: 'file' },
   }),
   matching: Object.freeze({
-    description: { max: MATCHING_MAX_QUERY_CHARS },
+    description: { max: MATCHING_MAX_QUERY_CHARS, label: 'Description' },
     website: { max: 2048 },
     'cf-turnstile-response': { max: 2048 },
   }),
   contact: Object.freeze({
-    email: { max: 254 },
-    message: { max: 3000 },
+    email: { max: 254, label: 'Email address' },
+    message: { max: 3000, label: 'Message' },
     website: { max: 2048 },
     'cf-turnstile-response': { max: 2048 },
   }),
@@ -100,11 +100,12 @@ function assertPublicFormSchema(form, schemaName) {
       }
       continue;
     }
+    const label = rule.label || name;
     if (typeof value !== 'string' || value.length > rule.max) {
-      throw Object.assign(new Error('One or more submitted fields have an invalid value or exceed the allowed length.'), { status: 400 });
+      throw Object.assign(new Error(`${label} is invalid or exceeds the allowed length.`), { status: 400 });
     }
     if (rule.values && !rule.values.includes(value)) {
-      throw Object.assign(new Error('One or more submitted fields contain an unsupported value.'), { status: 400 });
+      throw Object.assign(new Error(`${label} contains an unsupported value.`), { status: 400 });
     }
   }
 
