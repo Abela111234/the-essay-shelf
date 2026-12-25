@@ -2,7 +2,8 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { env } from 'cloudflare:workers';
 const turnstileSiteKey = String(env.TURNSTILE_SITE_KEY ?? '');
-const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
+const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
+const turnstileEnabled = Boolean(turnstileSiteKey && turnstileSecretConfigured);
 import ContentPage from '../components/ContentPage.astro';
 const blocks = [
   { heading: 'Copyright stays with the author', body: 'Submitting an essay does not transfer copyright. If TES approves and publishes it, the author grants a non-exclusive permission to display the essay on this website. The author remains free to use the work elsewhere.' },
