@@ -130,7 +130,11 @@ beforeEach(() => {
       siteverifyCalls += 1;
       const params = new URLSearchParams(init.body);
       assert.equal(params.get('secret'), env.TURNSTILE_SECRET_KEY);
-      return Response.json({ success: true, hostname: 'tes.test', action: 'tes_contribute' });
+      return Response.json({
+        success: params.get('response') !== 'bad-turnstile-token',
+        hostname: 'tes.test',
+        action: params.get('action') || 'tes_contribute',
+      });
     }
     if (String(url).includes('/cdn-cgi/access/certs')) return Response.json({ keys: [] });
     if (String(url).startsWith('https://api.resend.com')) return Response.json({ id: 'email_test_1' });
@@ -512,7 +516,9 @@ test('anonymous matching returns only currently published embedded essays and ne
       upsert:async()=>({}),deleteByIds:async()=>({}),
     },
   });
-  const form=new FormData(); form.set('description',readerText);
+  const form=new FormData();
+  form.set('description',readerText);
+  form.set('cf-turnstile-response','test-turnstile-token');
   const response=await worker.fetch(formRequest('/api/match',form),matchingEnv,{waitUntil(){}});
   assert.equal(response.status,200);
   const payload=await response.json();
@@ -522,6 +528,45 @@ test('anonymous matching returns only currently published embedded essays and ne
   assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM audit_events').all()).includes(readerText),false);
   assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM submissions').all()).includes(readerText),false);
   assert.equal(JSON.stringify(payload).includes('score'),false);
+});
+
+test('matching rejects missing or invalid Turnstile tokens before making an AI call',async()=>{
+  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`turnstile-ready-${i}`,embeddingStatus:'embedded'});
+  let modelCalls=0;
+  const matchingEnv=makeEnv(d1,{
+    ESSAY_MATCHING_ENABLED:'true',
+    AI:{run:async()=>{modelCalls+=1;return{data:[Array(768).fill(0.1)]};}},
+    ESSAY_VECTORS:{query:async()=>({matches:[]}),upsert:async()=>({}),deleteByIds:async()=>({})},
+  });
+  const form=new FormData();
+  form.set('description','I enjoy mathematics, building things and learning from unusual perspectives.');
+  form.set('cf-turnstile-response','bad-turnstile-token');
+  const response=await worker.fetch(formRequest('/api/match',form),matchingEnv,{waitUntil(){}});
+  assert.equal(response.status,403);
+  assert.equal(modelCalls,0);
+});
+
+test('native Workers rate limiting blocks matching requests before reaching the embedding model',async()=>{
+  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`native-limit-${i}`,embeddingStatus:'embedded'});
+  let modelCalls=0;
+  let limiterCalls=0;
+  const matchingEnv=makeEnv(d1,{
+    ESSAY_MATCHING_ENABLED:'true',
+    MATCHING_RATE_LIMITER:{limit:async({key})=>{
+      limiterCalls+=1;
+      assert.equal(key,'tes.test:essay_match:203.0.113.18');
+      return{success:false};
+    }},
+    AI:{run:async()=>{modelCalls+=1;return{data:[Array(768).fill(0.1)]};}},
+    ESSAY_VECTORS:{query:async()=>({matches:[]}),upsert:async()=>({}),deleteByIds:async()=>({})},
+  });
+  const form=new FormData();
+  form.set('description','I enjoy mathematics, building things and learning from unusual perspectives.');
+  form.set('cf-turnstile-response','test-turnstile-token');
+  const response=await worker.fetch(formRequest('/api/match',form,{headers:{'cf-connecting-ip':'203.0.113.18'}}),matchingEnv,{waitUntil(){}});
+  assert.equal(response.status,429);
+  assert.equal(limiterCalls,1);
+  assert.equal(modelCalls,0);
 });
 
 test('matching page stays unavailable until matching is explicitly enabled and the collection is large enough',async()=>{
@@ -537,7 +582,10 @@ test('matching page stays unavailable until matching is explicitly enabled and t
     ESSAY_VECTORS:{query:async()=>({matches:[]}),upsert:async()=>({}),deleteByIds:async()=>({})},
   });
   const ready=await worker.fetch(new Request(`${ORIGIN}/match`),readyEnv,{waitUntil(){}});
-  assert.match(await ready.text(),/id="matching-form"/);
+  const readyHtml=await ready.text();
+  assert.match(readyHtml,/id="matching-form"/);
+  assert.match(readyHtml,/data-action="tes_match"/);
+  assert.match(readyHtml,/challenges.cloudflare.com\/turnstile\/v0\/api.js/);
 });
 
 let accessSigningPair;
