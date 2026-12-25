@@ -5,15 +5,15 @@
 This section supersedes earlier branch, design and test-count instructions below.
 
 - Active refinement branch: `refinement/poetcore-fluid-security`.
-- Draft PR [#12 — Warm Poetcore redesign and public endpoint hardening](https://github.com/Abela111234/the-essay-shelf/pull/12) is open against `main`. It has not been merged or deployed.
-- Latest Quality workflow: [run #116 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51697696590), commit `f7a043947a65ea9f07da001a4b46f5a0f98644b4`.
-- Verified in that run: Astro diagnostics (47 files, 0 errors/warnings/hints), 67/67 tests, configuration audit, design audit, SQL audit, `cf build --mode development`, and all three migrations against a disposable local D1 database.
+- Draft PR [#12 — Warm Poetcore redesign and public endpoint hardening](https://github.com/Abela111234/the-essay-shelf/pull/12) is open against `main`. It has not been merged or promoted to the existing staging Worker or production. Cloudflare automatically produced an isolated PR preview for an earlier commit.
+- Latest Quality workflow: [run #123 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473), commit `c09ef68a582c46ed415f3648836af72859082eef`.
+- Verified in that run: Astro diagnostics (47 files, 0 errors/warnings/hints), 68/68 tests, configuration audit, design audit, SQL audit, `cf build --mode development`, and all three migrations against a disposable local D1 database.
 - The design layer uses warm paper/ink and terracotta `#A34F36`, marigold `#D9A441`, rose `#96586B`, moss `#5B713F`, teal `#386E67` and plum `#775B82`. Existing asymmetric layout and licensed photography were retained.
 - Homepage-only fluid interaction uses `@elementalfx/fluid@0.1.1`, lazily imported, low quality, warm palette, pointer splats, idle pause/clear and reduced-motion/coarse-pointer/low-power fallbacks.
 - Public write endpoints now use action-bound server-side Turnstile verification: `tes_contribute`, `tes_match`, `tes_contact`, `tes_removal`. Submission and matching also use native Workers Rate Limiting bindings plus D1 backstops.
 - Cloudflare dashboard actions remain outstanding: create staging/production Turnstile widgets and keys; add WAF rate-limit rules; test real tokens and limits on staging. No production merge/deploy is authorized by this PR.
 - Lighthouse, real-browser console checks, manual keyboard/screen-reader review, independent WCAG review, penetration testing and real live-provider verification have not been run. Do not claim Lighthouse scores.
-- Existing staging resources/deployment noted below remain separate from this unmerged PR; the current refinement branch has not been deployed to staging.
+- Existing staging resources/deployment noted below remain separate from this unmerged PR; the refinement branch has not been promoted to the existing staging Worker or production.
 
 
 ## Workspace
