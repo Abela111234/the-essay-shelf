@@ -44,6 +44,8 @@ check(cfConfig.includes("namespace: '867530901'") && cfConfig.includes("namespac
 check(worker.includes('enforceEdgeRateLimit') && worker.includes('SUBMISSION_RATE_LIMITER') && worker.includes('MATCHING_RATE_LIMITER'), 'Submission and matching endpoints must enforce native rate limiting.');
 check(worker.includes("verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_match')"), 'The matching endpoint must verify Turnstile server-side with its own action.');
 check(worker.includes('result.action !== expectedAction') && worker.includes('result.hostname !== hostname'), 'Turnstile verification must validate its expected action and hostname.');
+check(worker.includes('const PUBLIC_FORM_SCHEMAS = Object.freeze({') && worker.includes('function assertPublicFormSchema(form, schemaName)'), 'Public write endpoints must use explicit server-side input schemas.');
+check(worker.includes("assertPublicFormSchema(form, 'submission')") && worker.includes("assertPublicFormSchema(form, 'matching')") && worker.includes("assertPublicFormSchema(form, 'contact')") && worker.includes("assertPublicFormSchema(form, 'removal')"), 'Every public write endpoint must apply its named input schema.');
 for (const action of ['tes_contribute','tes_match','tes_contact','tes_removal']) {
   check(worker.includes(`'${action}'`) || worker.includes(`"${action}"`) || matchingRender.includes(`"${action}"`), `Expected Turnstile action ${action} must be wired in the public form flow.`);
 }
