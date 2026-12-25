@@ -8,7 +8,7 @@ TES accepts anonymous public contributions and exposes published essays to anony
 
 ### Input validation and request handling
 
-- Contributor fields have server-side type, syntax, enumeration, length and range validation.
+- Public submission, matching, contact and rights/removal requests pass through explicit server-side field schemas that reject unknown/repeated fields, non-string values in text fields and over-limit values. Field-specific semantic validation also checks email syntax, category/attribution allowlists, meaningful text, consent and year ranges.
 - Request body size is capped before `formData()` parsing.
 - Unsupported content types are rejected with 415; malformed forms return safe 400 responses.
 - Idempotency keys prevent a retry after an ambiguous client response from creating a second submission.
