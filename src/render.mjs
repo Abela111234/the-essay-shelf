@@ -68,14 +68,16 @@ export function renderBrowse({ results, filters, query, baseUrl = '', preview = 
   return layout({ title:'Browse essays', description:'Search and explore authentic college application essays by topic, university, country and application year.', active:'essays', canonical:`${baseUrl || FALLBACK_BASE_URL}/essays`, body, baseUrl, preview });
 }
 
-export function renderMatching({ enabled = false, baseUrl = '', preview = isLocalPreview() } = {}) {
-  const matchingContent = enabled
+export function renderMatching({ enabled = false, turnstileSiteKey = '', baseUrl = '', preview = isLocalPreview() } = {}) {
+  const ready = Boolean(enabled && turnstileSiteKey);
+  const matchingContent = ready
     ? `<section class="matching-panel"><div><p class="eyebrow">A more personal way to browse</p><h2>What kind of perspective are you looking for?</h2><p>Describe a few experiences, interests, questions or themes. The shelf will look for public essays with related ideas.</p></div>
        <form id="matching-form" class="matching-form" action="/api/match" method="post">
          <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label>
          <label for="matching-description">Your description</label>
          <textarea id="matching-description" name="description" rows="6" required minlength="40" maxlength="1000" placeholder="I am interested in mathematics and community projects. I moved between schools and want to read about curiosity, adapting to change and finding direction…"></textarea>
          <p class="field-help">Please leave out names, email addresses and identifying details. Your description is sent to Cloudflare Workers AI for matching; TES does not save it.</p>
+         <div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-action="tes_match"></div>
          <button class="button button-primary" type="submit">Find related essays <span aria-hidden="true">→</span></button>
          <p id="matching-status" class="form-result" role="status" aria-live="polite"></p>
        </form>
@@ -89,10 +91,15 @@ export function renderMatching({ enabled = false, baseUrl = '', preview = isLoca
          </article>
        </template>
      </section>`
-    : `<section class="matching-unavailable"><p class="eyebrow">The collection is growing</p><h2>Personalized matching is not open yet.</h2><p>It will become available once at least 18 published essays are ready for matching. In the meantime, explore the library directly.</p><a class="button button-secondary" href="/essays">Browse the essays</a></section>`;
+    : `<section class="matching-unavailable"><p class="eyebrow">The collection is growing</p><h2>Personalized matching is not open yet.</h2><p>It will open when the collection is ready and the matching safeguards are configured. In the meantime, explore the library directly.</p><a class="button button-secondary" href="/essays">Browse the essays</a></section>`;
   const body = `<section class="page-hero compact-hero"><p class="eyebrow">Find a point of connection</p><h1>Some stories may feel <em>closer to yours.</em></h1><p>Share the perspective or ideas you want to explore. We look for essays with related themes and experiences, not score or judge your story.</p></section><section class="matching-shell">${matchingContent}</section>`;
   const base = baseUrl || FALLBACK_BASE_URL;
-  return layout({ title:'Find essays that connect', description:'Find public college application essays with themes, interests and experiences related to the perspective you describe.', active:'match', canonical:`${base}/match`, body, baseUrl:base, preview, noindex:!enabled });
+  return layout({
+    title:'Find essays that connect',
+    description:'Find public college application essays with themes, interests and experiences related to the perspective you describe.',
+    active:'match', canonical:`${base}/match`, body, baseUrl:base, preview, noindex:!ready,
+    extraHead: turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : '',
+  });
 }
 
 export function renderEssay(essay, related, { baseUrl = '', preview = isLocalPreview() } = {}) {
