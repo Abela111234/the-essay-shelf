@@ -6,23 +6,29 @@ The approved hand-drawn bookshelf emblem and original Essay Shelf wordmark are t
 
 The public experience is a warm, premium editorial library. It should feel carefully made, calm and welcoming. The essay remains the main content.
 
-## Signature palette
+## Signature palette — Poetcore refinement (25 December 2026)
+
+The warm paper/ink palette is the current public-site direction. Earlier midnight/sapphire/emerald palette references are superseded for public pages.
 
 | Role | Color | Use |
 |---|---|---|
-| Midnight | `#18263D` | Main actions, navigation CTA, deep surfaces |
-| Oxblood | `#71364C` | Personal and reflective essay accents |
-| Emerald | `#397364` | Community and activity accents |
-| Sapphire | `#345D7C` | Academic and information accents |
-| Antique brass | `#B49A67` | Fine borders, small highlights and focus rings |
-| Warm neutral | `#F5F3EF` | Main page background |
-| White glass | `rgba(255,255,255,.74)` | Cards, forms and navigation surfaces |
+| Warm paper | `#F7F2E9` | Main public page background |
+| Warm surface | `#EFE7DB` | Secondary surfaces |
+| Raised paper | `#FFFCF6` | Cards and form fields |
+| Warm ink | `#352D29` | Main text and dark surfaces |
+| Terracotta | `#A34F36` | Primary CTA, focus and personal-statement accent |
+| Deep terracotta | `#7E3927` | Hover/pressed primary states |
+| Marigold | `#D9A441` | Small highlight, border and academic accent |
+| Rose | `#96586B` | Community and identity accent |
+| Moss | `#5B713F` | Challenge and growth accent |
+| Teal | `#386E67` | Extracurricular accent |
+| Plum | `#775B82` | Other supplement accent |
 
-Color belongs to a system. Each category can have a recognizable accent, while the same neutral surfaces, type, controls and spacing keep the site coherent. Avoid default orange-purple gradients, rainbow fills and using every accent on the same component.
+Topic accents are assigned by actual category and used sparingly. The base remains warm neutral; the accent palette is not a rainbow repaint. Maintain readable contrast and visible keyboard focus.
 
 ## Composition
 
-Use a 1.618 / 1 proportion as a composition guide, not a rigid rule. The homepage gives one action clear priority. The hero CTA is larger than secondary links and uses the midnight surface with a fine brass edge. Repeated calls to browse the same collection should be removed when the navigation and primary CTA already provide that route.
+Use a 1.618 / 1 proportion as a composition guide, not a rigid rule. The homepage gives one action clear priority. The hero CTA uses terracotta/marigold against warm ink; secondary actions stay quieter. Repeated calls to browse the same collection should be removed when the navigation and primary CTA already provide that route.
 
 The homepage collection uses a restrained featured-card ratio. The image-led contribution section follows a 61.8 / 38.2 image-to-copy split on wide screens and becomes one column on mobile.
 
