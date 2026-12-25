@@ -130,10 +130,16 @@ beforeEach(() => {
       siteverifyCalls += 1;
       const params = new URLSearchParams(init.body);
       assert.equal(params.get('secret'), env.TURNSTILE_SECRET_KEY);
+      const actions = {
+        'test-turnstile-token': 'tes_contribute',
+        'test-turnstile-match-token': 'tes_match',
+        'test-turnstile-contact-token': 'tes_contact',
+        'test-turnstile-removal-token': 'tes_removal',
+      };
       return Response.json({
         success: params.get('response') !== 'bad-turnstile-token',
         hostname: 'tes.test',
-        action: params.get('action') || 'tes_contribute',
+        action: actions[params.get('response')] || 'tes_contribute',
       });
     }
     if (String(url).includes('/cdn-cgi/access/certs')) return Response.json({ keys: [] });
@@ -483,6 +489,30 @@ test('embedding queue retries failures three times and marks an exhausted essay 
   assert.equal(last.processed,0); assert.equal(last.failed,0);
 });
 
+test('contact and removal public writes require action-specific Turnstile verification',async()=>{
+  const contact=new FormData();
+  contact.set('email','reader@example.test');
+  contact.set('message','A question about how this collection works.');
+  let missing=await worker.fetch(formRequest('/api/contact',contact),env,{waitUntil(){}});
+  assert.equal(missing.status,403);
+
+  const contactVerified=new FormData(contact);
+  contactVerified.set('cf-turnstile-response','test-turnstile-contact-token');
+  const contactResponse=await worker.fetch(formRequest('/api/contact',contactVerified),env,{waitUntil(){}});
+  assert.equal(contactResponse.status,201);
+
+  const removal=new FormData();
+  removal.set('email','reader@example.test');
+  removal.set('message','Please review a concern about this published essay.');
+  let removalMissing=await worker.fetch(formRequest('/api/removal-requests',removal),env,{waitUntil(){}});
+  assert.equal(removalMissing.status,403);
+
+  const removalVerified=new FormData(removal);
+  removalVerified.set('cf-turnstile-response','test-turnstile-removal-token');
+  const removalResponse=await worker.fetch(formRequest('/api/removal-requests',removalVerified),env,{waitUntil(){}});
+  assert.equal(removalResponse.status,201);
+});
+
 test('anonymous matching requires its feature flag and the 18-essay readiness threshold',async()=>{
   const form=new FormData(); form.set('description','I enjoy mathematics, building things and learning from unusual perspectives.');
   const disabled=await worker.fetch(formRequest('/api/match',form),makeEnv(d1),{waitUntil(){}});
@@ -518,7 +548,7 @@ test('anonymous matching returns only currently published embedded essays and ne
   });
   const form=new FormData();
   form.set('description',readerText);
-  form.set('cf-turnstile-response','test-turnstile-token');
+  form.set('cf-turnstile-response','test-turnstile-match-token');
   const response=await worker.fetch(formRequest('/api/match',form),matchingEnv,{waitUntil(){}});
   assert.equal(response.status,200);
   const payload=await response.json();
