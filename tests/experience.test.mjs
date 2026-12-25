@@ -9,7 +9,7 @@ test('header logo, Home navigation item and footer brand use a fresh document na
 
   assert.match(layout, /class="brand" data-header-logo data-astro-reload href="\/" /);
   assert.match(layout, /data-astro-reload=\{item\.key === 'home' \? '' : undefined\}/);
-  assert.match(layout, /class="footer-brand" data-astro-reload href="\/" /);
+  assert.match(layout, /class="footer-brand" data-astro-reload href="\/">/);
   assert.doesNotMatch(layout, /meta name="tes-page"/);
 });
 
