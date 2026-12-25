@@ -489,6 +489,30 @@ test('embedding queue retries failures three times and marks an exhausted essay 
   assert.equal(last.processed,0); assert.equal(last.failed,0);
 });
 
+test('public write schemas reject unknown and repeated fields before persistence', async () => {
+  const unknownContact = new FormData();
+  unknownContact.set('email', 'reader@example.test');
+  unknownContact.set('message', 'A question about the project.');
+  unknownContact.set('administrator', 'true');
+  const unknownResponse = await worker.fetch(formRequest('/api/contact', unknownContact), env, { waitUntil() {} });
+  assert.equal(unknownResponse.status, 400);
+  assert.equal(d1.sqlite.prepare('SELECT COUNT(*) AS count FROM contact_messages').get().count, 0);
+
+  const repeatedContact = new FormData();
+  repeatedContact.set('email', 'reader@example.test');
+  repeatedContact.set('message', 'A question about the project.');
+  repeatedContact.append('email', 'second@example.test');
+  const repeatedResponse = await worker.fetch(formRequest('/api/contact', repeatedContact), env, { waitUntil() {} });
+  assert.equal(repeatedResponse.status, 400);
+  assert.equal(d1.sqlite.prepare('SELECT COUNT(*) AS count FROM contact_messages').get().count, 0);
+
+  const unknownSubmission = submissionForm({ key: 'tes-idempotency-key-schema-extra-0001' });
+  unknownSubmission.set('staffRole', 'administrator');
+  const submissionResponse = await worker.fetch(formRequest('/api/submissions', unknownSubmission), env, { waitUntil() {} });
+  assert.equal(submissionResponse.status, 400);
+  assert.equal(d1.sqlite.prepare('SELECT COUNT(*) AS count FROM submissions').get().count, 0);
+});
+
 test('contact and removal public writes require action-specific Turnstile verification',async()=>{
   const contact=new FormData();
   contact.set('email','reader@example.test');
