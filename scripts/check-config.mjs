@@ -34,7 +34,8 @@ check(astro.includes("runtime: 'cloudflare-binding'") || astro.includes("runtime
 check(!pkg.devDependencies?.wrangler, 'The v15 project must not retain the obsolete Wrangler CLI dependency.');
 check(!cfConfig.match(/(DATA_ENCRYPTION_KEY|EMAIL_HASH_KEY|TURNSTILE_SECRET_KEY|RESEND_API_KEY)\s*:/), 'Cloudflare secrets must not appear in cloudflare.config.ts.');
 check(cfConfig.includes('bindings.d1('), 'Cloudflare D1 binding is missing.');
-check(cfConfig.includes('bindings.rateLimit(') && cfConfig.includes("scope: 'global'"), 'Submission and matching must have globally scoped native Workers rate-limit bindings.');
+check(cfConfig.includes('bindings.rateLimit('), 'Submission and matching must have native Workers rate-limit bindings.');
+check(!cfConfig.includes("scope: 'global'"), 'Do not require Cloudflare accounts to have global rate-limit scope access; retain the D1 fallback as the second layer.');
 check(cfConfig.includes("namespace: '867530901'") && cfConfig.includes("namespace: '867530902'"), 'Public write and matching endpoints must use separate stable rate-limit namespaces.');
 check(worker.includes('enforceEdgeRateLimit') && worker.includes('SUBMISSION_RATE_LIMITER') && worker.includes('MATCHING_RATE_LIMITER'), 'Submission and matching endpoints must enforce native rate limiting.');
 check(worker.includes("verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_match')"), 'The matching endpoint must verify Turnstile server-side with its own action.');
