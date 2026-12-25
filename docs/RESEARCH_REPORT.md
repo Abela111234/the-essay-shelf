@@ -13,14 +13,14 @@
 
 ## Current verification
 
-[GitHub Actions Quality run #116](https://github.com/Abela111234/the-essay-shelf/actions/runs/51697696590) passed on 25 December 2026:
+[GitHub Actions Quality run #123](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473) passed on 25 December 2026:
 - Astro diagnostics: 47 files, 0 errors/warnings/hints.
-- Node tests: 67 passed, 0 failed.
+- Node tests: 68 passed, 0 failed.
 - Config, design and D1 SQL audits passed.
 - Cloudflare Worker build passed.
 - Migrations 0001–0003 passed against a disposable local D1 database.
 
-Lighthouse, real-browser console checks, live Turnstile/Access/Resend/WAF behavior, independent accessibility review and penetration/load testing remain unverified. No Lighthouse score is claimed. The PR is draft and not deployed.
+Lighthouse, real-browser console checks, live Turnstile/Access/Resend/WAF behavior, independent accessibility review and penetration/load testing remain unverified. No Lighthouse score is claimed. The PR is draft and unmerged; only an isolated Cloudflare PR preview was generated, not a staging or production promotion.
 
 ---
 
