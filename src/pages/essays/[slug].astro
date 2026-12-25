@@ -32,7 +32,7 @@ const articleSchema = essay ? {
     <article class="reading-page" data-reading-article>
       <a class="back-link" href="/essays"><span aria-hidden="true">←</span> All essays</a>
       <header class="reading-header">
-        <p class="eyebrow">{essay.category}</p>
+        <p class="eyebrow" data-theme={essay.category}>{essay.category}</p>
         <h1>{essay.title}</h1>
         <p class="reading-meta">
           {essay.university && <span>{essay.university}</span>}
