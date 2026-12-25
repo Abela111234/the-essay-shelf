@@ -44,16 +44,11 @@ body[data-page="home"] .reading-room-hero::before {
     linear-gradient(100deg, rgba(37, 29, 25, .94) 0%, rgba(51, 38, 31, .82) 46%, rgba(47, 37, 31, .64) 100%),
     linear-gradient(0deg, rgba(39, 29, 24, .56), rgba(39, 29, 24, .08) 62%);
 }
-.home-fluid-canvas {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: .31;
+body[data-page="home"] .reading-room-hero > canvas[data-fx="fluid"] {
+  z-index: 0 !important;
+  opacity: .28;
   mix-blend-mode: screen;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 body[data-page="home"] .home-action-primary {
   border-color: var(--poet-marigold);
@@ -311,7 +306,6 @@ body[data-page="home"] .home-story:nth-child(4n + 3) { transform-origin: 90% 20%
   transition-delay: 115ms;
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-fluid-canvas { display: none !important; }
   .essay-card,
   .home-story,
   .discovery-group,
@@ -387,7 +381,6 @@ body[data-page="home"] .footer-bottom { border-color: rgba(231, 206, 166, .25); 
 
 /* Keep the copy and image tones readable when the viewport narrows. */
 @media (max-width: 760px) {
-  .home-fluid-canvas { display: none; }
   body[data-page="home"] .home-invitation { min-height: 20rem; }
   body[data-page="home"] .home-featured-empty { width: 100%; }
 }
