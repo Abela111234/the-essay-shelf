@@ -63,10 +63,10 @@ test('standalone HTTP server responds with pages, SEO endpoints and baseline sec
   // The Node reference server runs alongside the complete suite in CI.
   // Give process scheduling and SQLite's first-run initialization a little
   // more room than the original five-second local-only budget.
-  for (let attempt = 0; attempt < 150; attempt += 1) {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
     if (child.exitCode !== null) assert.fail(`HTTP server exited before becoming ready. Output: ${output}`);
     try {
-      health = await fetch(`${origin}/healthz`, { signal: AbortSignal.timeout(200) });
+      health = await fetch(`${origin}/healthz`, { signal: AbortSignal.timeout(250) });
       break;
     } catch {
       await delay(100);
