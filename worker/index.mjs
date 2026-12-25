@@ -428,6 +428,9 @@ async function createContact(request, env) {
   const email = safeText(form.get('email'), 254, 'Email address', { min: 5 });
   const message = safeText(form.get('message'), 3_000, 'Message', { min: 10 });
   if (!isEmail(email)) throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
+  if (!await verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_contact')) {
+    throw Object.assign(new Error('Please complete the spam check before sending your message.'), { status: 403 });
+  }
   const [emailEnc, messageEnc] = await Promise.all([encryptPrivate(email, env), encryptPrivate(message, env)]);
   const now = nowIso();
   await dbRun(env.DB, `INSERT INTO contact_messages (id,sender_email_enc,message,status,created_at,updated_at)
@@ -444,6 +447,9 @@ async function createRemovalRequest(request, env) {
   const message = safeText(form.get('message'), 3_000, 'Message', { min: 10 });
   const slug = safeText(form.get('slug'), 100, 'Essay slug', { optional: true });
   if (!isEmail(email)) throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
+  if (!await verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_removal')) {
+    throw Object.assign(new Error('Please complete the spam check before sending your request.'), { status: 403 });
+  }
   const essay = slug ? await dbFirst(env.DB, "SELECT id,submission_id FROM published_essays WHERE slug=? AND visibility='published'", slug) : null;
   const [emailEnc, messageEnc] = await Promise.all([encryptPrivate(email, env), encryptPrivate(message, env)]);
   const now = nowIso();
@@ -1095,7 +1101,11 @@ async function publicRoute(request, env, url, ctx) {
     const related = await dbAll(env.DB, `SELECT id,slug,title,category,university,country,application_year,attribution,contributor_note,
       substr(essay_text,1,320) AS excerpt,published_at FROM published_essays
       WHERE visibility='published' AND category=? AND id<>? ORDER BY published_at DESC LIMIT 3`, essay.category, essay.id);
-    return htmlResponse(renderEssay(essay, related, { baseUrl, preview: false }), 200, { 'cache-control': 'public,max-age=60' });
+    const turnstileSiteKey = env.TURNSTILE_SITE_KEY || '';
+    const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
+    return htmlResponse(renderEssay(essay, related, {
+      baseUrl, preview: false, turnstileSiteKey, turnstileEnabled,
+    }), 200, { 'cache-control': 'no-store' });
   }
   if (request.method === 'GET' && path === '/contribute') {
     return htmlResponse(renderContribute({
@@ -1110,7 +1120,11 @@ async function publicRoute(request, env, url, ctx) {
   if (request.method === 'POST' && path === '/api/removal-requests') return createRemovalRequest(request, env);
   if (request.method === 'GET' && SITE_PAGES.includes(path.slice(1))) {
     const key = path.slice(1);
-    return htmlResponse(renderInfoPage(key, { baseUrl, preview: false, uploadsEnabled: false }), 200, { 'cache-control': 'public,max-age=300' });
+    const turnstileSiteKey = env.TURNSTILE_SITE_KEY || '';
+    const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
+    return htmlResponse(renderInfoPage(key, {
+      baseUrl, preview: false, uploadsEnabled: false, turnstileSiteKey, turnstileEnabled,
+    }), 200, { 'cache-control': key === 'contact' ? 'no-store' : 'public,max-age=300' });
   }
   return null;
 }
