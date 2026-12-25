@@ -1,4 +1,6 @@
 ---
+import { Picture } from 'astro:assets';
+import collectionHeroImage from '../../../taylor-D9_QOTmbFAg-unsplash.jpg';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageContainer from '../../components/PageContainer.astro';
 import SearchableSelect from '../../components/SearchableSelect.astro';
@@ -49,6 +51,20 @@ const activeFilters = [
 ---
 <SiteLayout title="Browse college application essays" description="Read college application essays shared by their authors. Search by topic, university, country and application year." active="essays" interactive={true}>
   <section class="page-hero compact-hero library-hero library-hero-with-image full-bleed">
+    <div class="library-hero-media" aria-hidden="true">
+      <Picture
+        src={collectionHeroImage}
+        alt=""
+        width={1920}
+        height={1280}
+        widths={[800, 1280, 1920]}
+        sizes="100vw"
+        formats={['avif', 'webp']}
+        class="library-hero-photo"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </div>
     <PageContainer className="library-hero-copy">
       <p class="eyebrow">The collection</p>
       <h1>Browse college<br /><em>application essays.</em></h1>

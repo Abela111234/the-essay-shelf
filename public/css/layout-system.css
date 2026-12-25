@@ -208,7 +208,7 @@ main .form-section {
   padding-inline: var(--layout-gutter);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 54.0625rem) {
   body[data-page="home"] .reading-room-hero-content {
     grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
     gap: var(--layout-space-48);

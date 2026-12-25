@@ -1,71 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { runInNewContext } from 'node:vm';
 
-const experienceScript = await readFile(new URL('../public/js/experience.js', import.meta.url), 'utf8');
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-const createNavigationHarness = ({ page, direction, initialPage = 'contribute' }) => {
-  const listeners = new Map();
-  const scrollCalls = [];
-  const document = {
-    documentElement: {
-      dataset: { astroTransition: direction },
-      classList: { remove() {} },
-    },
-    body: { dataset: { page: initialPage } },
-    querySelector(selector) {
-      return selector === 'meta[name="tes-page"]' ? { content: page } : null;
-    },
-    addEventListener(name, listener) {
-      listeners.set(name, listener);
-    },
-  };
-  const window = {
-    scrollTo(options) {
-      scrollCalls.push(options);
-    },
-  };
+test('header logo, Home navigation item and footer brand use a fresh document navigation', async () => {
+  const layout = await read('../src/layouts/SiteLayout.astro');
 
-  runInNewContext(experienceScript, { document, window });
-  return { document, listeners, scrollCalls };
-};
-
-test('Astro after-swap restores the incoming page identity before page-specific behavior runs', () => {
-  const { document, listeners, scrollCalls } = createNavigationHarness({
-    page: 'home',
-    direction: 'forward',
-  });
-
-  listeners.get('astro:after-swap')();
-
-  assert.equal(document.body.dataset.page, 'home');
-  assert.equal(scrollCalls.length, 1);
-  assert.equal(scrollCalls[0].top, 0);
-  assert.equal(scrollCalls[0].left, 0);
-  assert.equal(scrollCalls[0].behavior, 'instant');
+  assert.match(layout, /class="brand" data-header-logo data-astro-reload href="\/" /);
+  assert.match(layout, /data-astro-reload=\{item\.key === 'home' \? '' : undefined\}/);
+  assert.match(layout, /class="footer-brand" data-astro-reload href="\/">/);
+  assert.doesNotMatch(layout, /meta name="tes-page"/);
 });
 
-test('returning to Home through browser Back preserves Astro scroll restoration', () => {
-  const { document, listeners, scrollCalls } = createNavigationHarness({
-    page: 'home',
-    direction: 'back',
-  });
+test('homepage two-column hero starts only after its stacked-layout breakpoint', async () => {
+  const layout = await read('../public/css/layout-system.css');
 
-  listeners.get('astro:after-swap')();
-
-  assert.equal(document.body.dataset.page, 'home');
-  assert.equal(scrollCalls.length, 0);
+  assert.match(layout, /@media \(min-width: 54\.0625rem\)\s*\{\s*body\[data-page="home"\] \.reading-room-hero-content/);
+  assert.doesNotMatch(layout, /@media \(min-width: 640px\)\s*\{\s*body\[data-page="home"\] \.reading-room-hero-content/);
 });
 
-test('non-home navigation updates page identity without forcing a scroll reset', () => {
-  const { document, listeners, scrollCalls } = createNavigationHarness({
-    page: 'contribute',
-    direction: 'forward',
-  });
+test('essays page uses the new ladder photograph through Astro responsive image processing', async () => {
+  const page = await read('../src/pages/essays/index.astro');
+  const theme = await read('../public/css/poetcore.css');
+  const premium = await read('../public/css/premium-experience.css');
 
-  listeners.get('astro:after-swap')();
-
-  assert.equal(document.body.dataset.page, 'contribute');
-  assert.equal(scrollCalls.length, 0);
+  assert.match(page, /import \{ Picture \} from 'astro:assets'/);
+  assert.match(page, /import collectionHeroImage from '\.\.\/\.\.\/\.\.\/taylor-D9_QOTmbFAg-unsplash\.jpg'/);
+  assert.match(page, /src=\{collectionHeroImage\}/);
+  assert.match(page, /widths=\{\[800, 1280, 1920\]\}/);
+  assert.match(theme, /\.library-hero-media \.library-hero-photo img/);
+  assert.doesNotMatch(premium, /The essay catalogue heading is intentionally flat/);
 });
