@@ -14,7 +14,7 @@
 - [x] Resend outbox adapter, HTML/plain-text templates, retries and admin requeue path.
 - [x] Strict nonce-based CSP for dynamic HTML plus strict Cloudflare `_headers` CSP for prerendered static pages; no `unsafe-inline`/`unsafe-eval`.
 - [x] Three Cloudflare CLI modes: local development, non-indexed staging and production.
-- [x] 67 automated tests pass in CI (Quality run #116, 2026-12-25).
+- [x] 68 automated tests pass in CI (Quality run #123, 2026-12-25).
 - [x] Type-scale/spacing/font-role/image/orphaned-class/component design source audit passes.
 - [x] D1 SQL source audit passes; every production prepared query binds values.
 - [x] Astro type check: 47 files, 0 errors/warnings/hints (CI).
