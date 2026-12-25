@@ -256,9 +256,13 @@
 
   const initialiseReveals = () => {
     const targets = document.querySelectorAll(
-      '[data-reveal], .site-footer, .discovery-group, .browse-layout, .form-page .form-aside, .form-page .form-section, main .prose-block, main .related-section, main .removal-box'
+      '[data-reveal], .site-footer, .discovery-group, .discovery-link, .browse-layout, .essay-card, .home-story, .form-page .form-aside, .form-page .form-section, main .prose-block, main .related-section, main .removal-box'
     );
     targets.forEach((element) => {
+      const siblingTargets = Array.from(element.parentElement?.children || [])
+        .filter((sibling) => sibling.matches('[data-reveal], .discovery-group, .discovery-link, .essay-card, .home-story, .form-section, .prose-block, .related-section, .removal-box'));
+      const siblingIndex = siblingTargets.indexOf(element);
+      if (siblingIndex >= 0) element.dataset.revealOrder = String(siblingIndex % 3);
       element.classList.remove('tes-revealed');
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         element.classList.remove('tes-reveal-pending');
@@ -319,7 +323,7 @@
   const initialiseMagneticButtons = (signal) => {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches
       || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const buttons = Array.from(document.querySelectorAll('.home-action-primary, .home-invitation-link, .submit-button'));
+    const buttons = Array.from(document.querySelectorAll('.home-action-primary, .home-action-secondary, .home-invitation-link, .submit-button, .button-primary, .nav-cta'));
     const classes = [
       'tes-magnet-x-neg2', 'tes-magnet-x-neg1', 'tes-magnet-x-pos1', 'tes-magnet-x-pos2',
       'tes-magnet-y-neg2', 'tes-magnet-y-neg1', 'tes-magnet-y-pos1', 'tes-magnet-y-pos2',
