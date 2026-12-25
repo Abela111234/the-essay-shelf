@@ -599,6 +599,15 @@ test('native Workers rate limiting blocks matching requests before reaching the 
   assert.equal(modelCalls,0);
 });
 
+test('Worker copyright fallback includes an action-bound removal form',async()=>{
+  const response=await worker.fetch(new Request(`${ORIGIN}/copyright`),env,{waitUntil(){}});
+  const html=await response.text();
+  assert.equal(response.status,200);
+  assert.match(html,/id="removal-form"/);
+  assert.match(html,/data-action="tes_removal"/);
+  assert.match(html,/challenges.cloudflare.com\/turnstile\/v0\/api.js/);
+});
+
 test('matching page stays unavailable until matching is explicitly enabled and the collection is large enough',async()=>{
   const unavailable=await worker.fetch(new Request(`${ORIGIN}/match`),makeEnv(d1),{waitUntil(){}});
   const html=await unavailable.text();
