@@ -671,15 +671,15 @@ html[data-tes-intro="pending"] .site-header [data-header-logo] {
   opacity: 1;
 }
 
-/* The intro is painted above the already-loaded page. Two immutable triangles
-   meet along one diagonal seam, then move only with transforms. */
+/* The intro sits above the already-loaded page. Two equal solid panels
+   meet at a sharp horizontal seam and leave only through vertical transforms. */
 .tes-intro-overlay {
   position: fixed;
   z-index: 1000;
   inset: 0;
   display: none;
   overflow: hidden;
-  background: #101d28;
+  background: transparent;
   pointer-events: auto;
   isolation: isolate;
 }
@@ -690,31 +690,24 @@ html[data-tes-intro="pending"] body[data-page="home"] .tes-intro-overlay {
 
 .tes-intro-panel {
   position: absolute;
-  inset: 0;
+  inset-inline: 0;
+  z-index: 1;
   background: #101d28;
   will-change: transform;
 }
 
 .tes-intro-panel-a {
-  z-index: 1;
-  clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%);
+  top: 0;
+  bottom: auto;
+  height: 50%;
+  border-bottom: 1px solid rgba(255, 250, 238, .72);
 }
 
 .tes-intro-panel-b {
-  z-index: 1;
-  clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+  top: 50%;
+  bottom: 0;
+  height: auto;
 }
-
-@media (min-width: 481px) and (max-width: 899px) {
-  .tes-intro-panel-a { clip-path: polygon(0 0, 70% 0, 30% 100%, 0 100%); }
-  .tes-intro-panel-b { clip-path: polygon(70% 0, 100% 0, 100% 100%, 30% 100%); }
-}
-
-@media (max-width: 480px) {
-  .tes-intro-panel-a { clip-path: polygon(0 0, 84% 0, 16% 100%, 0 100%); }
-  .tes-intro-panel-b { clip-path: polygon(84% 0, 100% 0, 100% 100%, 16% 100%); }
-}
-
 .tes-intro-logo {
   position: absolute;
   z-index: 2;
