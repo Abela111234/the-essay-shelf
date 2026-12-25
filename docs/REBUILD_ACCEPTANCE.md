@@ -1,7 +1,7 @@
 # Rebuild brief — line-by-line acceptance report
 
 **Review date:** 25 December 2026  
-**Evidence:** GitHub Actions Quality run #116 on PR #12, current repository source, Node test suite, configuration/design/SQL audits and Cloudflare build.  
+**Evidence:** GitHub Actions Quality run #123 on PR #12, head commit `c09ef68a582c46ed415f3648836af72859082eef`; Node test suite, configuration/design/SQL audits, Cloudflare build and isolated D1 migration checks.
 **Important:** the passing CI run is not a Lighthouse report, live Cloudflare service test, penetration test or formal accessibility certification.
 
 | # | Required condition | Result | Evidence / remaining qualification |
@@ -17,11 +17,11 @@
 
 ## Latest verified CI run
 
-[Quality run #116 — successful](https://github.com/Abela111234/the-essay-shelf/actions/runs/51697696590)
+[Quality run #123 — successful](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473)
 
 ```text
 Astro diagnostics                  47 files, 0 errors, 0 warnings, 0 hints
-Node tests                         67 passed, 0 failed
+Node tests                         68 passed, 0 failed
 Cloudflare/config audit            passed
 Design audit                       passed
 D1 SQL audit                       passed
