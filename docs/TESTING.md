@@ -1,31 +1,36 @@
 # Testing and quality assurance
 
-## Executed checks
+## Latest verified CI run
 
-| Command | Latest result | Purpose |
+**GitHub Actions Quality run #116** on PR #12, commit `f7a043947a65ea9f07da001a4b46f5a0f98644b4`, completed successfully on 25 December 2026.
+
+[Open the CI run](https://github.com/Abela111234/the-essay-shelf/actions/runs/51697696590)
+
+| Check | Latest result | Scope |
 |---|---|---|
-| `node --test` | 49 passed, 0 failed | 25 local reference tests + 24 Cloudflare Worker adapter tests |
-| `node scripts/check-config.mjs` | Passed | Astro/Cloudflare config, mode separation, secrets boundary and routes |
-| `node scripts/audit-design.mjs` | Passed | 1.25 type scale, two font roles, 8px derived spacing, motion, sized Astro images, orphaned CSS/Astro component audit |
-| `node scripts/audit-d1.mjs` | Passed | Fixed SQL / bind policy check |
-| `python3 -m py_compile scripts/backup.py scripts/restore.py` | Previously passed | Python backup/restore syntax |
+| Astro diagnostics | **47 files, 0 errors, 0 warnings, 0 hints** | Astro routes and components |
+| Node test suite | **67 passed, 0 failed** | Reference app and Cloudflare Worker adapter |
+| `scripts/check-config.mjs` | **Passed** | Cloudflare config, bindings, modes, route and security assertions |
+| `scripts/audit-design.mjs` | **Passed** | Type scale, two font roles, 8 px rhythm, reduced motion, image rules, unused CSS/component checks |
+| `scripts/audit-d1.mjs` | **Passed** | Fixed SQL strings and mandatory D1 parameter binding |
+| `npm run cf:build` | **Passed** | Cloudflare CLI build in isolated development mode |
+| Local D1 migration verification | **Passed: 0001, 0002, 0003** | Ephemeral local database; no live D1 was modified |
 
-Node reports an experimental warning for `node:sqlite`; it is used only in the local reference/test adapter.
+The full `npm run check` chain passed. The Cloudflare build completed, generated the SSR Worker/assets and optimized responsive imagery. The CI migration step used a fresh local D1 UUID and applied all three migrations successfully.
 
 ## Test coverage
 
-The existing 25-test Node suite remains intact. It covers migration constraints, encryption, the contribution path, anonymous attribution, upload validation/quarantine, Turnstile fail-closed behavior, origin/CSRF, private data handling, reviewer permissions, approval/publish separation, under-18 hold, sessions, role management, removals, SEO output, semantic form basics and the local HTTP server.
+The test suite covers migration constraints, private-data encryption, the contribution path, anonymous attribution, input bounds and email validation, Turnstile fail-closed behavior, exact-Origin/CSRF checks, private data handling, reviewer permissions, approval/publish separation, under-18 hold, sessions, role management, rights/removal requests, SEO output, semantic form basics and the local HTTP server.
 
-The 24 Worker tests cover D1 migration, rendered public routes, parameterized university filters and SQL injection attempts, local origins, health/robots/sitemap, staging indexing protection, text-only submission, Turnstile fail-closed, idempotency, no production file uploads, HEAD behavior, email templates, outbox idempotency, honeypots, Access JWT/role scope, first-admin bootstrap, editorial publication, key rotation, private encryption, static `_headers` CSP, Cloudflare edge-cached Access JWKS and forced unknown-`kid` refresh.
+Worker adapter tests cover rendered public routes, parameterized filters and SQL injection attempts, health/robots/sitemap, staging indexing protection, text-only submissions, Turnstile Siteverify, invalid action tokens, idempotency, production upload refusal, HEAD behavior, email templates/outbox idempotency, honeypots, Access JWT/role scope, first-admin bootstrap, editorial publication, removal state transitions, key rotation, private encryption, CSP headers, Access JWKS caching, native rate-limit rejection and the protected Worker copyright fallback.
 
-Worker tests execute the real D1 SQL migration using a SQLite-backed D1-compatible adapter. External Access JWKS, Turnstile Siteverify and Resend API calls are mocked. This checks application logic but is not the Cloudflare workerd runtime.
+Worker tests execute the D1 SQL migrations through a SQLite-backed D1-compatible adapter. External Access JWKS, Turnstile Siteverify and Resend API requests are mocked. This verifies application logic, not live Cloudflare services.
 
 ## Source audits
 
 ### Design audit
 
 `node scripts/audit-design.mjs` checks:
-
 - Eight exact type tokens in a 1.25 progression.
 - Only the two intended font-family tokens.
 - Font-size values reference the eight tokens.
@@ -37,26 +42,29 @@ Worker tests execute the real D1 SQL migration using a SQLite-backed D1-compatib
 - No public image bypass or unreferenced image asset.
 - Every Astro component is used.
 
-This cannot determine whether all natural-language copy is rhetorically necessary. That still requires editorial review.
+It cannot determine whether every sentence or every visual gap is editorially necessary. That still needs human review.
 
 ### SQL audit
 
-`node scripts/audit-d1.mjs` scans production and reference data-access files for SQL in interpolated template literals and assembled where-clause fragments. It asserts fixed SQL text, rejects interpolated SQL and assembled predicates, and requires every production D1 `prepare()` statement (including constant visibility filters) to call `.bind(...)`.
+`node scripts/audit-d1.mjs` scans production and reference data-access files for SQL in interpolated template literals and assembled where-clause fragments. It rejects interpolated SQL and assembled predicates, and requires every production D1 `prepare()` statement (including constant visibility filters) to call `.bind(...)`.
 
-## Not yet run
+## Not yet verified
 
-- `astro check` / Astro build: packages absent due npm registry DNS failure.
-- `cf build`, `cf dev` workerd and Cloudflare deploy dry-run: `cf` package unavailable for installation.
-- Real D1 migration, Access authentication, Turnstile verification, Resend delivery, Cron execution and R2: no external account/resources/credentials.
-- Lighthouse and Core Web Vitals: no Lighthouse run. Do not infer a score from a successful source audit.
-- Full screen-reader/keyboard audit and independent WCAG review: not completed.
+- Lighthouse Performance, Accessibility, Best Practices or SEO scores: **not run**. No before/after score is claimed.
+- Real-browser console and network checks on every route: not run.
+- Live Turnstile Siteverify with real staging/production keys: not run; test requests use a mocked Siteverify service.
+- Real WAF rule behavior, high-volume abuse/load tests, Access, Resend delivery and scheduled trigger behavior: require staging/account verification.
+- Actual `cf dev` request handling against workerd: not run. The Cloudflare build itself did pass.
+- Manual keyboard/screen-reader review, independent WCAG 2.2 AA review and penetration testing: not completed.
 
-## Running all checks after install
+## Re-running the checks
 
-Use Node 22.22+ and install dependencies, then:
+Use Node 22.23.4 or newer and install dependencies:
 
 ```bash
+npm install
 npm run check
+npm run cf:build
 ```
 
-The top-level script runs Astro type checking, the complete test suite, configuration audit, design audit and SQL audit.
+The top-level `npm run check` runs Astro diagnostics, the complete Node test suite, Cloudflare/config assertions, the design audit and the SQL audit. The CI workflow separately builds the Cloudflare Worker and verifies migrations against a disposable local D1 database.
