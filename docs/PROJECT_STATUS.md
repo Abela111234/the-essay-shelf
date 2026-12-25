@@ -1,14 +1,20 @@
 # Project status
 
-**Last updated:** 2026-12-21  
-**Stage:** A — source implementation and local verification; no remote activation  
+**Last updated:** 2026-12-25  
+**Stage:** Existing staging environment is separate; Poetcore refinement is in draft PR #12 and is not deployed  
 **Current build target:** Astro 7.5.2 + Cloudflare Workers + D1  
-**Redesign branch:** `redesign/editorial-experience`  
-**Current automated test result:** 50 passed, 0 failed
+**Refinement branch:** `refinement/poetcore-fluid-security`  
+**Latest automated test result:** 67 passed, 0 failed (Quality run #116)
 
 ## Product direction
 
 The Essay Shelf is a free, author-respecting library of authentic college application essays voluntarily shared by their authors. It is not an admissions prediction service, essay-writing agency, ranking platform or social network. The public redesign puts the student's story and its own context first.
+
+## Current Poetcore refinement — 25 December 2026
+
+Draft PR [#12](https://github.com/Abela111234/the-essay-shelf/pull/12) adds a warm paper/ink palette, category-specific accents, textured differentiated dark bands, proportionate empty states, responsive card/focus/hover behavior, asymmetric reveal timing and homepage-only pointer-driven fluid. The current branch is CI-green (Astro, 67 tests, config/design/SQL audits, Cloudflare build and isolated local D1 migration checks). It has not been merged or deployed.
+
+Turnstile verification is action-bound on contribution, matching, contact and rights/removal writes. Submission and matching use native Workers Rate Limiting bindings plus D1 backstops. The dashboard widgets/keys and WAF rules still need owner setup. Lighthouse and manual browser/accessibility checks remain unverified.
 
 ## Public experience delivered
 
