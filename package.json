@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "15.0.0",
+    "@dilukangelo/fluidkit": "0.5.0",
     "astro": "7.5.2"
   },
   "devDependencies": {
