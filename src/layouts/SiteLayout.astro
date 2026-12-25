@@ -13,9 +13,10 @@ interface Props {
   noindex?: boolean;
   interactive?: boolean;
   turnstile?: boolean;
+  ogType?: 'website' | 'article';
   jsonLd?: Record<string, unknown>;
 }
-const { title, description, active = '', canonical, noindex = false, interactive = false, turnstile = false, jsonLd } = Astro.props;
+const { title, description, active = '', canonical, noindex = false, interactive = false, turnstile = false, ogType = 'website', jsonLd } = Astro.props;
 const baseUrl = String(Astro.site || 'https://theessayshelf.org').replace(/\/$/, '');
 const canonicalUrl = canonical || `${baseUrl}${Astro.url.pathname}`;
 const absoluteLogo = new URL(logo.src, Astro.url).href;
@@ -58,13 +59,17 @@ const navItems = [
     <title>{title} · The Essay Shelf</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex,nofollow" /> : <link rel="canonical" href={canonicalUrl} />}
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="The Essay Shelf" />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={`${title} · The Essay Shelf`} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={absoluteLogo} />
+    <meta property="og:image:alt" content="The Essay Shelf brand mark" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={`${title} · The Essay Shelf`} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absoluteLogo} />
     <link rel="icon" href={emblem.src} type="image/webp" />
     <link rel="stylesheet" href="/css/site.css" />
     <link rel="stylesheet" href="/css/redesign.css" />
@@ -74,6 +79,7 @@ const navItems = [
     <link rel="stylesheet" href="/css/visual-refinements.css" />
     <link rel="stylesheet" href="/css/layout-system.css" />
     <link rel="stylesheet" href="/css/premium-experience.css" />
+    <link rel="stylesheet" href="/css/poetcore.css" />
     {turnstile && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
     {jsonLd && <script type="application/ld+json" nonce={Astro.locals.cspNonce} set:html={schemaText} />}
   </head>
