@@ -13,7 +13,8 @@ const essayParagraphs = essay
   : [];
 const baseUrl = String(env.PUBLIC_BASE_URL || 'https://theessayshelf.org').replace(/\/$/, '');
 const turnstileSiteKey = String(env.TURNSTILE_SITE_KEY ?? '');
-const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
+const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
+const turnstileEnabled = Boolean(turnstileSiteKey && turnstileSecretConfigured);
 const shareUrl = `${baseUrl}/essays/${encodeURIComponent(essay?.slug ?? '')}`;
 const articleSchema = essay ? {
   '@context': 'https://schema.org',
