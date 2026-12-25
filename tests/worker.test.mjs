@@ -913,6 +913,7 @@ test('editorial approval and publication are separate; publication creates a pub
     form.set('slug', slug);
     form.set('email', 'reader@example.test');
     form.set('message', message);
+    form.set('cf-turnstile-response', 'test-turnstile-removal-token');
     const response = await worker.fetch(formRequest('/api/removal-requests', form), env, { waitUntil() {} });
     assert.equal(response.status, 201);
     return d1.sqlite.prepare('SELECT id FROM removal_requests ORDER BY created_at DESC LIMIT 1').get().id;
