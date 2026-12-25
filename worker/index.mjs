@@ -38,6 +38,85 @@ const CAPABILITIES = {
   administrator: new Set(['submission:read','note:create','status:update','essay:publish','essay:unpublish','submission:assign','submission:tag','team:manage','audit:read','guardian:verify']),
 };
 const SITE_PAGES = ['about','guidelines','privacy','copyright','contact'];
+const PUBLIC_FORM_SCHEMAS = Object.freeze({
+  submission: Object.freeze({
+    contactEmail: { required: true, max: 254 },
+    title: { required: true, max: MAX_TITLE_CHARS },
+    category: { required: true, max: 80 },
+    essayText: { required: true, max: MAX_ESSAY_CHARS },
+    attributionType: { required: true, max: 30 },
+    ageGroup: { required: true, max: 30 },
+    consent: { required: true, max: 8, values: ['yes'] },
+    thirdPartyCheck: { required: true, max: 8, values: ['yes'] },
+    idempotencyKey: { required: true, max: 100 },
+    consentVersion: { required: true, max: 80 },
+    university: { max: 140 },
+    universityOther: { max: 140 },
+    country: { max: 90 },
+    countryOther: { max: 90 },
+    applicationYear: { max: 4 },
+    applicationPrompt: { max: 600 },
+    contributorNote: { max: MAX_CONTRIBUTOR_NOTE_CHARS },
+    attributionName: { max: MAX_PUBLIC_NAME_CHARS },
+    website: { max: 2048 },
+    'cf-turnstile-response': { max: 2048 },
+    originalFile: { type: 'file' },
+  }),
+  matching: Object.freeze({
+    description: { required: true, max: MATCHING_MAX_QUERY_CHARS },
+    website: { max: 2048 },
+    'cf-turnstile-response': { max: 2048 },
+  }),
+  contact: Object.freeze({
+    email: { required: true, max: 254 },
+    message: { required: true, max: 3000 },
+    website: { max: 2048 },
+    'cf-turnstile-response': { max: 2048 },
+  }),
+  removal: Object.freeze({
+    email: { required: true, max: 254 },
+    message: { required: true, max: 3000 },
+    slug: { max: 100 },
+    website: { max: 2048 },
+    'cf-turnstile-response': { max: 2048 },
+  }),
+});
+
+function assertPublicFormSchema(form, schemaName) {
+  const schema = PUBLIC_FORM_SCHEMAS[schemaName];
+  if (!schema) throw new Error('Unknown public form schema.');
+
+  for (const [name, value] of form.entries()) {
+    const rule = schema[name];
+    if (!rule) {
+      throw Object.assign(new Error('The submitted form contains an unexpected field. Please refresh and try again.'), { status: 400 });
+    }
+    if (form.getAll(name).length !== 1) {
+      throw Object.assign(new Error('The submitted form contains a repeated field. Please review it and try again.'), { status: 400 });
+    }
+    if (rule.type === 'file') {
+      if (!value || typeof value !== 'object' || !Number.isFinite(Number(value.size))) {
+        throw Object.assign(new Error('The submitted file field is invalid.'), { status: 400 });
+      }
+      continue;
+    }
+    if (typeof value !== 'string' || value.length > rule.max) {
+      throw Object.assign(new Error('One or more submitted fields have an invalid value or exceed the allowed length.'), { status: 400 });
+    }
+    if (rule.values && !rule.values.includes(value)) {
+      throw Object.assign(new Error('One or more submitted fields contain an unsupported value.'), { status: 400 });
+    }
+  }
+
+  for (const [name, rule] of Object.entries(schema)) {
+    if (!rule.required) continue;
+    const value = form.get(name);
+    if (typeof value !== 'string' || !value.trim()) {
+      throw Object.assign(new Error('Please complete all required fields and try again.'), { status: 400 });
+    }
+  }
+}
+
 const encoder = new TextEncoder();
 
 const dbFirst = (db, sql, ...values) => db.prepare(sql).bind(...values).first();
@@ -321,6 +400,7 @@ async function createSubmission(request, env, ctx) {
   assertOrigin(request, env);
   const form = await readForm(request);
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true, reference: 'TES-RECEIVED' }, 202);
+  assertPublicFormSchema(form, 'submission');
   // A stable form key must be checked before one-time Turnstile verification and
   // rate limiting. This lets a contributor safely retry after a lost response.
   const idempotencyKey = safeText(form.get('idempotencyKey'), 100, 'Submission key', { min: 24 });
@@ -425,6 +505,7 @@ async function createContact(request, env) {
   if (!await rateLimit(env.DB, request, env, 'contact', 5, 60)) return publicJson({ error: 'Too many messages. Try again later.' }, 429);
   const form = await readForm(request);
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true }, 202);
+  assertPublicFormSchema(form, 'contact');
   const email = safeText(form.get('email'), 254, 'Email address', { min: 5 });
   const message = safeText(form.get('message'), 3_000, 'Message', { min: 10 });
   if (!isEmail(email)) throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
@@ -443,6 +524,7 @@ async function createRemovalRequest(request, env) {
   if (!await rateLimit(env.DB, request, env, 'removal', 5, 60)) return publicJson({ error: 'Too many requests. Try again later.' }, 429);
   const form = await readForm(request);
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true }, 202);
+  assertPublicFormSchema(form, 'removal');
   const email = safeText(form.get('email'), 254, 'Email address', { min: 5 });
   const message = safeText(form.get('message'), 3_000, 'Message', { min: 10 });
   const slug = safeText(form.get('slug'), 100, 'Essay slug', { optional: true });
@@ -482,6 +564,7 @@ async function createMatchingRequest(request, env) {
   }
   const form = await readForm(request, 8 * 1024);
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true, matches: [] }, 202);
+  assertPublicFormSchema(form, 'matching');
   const description = requireMeaningfulText(
     safeText(form.get('description'), MATCHING_MAX_QUERY_CHARS, 'Description', { min: 40 }),
     'Description', { minLettersOrNumbers: 24, minDistinct: 6, maxDominantShare: 0.7 },
