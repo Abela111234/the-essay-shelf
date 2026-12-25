@@ -62,12 +62,10 @@ export default defineConfig(({ mode, isPreview }) => {
         SUBMISSION_RATE_LIMITER: bindings.rateLimit({
           namespace: '867530901',
           simple: { limit: 3, period: 60 },
-          scope: 'global',
         }),
         MATCHING_RATE_LIMITER: bindings.rateLimit({
           namespace: '867530902',
           simple: { limit: 6, period: 60 },
-          scope: 'global',
         }),
       }
     : {};
