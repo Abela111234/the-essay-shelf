@@ -8,11 +8,12 @@ TES accepts anonymous public contributions and exposes published essays to anony
 
 ### Input validation and request handling
 
-- Contributor fields have server-side type, syntax, enumeration, length and range validation.
+- Public submission, matching, contact and rights/removal requests pass through explicit server-side field schemas that reject unknown/repeated fields, non-string values in text fields and over-limit values. Field-specific semantic validation also checks email syntax, category/attribution allowlists, meaningful text, consent and year ranges.
 - Request body size is capped before `formData()` parsing.
 - Unsupported content types are rejected with 415; malformed forms return safe 400 responses.
 - Idempotency keys prevent a retry after an ambiguous client response from creating a second submission.
-- Honeypot checks, HMAC rate limits and Turnstile server-side Siteverify are implemented.
+- Honeypot checks, exact-Origin checks and server-side Turnstile Siteverify are implemented on all public write endpoints: submissions (`tes_contribute`), matching (`tes_match`), contact (`tes_contact`) and removal requests (`tes_removal`). Hostname and expected action are checked, and verification fails closed.
+- Submissions and matching also use separate native Workers Rate Limiting bindings keyed by host, action and client IP. These native counters are approximate and location-local by default. D1's HMAC/IP counters remain as a second backstop; contact/removal use D1 rate limits plus Turnstile.
 - Under-18 submissions are held from approval until an administrator records the additional permission check with an audit note.
 
 ### SQL injection prevention
@@ -83,13 +84,13 @@ Production upload is rejected. The Worker has no R2 public bucket or document ac
 - `npm run audit:design`: type/spacing/font role rules, reduced motion, no inline styles, raw image elements, public image bypasses or orphaned CSS/components.
 - `npm run audit:d1`: fixed SQL/mandatory `.bind(...)` parameter-binding source audit.
 
-The tests verify CSP headers and origin rejection but do not replace a live browser CSP report-only review, penetration test or Cloudflare staging security assessment.
+The latest CI run #123 passed 68 tests, Astro diagnostics (47 files, 0 warnings/errors/hints), configuration/design/SQL audits, a Cloudflare Worker build and local D1 migration verification. These do not replace a live browser CSP report-only review, penetration test or Cloudflare staging security assessment.
 
 ## Residual risks and verification still required
 
-1. Cloudflare Access, D1, Turnstile, Resend and scheduled triggers have not been configured or tested against a real account.
-2. The Cloudflare `cf` CLI / workerd bundle has not run in this environment because npm registry DNS failed.
-3. Rate limits currently use D1-backed counters. Monitor query load and abuse; evaluate a stronger edge rate limiter if actual traffic warrants it.
+1. Staging D1, the staging Worker and staging Vectorize resource have already been provisioned in the existing project. Turnstile widgets/secrets, dashboard WAF rate-limit rules, production resources/Access, Resend and scheduled-trigger behavior still require owner configuration and live staging/production verification.
+2. The pinned `cf` CLI dependency installed successfully in CI and `cf build --mode development` passed. A live `cf dev` workerd request/response session has not yet been run.
+3. Native Worker rate-limit bindings are configured for submission and matching, with D1 backstops. They are approximate and location-local by default, not a globally exact counter. Dashboard WAF rate-limiting rules still need to be configured and verified against real traffic.
 4. Workers Free CPU limits may be tight for some JWT, crypto and rendering requests. Measure staging requests before assuming Free is sufficient.
 5. No independent penetration test, high-volume load test, formal WCAG 2.2 AA audit or Lighthouse score has been produced.
 6. Production encryption keys and previous-key retention need restricted operational ownership and a tested recovery procedure.

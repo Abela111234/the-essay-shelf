@@ -8,7 +8,7 @@ Stage A does not create remote resources, upload secrets, modify public DNS, pur
 
 - Node.js 22.23.4 or newer (`.nvmrc`).
 - npm dependencies installed from a network-connected environment.
-- Cloudflare `cf` CLI 1.2.0 (pinned in `package.json`). This project uses `cloudflare.config.ts`, not a Wrangler config.
+- Cloudflare `cf` CLI 1.4.0 (pinned in `package.json`). This project uses `cloudflare.config.ts`, not a Wrangler config.
 - A separate `.env` for local/production CLI configuration and `.dev.vars` for local Worker secrets. Both are ignored by Git. The existing staging D1 UUID is preconfigured as a non-secret resource identifier in `cloudflare.config.ts`.
 
 ```bash
@@ -49,7 +49,7 @@ The development and production D1 UUIDs are supplied through ignored `.env` as `
 1. Create or select the Cloudflare account. Set account access, billing limits and recovery contacts.
 2. Use the existing remote staging D1 database `tes-staging` (UUID is preconfigured in `cloudflare.config.ts`). Do **not** create a duplicate. Only if intentionally replacing it, create a new database and override `TES_STAGING_D1_DATABASE_ID` in ignored `.env`.
 3. Apply any pending migrations with `npm run cf:d1:migrate:staging`. The script asks you to type `tes-staging` before modifying the remote database. Migrations `0001` through `0003` were successfully applied on 2026-12-24.
-4. Create a staging Turnstile widget for the exact staging hostname. Configure public `TURNSTILE_SITE_KEY` and private `TURNSTILE_SECRET_KEY` for the staging Worker.
+4. Create a staging Turnstile widget for the exact staging hostname. Configure public `TURNSTILE_SITE_KEY` and private `TURNSTILE_SECRET_KEY` for the staging Worker. The widget actions are `tes_contribute`, `tes_match`, `tes_contact` and `tes_removal`; the Worker checks both the verified hostname and the expected action.
 5. Create a Cloudflare Access application for `/admin*` and `/api/admin/*` on the staging hostname. Require MFA where available. Set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` for staging.
 6. Configure the staging `PUBLIC_BASE_URL` and `EMAIL_FROM`. Keep indexing disabled in the staging configuration. Use a non-production sender/provider key or disable email until intentionally tested.
 7. Build/deploy only after explicit authorization:
@@ -81,6 +81,20 @@ cf workers secrets update BOOTSTRAP_ADMIN_EMAIL --worker the-essay-shelf
 8. Verify D1 migrations and production Worker configuration. Run `npm run cf:deploy` only after the staging result is approved and the user explicitly authorizes deployment.
 9. Bootstrap the first admin with the temporary Access allow rule and `BOOTSTRAP_ADMIN_EMAIL`; remove that secret and narrow the Access allow policy once the first active administrator is created.
 10. Verify sender SPF/DKIM and add DMARC only after sender alignment is confirmed. Monitor delivery failures and outbox retries.
+
+## Public abuse protection and Cloudflare dashboard steps
+
+The Worker config defines separate native Workers Rate Limiting bindings:
+- submissions: 3 requests per 60 seconds per IP and Cloudflare location;
+- matching: 6 requests per 60 seconds per IP and Cloudflare location.
+
+The bindings use stable namespaces and a host/action/IP key. Cloudflare's native limiter is approximate and location-local by default; do not describe it as one globally exact counter. D1 keyed-IP counters remain a second backstop (3 submissions/hour and 12 matching requests/15 minutes). A native binding error fails closed in staging/production. The Worker also checks the Turnstile Siteverify response server-side for the expected action before accepting the relevant write or invoking matching AI.
+
+The following actions still belong in the Cloudflare dashboard and are not completed by a repository commit:
+1. Create separate Turnstile widgets for the exact production and staging hostnames. Use the four action names above and copy each site's public sitekey and private secret into the matching Worker environment.
+2. Set `TURNSTILE_SITE_KEY` as a plain-text Worker variable and `TURNSTILE_SECRET_KEY` as a Worker secret in both environments. Never commit the secret.
+3. Add dashboard WAF/Rate Limiting rules for `/api/submissions`, `/api/match`, `/api/contact` and `/api/removal-requests`. These edge rules complement the native Worker binding and D1 backstop; set thresholds to fit the account's traffic and Turnstile behavior.
+4. Test valid/invalid tokens, wrong action/hostname, replayed tokens and rate-limit responses on staging before enabling any production write flow.
 
 ## CSP and Turnstile
 

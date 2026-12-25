@@ -43,8 +43,15 @@ interface VectorizeIndex {
   describe(): Promise<{ dimensions: number; metric: string }>;
 }
 
+interface WorkersRateLimitBinding {
+  limit(input: { key: string }): Promise<{ success: boolean }>;
+}
+
 interface Env {
   DB: D1Database;
+  SUBMISSION_RATE_LIMITER?: WorkersRateLimitBinding;
+  MATCHING_RATE_LIMITER?: WorkersRateLimitBinding;
+  RATE_LIMIT_REQUIRED: string;
   ASSETS?: { fetch(request: Request): Promise<Response> };
   PUBLIC_BASE_URL: string;
   PUBLIC_INDEXING_ENABLED: string;

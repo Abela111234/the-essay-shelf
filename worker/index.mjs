@@ -38,6 +38,79 @@ const CAPABILITIES = {
   administrator: new Set(['submission:read','note:create','status:update','essay:publish','essay:unpublish','submission:assign','submission:tag','team:manage','audit:read','guardian:verify']),
 };
 const SITE_PAGES = ['about','guidelines','privacy','copyright','contact'];
+const PUBLIC_FORM_SCHEMAS = Object.freeze({
+  submission: Object.freeze({
+    contactEmail: { max: 254, label: 'Email address' },
+    title: { max: MAX_TITLE_CHARS, label: 'Essay title' },
+    category: { max: 80, label: 'Essay category' },
+    essayText: { max: MAX_ESSAY_CHARS, label: 'Essay text' },
+    attributionType: { max: 30 },
+    ageGroup: { max: 30 },
+    consent: { max: 8, values: ['yes'] },
+    thirdPartyCheck: { max: 8, values: ['yes'] },
+    idempotencyKey: { max: 100 },
+    consentVersion: { max: 80 },
+    university: { max: 140 },
+    universityOther: { max: 140 },
+    country: { max: 90 },
+    countryOther: { max: 90 },
+    applicationYear: { max: 4 },
+    applicationPrompt: { max: 600 },
+    contributorNote: { max: MAX_CONTRIBUTOR_NOTE_CHARS },
+    attributionName: { max: MAX_PUBLIC_NAME_CHARS, label: 'Display name' },
+    website: { max: 2048 },
+    'cf-turnstile-response': { max: 2048 },
+    originalFile: { type: 'file' },
+  }),
+  matching: Object.freeze({
+    description: { max: MATCHING_MAX_QUERY_CHARS, label: 'Description' },
+    website: { max: 2048 },
+    'cf-turnstile-response': { max: 2048 },
+  }),
+  contact: Object.freeze({
+    email: { max: 254, label: 'Email address' },
+    message: { max: 3000, label: 'Message' },
+    website: { max: 2048 },
+    'cf-turnstile-response': { max: 2048 },
+  }),
+  removal: Object.freeze({
+    email: { max: 254 },
+    message: { max: 3000 },
+    slug: { max: 100 },
+    website: { max: 2048 },
+    'cf-turnstile-response': { max: 2048 },
+  }),
+});
+
+function assertPublicFormSchema(form, schemaName) {
+  const schema = PUBLIC_FORM_SCHEMAS[schemaName];
+  if (!schema) throw new Error('Unknown public form schema.');
+
+  for (const [name, value] of form.entries()) {
+    const rule = schema[name];
+    if (!rule) {
+      throw Object.assign(new Error('The submitted form contains an unexpected field. Please refresh and try again.'), { status: 400 });
+    }
+    if (form.getAll(name).length !== 1) {
+      throw Object.assign(new Error('The submitted form contains a repeated field. Please review it and try again.'), { status: 400 });
+    }
+    if (rule.type === 'file') {
+      if (!value || typeof value !== 'object' || !Number.isFinite(Number(value.size))) {
+        throw Object.assign(new Error('The submitted file field is invalid.'), { status: 400 });
+      }
+      continue;
+    }
+    const label = rule.label || name;
+    if (typeof value !== 'string' || value.length > rule.max) {
+      throw Object.assign(new Error(`${label} is invalid or exceeds the allowed length.`), { status: 400 });
+    }
+    if (rule.values && !rule.values.includes(value)) {
+      throw Object.assign(new Error(`${label} contains an unsupported value.`), { status: 400 });
+    }
+  }
+
+}
+
 const encoder = new TextEncoder();
 
 const dbFirst = (db, sql, ...values) => db.prepare(sql).bind(...values).first();
@@ -170,6 +243,28 @@ async function readForm(request, maxBytes = MAX_FORM_BYTES) {
   }
 }
 
+async function enforceEdgeRateLimit(request, env, bindingName, action) {
+  const binding = env[bindingName];
+  if (!binding?.limit) {
+    if (env.RATE_LIMIT_REQUIRED === 'true') {
+      throw Object.assign(new Error('Request protection is temporarily unavailable. Please try again later.'), { status: 503 });
+    }
+    // Local development and offline tests retain the D1-backed rate limiter.
+    return true;
+  }
+  const ip = request.headers.get('cf-connecting-ip');
+  if (!ip) {
+    throw Object.assign(new Error('Request protection could not identify this connection.'), { status: 503 });
+  }
+  const hostname = new URL(request.url).hostname;
+  try {
+    const result = await binding.limit({ key: `${hostname}:${action}:${ip}` });
+    return result?.success === true;
+  } catch {
+    throw Object.assign(new Error('Request protection is temporarily unavailable. Please try again later.'), { status: 503 });
+  }
+}
+
 async function rateLimit(db, request, env, action, max, windowMinutes) {
   const ip = request.headers.get('cf-connecting-ip') || 'missing-cloudflare-ip';
   const subjectHash = await hmacHex(`${action}:${ip}`, env.EMAIL_HASH_KEY);
@@ -181,7 +276,7 @@ async function rateLimit(db, request, env, action, max, windowMinutes) {
   return Number(result.meta?.changes || 0) > 0;
 }
 
-async function verifyTurnstile(token, request, env) {
+async function verifyTurnstile(token, request, env, expectedAction = 'tes_contribute') {
   if (!token || !env.TURNSTILE_SECRET_KEY) return false;
   try {
     const payload = new URLSearchParams({
@@ -197,7 +292,7 @@ async function verifyTurnstile(token, request, env) {
     if (result.success !== true) return false;
     const hostname = new URL(request.url).hostname;
     if (result.hostname !== hostname) return false;
-    if (result.action !== 'tes_contribute') return false;
+    if (result.action !== expectedAction) return false;
     return true;
   } catch { return false; }
 }
@@ -299,12 +394,16 @@ async function createSubmission(request, env, ctx) {
   assertOrigin(request, env);
   const form = await readForm(request);
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true, reference: 'TES-RECEIVED' }, 202);
+  assertPublicFormSchema(form, 'submission');
   // A stable form key must be checked before one-time Turnstile verification and
   // rate limiting. This lets a contributor safely retry after a lost response.
   const idempotencyKey = safeText(form.get('idempotencyKey'), 100, 'Submission key', { min: 24 });
   if (!/^[A-Za-z0-9_-]{24,100}$/.test(idempotencyKey)) throw Object.assign(new Error('Refresh the form and try again.'), { status: 400 });
   const previous = await dbFirst(env.DB, 'SELECT response_json FROM idempotency_records WHERE key=?', idempotencyKey);
   if (previous) return publicJson(JSON.parse(previous.response_json), 200);
+  if (!await enforceEdgeRateLimit(request, env, 'SUBMISSION_RATE_LIMITER', 'submission')) {
+    return publicJson({ error: 'Too many submissions from this connection. Please try again later.' }, 429);
+  }
   if (!await rateLimit(env.DB, request, env, 'submission', 3, 60)) {
     return publicJson({ error: 'Too many submissions from this connection. Please try again later.' }, 429);
   }
@@ -400,9 +499,13 @@ async function createContact(request, env) {
   if (!await rateLimit(env.DB, request, env, 'contact', 5, 60)) return publicJson({ error: 'Too many messages. Try again later.' }, 429);
   const form = await readForm(request);
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true }, 202);
+  assertPublicFormSchema(form, 'contact');
   const email = safeText(form.get('email'), 254, 'Email address', { min: 5 });
   const message = safeText(form.get('message'), 3_000, 'Message', { min: 10 });
   if (!isEmail(email)) throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
+  if (!await verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_contact')) {
+    throw Object.assign(new Error('Please complete the spam check before sending your message.'), { status: 403 });
+  }
   const [emailEnc, messageEnc] = await Promise.all([encryptPrivate(email, env), encryptPrivate(message, env)]);
   const now = nowIso();
   await dbRun(env.DB, `INSERT INTO contact_messages (id,sender_email_enc,message,status,created_at,updated_at)
@@ -415,10 +518,14 @@ async function createRemovalRequest(request, env) {
   if (!await rateLimit(env.DB, request, env, 'removal', 5, 60)) return publicJson({ error: 'Too many requests. Try again later.' }, 429);
   const form = await readForm(request);
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true }, 202);
+  assertPublicFormSchema(form, 'removal');
   const email = safeText(form.get('email'), 254, 'Email address', { min: 5 });
   const message = safeText(form.get('message'), 3_000, 'Message', { min: 10 });
   const slug = safeText(form.get('slug'), 100, 'Essay slug', { optional: true });
   if (!isEmail(email)) throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
+  if (!await verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_removal')) {
+    throw Object.assign(new Error('Please complete the spam check before sending your request.'), { status: 403 });
+  }
   const essay = slug ? await dbFirst(env.DB, "SELECT id,submission_id FROM published_essays WHERE slug=? AND visibility='published'", slug) : null;
   const [emailEnc, messageEnc] = await Promise.all([encryptPrivate(email, env), encryptPrivate(message, env)]);
   const now = nowIso();
@@ -443,15 +550,25 @@ async function createMatchingRequest(request, env) {
   if (env.ESSAY_MATCHING_ENABLED !== 'true' || !env.AI || !env.ESSAY_VECTORS) {
     return publicJson({ error: 'Personalized essay matching is being prepared. Browse the collection in the meantime.' }, 503);
   }
+  if (!await enforceEdgeRateLimit(request, env, 'MATCHING_RATE_LIMITER', 'essay_match')) {
+    return publicJson({ error: 'Too many matching requests. Please try again in a little while.' }, 429);
+  }
   if (!await rateLimit(env.DB, request, env, 'essay_match', 12, 15)) {
     return publicJson({ error: 'Too many matching requests. Please try again in a little while.' }, 429);
   }
   const form = await readForm(request, 8 * 1024);
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true, matches: [] }, 202);
+  assertPublicFormSchema(form, 'matching');
   const description = requireMeaningfulText(
     safeText(form.get('description'), MATCHING_MAX_QUERY_CHARS, 'Description', { min: 40 }),
     'Description', { minLettersOrNumbers: 24, minDistinct: 6, maxDominantShare: 0.7 },
   );
+  if (await countEmbeddedEssays(env.DB) < MATCHING_MIN_PUBLISHED_ESSAYS) {
+    return publicJson({ error: 'Personalized matching will open once enough published essays are ready.' }, 503);
+  }
+  if (!await verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_match')) {
+    throw Object.assign(new Error('Please complete the spam check before matching essays.'), { status: 403 });
+  }
   const matches = await matchPublicEssays(env, description);
   return publicJson({ ok: true, matches });
 }
@@ -1030,9 +1147,12 @@ async function publicRoute(request, env, url, ctx) {
   }
   if (request.method === 'GET' && path === '/match') {
     const indexedCount = env.AI && env.ESSAY_VECTORS ? await countEmbeddedEssays(env.DB) : 0;
+    const turnstileReady = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
     const enabled = env.ESSAY_MATCHING_ENABLED === 'true' && Boolean(env.AI && env.ESSAY_VECTORS)
-      && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS;
-    return htmlResponse(renderMatching({ enabled, baseUrl, preview: false }), 200, { 'cache-control': 'no-store' });
+      && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS && turnstileReady;
+    return htmlResponse(renderMatching({
+      enabled, turnstileSiteKey: env.TURNSTILE_SITE_KEY || '', baseUrl, preview: false,
+    }), 200, { 'cache-control': 'no-store' });
   }
   if (request.method === 'GET' && path === '/') {
     const results = await listPublished(env.DB, { page: 1, pageSize: 3 });
@@ -1058,7 +1178,11 @@ async function publicRoute(request, env, url, ctx) {
     const related = await dbAll(env.DB, `SELECT id,slug,title,category,university,country,application_year,attribution,contributor_note,
       substr(essay_text,1,320) AS excerpt,published_at FROM published_essays
       WHERE visibility='published' AND category=? AND id<>? ORDER BY published_at DESC LIMIT 3`, essay.category, essay.id);
-    return htmlResponse(renderEssay(essay, related, { baseUrl, preview: false }), 200, { 'cache-control': 'public,max-age=60' });
+    const turnstileSiteKey = env.TURNSTILE_SITE_KEY || '';
+    const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
+    return htmlResponse(renderEssay(essay, related, {
+      baseUrl, preview: false, turnstileSiteKey, turnstileEnabled,
+    }), 200, { 'cache-control': 'no-store' });
   }
   if (request.method === 'GET' && path === '/contribute') {
     return htmlResponse(renderContribute({
@@ -1073,7 +1197,11 @@ async function publicRoute(request, env, url, ctx) {
   if (request.method === 'POST' && path === '/api/removal-requests') return createRemovalRequest(request, env);
   if (request.method === 'GET' && SITE_PAGES.includes(path.slice(1))) {
     const key = path.slice(1);
-    return htmlResponse(renderInfoPage(key, { baseUrl, preview: false, uploadsEnabled: false }), 200, { 'cache-control': 'public,max-age=300' });
+    const turnstileSiteKey = env.TURNSTILE_SITE_KEY || '';
+    const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
+    return htmlResponse(renderInfoPage(key, {
+      baseUrl, preview: false, uploadsEnabled: false, turnstileSiteKey, turnstileEnabled,
+    }), 200, { 'cache-control': key === 'contact' ? 'no-store' : 'public,max-age=300' });
   }
   return null;
 }

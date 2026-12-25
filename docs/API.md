@@ -10,9 +10,10 @@ All API errors use JSON `{ "error": "..." }` with an appropriate HTTP status and
 | GET | `/essays` | Search, filters and pagination | Public |
 | GET | `/essays/:slug` | One published essay and related essays | Public |
 | GET | `/contribute` | Account-free text submission form | Public |
-| POST | `/api/submissions` | Submit essay and permission | Exact Origin + rate limit + Turnstile |
-| POST | `/api/contact` | Submit contact message | Exact Origin + rate limit |
-| POST | `/api/removal-requests` | Request essay removal | Exact Origin + rate limit |
+| POST | `/api/submissions` | Submit essay and permission | Exact Origin + native/D1 rate limit + Turnstile (`tes_contribute`) |
+| POST | `/api/match` | Find related published essays | Exact Origin + native/D1 rate limit + Turnstile (`tes_match`) |
+| POST | `/api/contact` | Submit contact message | Exact Origin + D1 rate limit + Turnstile (`tes_contact`) |
+| POST | `/api/removal-requests` | Request essay removal | Exact Origin + D1 rate limit + Turnstile (`tes_removal`) |
 | GET | `/sitemap.xml` | Published-only sitemap | Public |
 | GET | `/robots.txt` | Search crawler rules | Public |
 | GET | `/healthz` | D1 connectivity health check | Public; no private data |
@@ -23,14 +24,14 @@ Accepts `multipart/form-data` or URL-encoded text fields, with body bounded to 1
 
 Required: `contactEmail`, `title`, `category`, `essayText`, `attributionType`, `consent=yes`, `thirdPartyCheck=yes`, `idempotencyKey`, `cf-turnstile-response`. Optional: `university`, `country`, `applicationYear`, `applicationPrompt`, `contributorNote`, `attributionName`, `website` honeypot.
 
-The Worker validates lengths and values, returns an existing receipt for a previously accepted idempotency key, applies rate limiting, verifies Turnstile server-side, encrypts private values and records consent. A minor submission receives a pending additional-permission state and cannot be approved until an administrator records the permission check. A successful response returns a receipt/reference; it does not mean the essay was approved or published.
+The Worker first validates the submitted shape against the named contribution schema (field allowlist, single-valued fields, types and length bounds), then applies field-specific semantic checks, returns an existing receipt for a previously accepted idempotency key, applies the native Workers IP rate limit plus the D1 backstop, verifies Turnstile server-side for hostname and `tes_contribute` action, encrypts private values and records consent. A minor submission receives a pending additional-permission state and cannot be approved until an administrator records the permission check. A successful response returns a receipt/reference; it does not mean the essay was approved or published.
 
 Possible statuses: `201` accepted, `400` invalid form, `403` cross-origin/Turnstile failure, `413` body too large, `415` unsupported format/upload, `429` rate limit.
 
 ## Contact/removal
 
-- `POST /api/contact`: contact email and message; values are encrypted before persistence.
-- `POST /api/removal-requests`: reference/essay link, contact and message; private fields are encrypted. Completing a linked removal request unpublishes the corresponding essay and records an audit event.
+- `POST /api/contact`: contact email and message; values are encrypted before persistence. Requires the `tes_contact` Turnstile action and D1 rate limiting.
+- `POST /api/removal-requests`: reference/essay link, contact and message; private fields are encrypted. Requires the `tes_removal` Turnstile action and D1 rate limiting. Completing a linked removal request unpublishes the corresponding essay and records an audit event.
 
 ## Administrative pages
 
@@ -78,4 +79,4 @@ All admin POSTs require exact Origin and double-submit CSRF validation. A valid 
 | GET | `/match` | Matching interface; remains unavailable until matching is enabled and at least 18 public essays are indexed. |
 | POST | `/api/match` | Accept a short reader description and return up to five related published essays. |
 
-The endpoint is same-origin, rate-limited by a keyed hash of the visitor IP, and limited to 1,000 characters. The description is sent to Cloudflare Workers AI to create a query embedding. TES does not write it to D1, logs, audit events or Vectorize. Each returned vector ID is revalidated against D1; only essays that remain published and successfully embedded are returned. Similarity scores are not exposed.
+The endpoint is same-origin, guarded by the native Workers IP rate-limit binding (six requests per 60-second window per Cloudflare location) and a D1 keyed-hash backstop, and limited to 1,000 characters. Turnstile is verified server-side with the `tes_match` action before any embedding call. Submission uses a separate native limiter (three requests per 60-second window per Cloudflare location) plus a D1 backstop. The description is sent to Cloudflare Workers AI to create a query embedding. TES does not write it to D1, logs, audit events or Vectorize. Each returned vector ID is revalidated against D1; only essays that remain published and successfully embedded are returned. Similarity scores are not exposed.

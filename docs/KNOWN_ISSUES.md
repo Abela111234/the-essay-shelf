@@ -2,9 +2,9 @@
 
 ## Blocking verification before staging approval
 
-- The current environment has Node `v22.16.0`, while the repository requires Node `>=22.23.4`.
-- npm registry lookup failed (`EAI_AGAIN registry.npmjs.org`); package dependencies could not be installed.
-- Astro `check`/build, Cloudflare `cf build`, `cf dev` and actual workerd execution are not verified for the redesign branch.
+The earlier Node/npm installation blocker is resolved in CI. Branch-head Quality run #126 installed dependencies on the pinned Node 22.23.4 environment, passed Astro diagnostics (47 files, zero errors/warnings/hints), all 68 tests, the configuration/design/D1 audits, the Cloudflare Worker build and local migrations 0001–0003. Actual `cf dev` / workerd HTTP smoke testing and live Cloudflare bindings still need verification.
+
+- The current source changes are in draft PR #12. Cloudflare generated an isolated PR preview; it has not been promoted to the existing staging Worker or production.
 - No browser inspection of the new Astro output has been completed. Responsive layout, CSS columns, featured grid, menu behavior, text wrapping and overflow require fresh visual review.
 - `localStorage`, share-sheet, clipboard fallback, cross-tab update, menu dismissal and reading-progress behavior need browser tests.
 - No full keyboard-only, screen-reader, zoom or independent WCAG 2.2 AA assessment has been completed.
@@ -31,7 +31,7 @@
 
 ## Security and operations still requiring staging proof
 
-- No Cloudflare account, remote staging D1, Access application, Turnstile widget, Resend sender or production secret has been configured by this redesign work.
+- The existing staging D1 database, Vectorize index and staging Worker were provisioned/deployed on 2026-12-24 before this PR. The current PR changes have not been promoted to that Worker. Turnstile widgets/secrets, WAF rate-limit rules, production D1/Vectorize/Access, Resend sender configuration and live scheduled-trigger behavior still require owner setup and staging/production verification.
 - Real D1 migration semantics, backup/restore, concurrent admin transitions, outbox claiming, Access allow/deny, Turnstile replay/hostname checks and Resend delivery/retry behavior require staging verification.
 - Production resources, production D1, secrets, domain routing and DNS were not changed.
 

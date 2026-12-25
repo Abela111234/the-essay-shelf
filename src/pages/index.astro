@@ -157,4 +157,159 @@ const schema = {
       <a class="home-invitation-link" href="/contribute">Share your essay</a>
     </PageContainer>
   </section>
+
+  <script>
+    type FluidEffect = import('@elementalfx/fluid').Fluid;
+
+    let activeFluid: FluidEffect | null = null;
+    let activeController: AbortController | null = null;
+    let idlePause = 0;
+    let initToken = 0;
+    let fluidStarting = false;
+
+    const cleanupFluid = () => {
+      initToken += 1;
+      fluidStarting = false;
+      activeController?.abort();
+      activeController = null;
+      if (idlePause) window.clearTimeout(idlePause);
+      idlePause = 0;
+      activeFluid?.destroy();
+      activeFluid = null;
+    };
+
+    const initialiseFluid = async () => {
+      if (activeFluid || fluidStarting) return;
+      fluidStarting = true;
+      const token = initToken;
+      const hero = document.querySelector('.reading-room-hero');
+      if (!(hero instanceof HTMLElement)) {
+        fluidStarting = false;
+        return;
+      }
+
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+      const device = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+      const lowPower = (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 6)
+        || (device.deviceMemory !== undefined && device.deviceMemory <= 4)
+        || device.connection?.saveData === true;
+
+      if (motionPreference.matches || coarsePointer || window.innerWidth <= 760 || lowPower) {
+        fluidStarting = false;
+        return;
+      }
+
+      try {
+        const { createFluid } = await import('@elementalfx/fluid');
+        if (token !== initToken || !hero.isConnected || motionPreference.matches) {
+          fluidStarting = false;
+          return;
+        }
+
+        const fluid = createFluid(hero, {
+          mode: 'background',
+          preset: 'smoke',
+          colors: ['#C76B4A', '#D9A441', '#71856A'],
+          brightness: 0.14,
+          dyeDissipation: 2.2,
+          velocityDissipation: 1.25,
+          pressure: 0.78,
+          curl: 14,
+          splatRadius: 0.34,
+          splatForce: 780,
+          ambient: 0,
+          shading: 0.22,
+          opacity: 0.28,
+          quality: 'low',
+          interactive: false,
+          respectReducedMotion: true,
+          pauseOffscreen: true,
+          maxPixelRatio: 1.25,
+        });
+
+        activeFluid = fluid;
+        activeController = new AbortController();
+        const { signal } = activeController;
+        let previous: { x: number; y: number } | null = null;
+
+        // Background mode emits setup splashes; clear and pause before first paint.
+        fluid.pause();
+        fluid.clear();
+        const ready = await fluid.ready;
+        if (!ready || token !== initToken || !hero.isConnected || motionPreference.matches) {
+          fluid.destroy();
+          if (activeFluid === fluid) activeFluid = null;
+          fluidStarting = false;
+          return;
+        }
+
+        const pauseWhenIdle = () => {
+          if (idlePause) window.clearTimeout(idlePause);
+          idlePause = window.setTimeout(() => {
+            fluid.clear();
+            fluid.pause();
+            previous = null;
+            idlePause = 0;
+          }, 900);
+        };
+
+        fluidStarting = false;
+
+        hero.addEventListener('pointermove', (event) => {
+          if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+          const bounds = hero.getBoundingClientRect();
+          if (!bounds.width || !bounds.height) return;
+          const x = event.clientX - bounds.left;
+          const y = event.clientY - bounds.top;
+
+          if (!previous) {
+            previous = { x, y };
+            pauseWhenIdle();
+            return;
+          }
+
+          const dx = (x - previous.x) * 0.55;
+          const dy = (y - previous.y) * 0.55;
+          previous = { x, y };
+          pauseWhenIdle();
+          if (Math.hypot(dx, dy) < 1.5) return;
+
+          const colorIndex = (Math.floor(x / Math.max(1, bounds.width) * 3)
+            + Math.floor(y / Math.max(1, bounds.height) * 2)) % 3;
+          const colors = ['#C76B4A', '#D9A441', '#71856A'];
+          fluid.play();
+          fluid.splat(x, y, dx, dy, colors[colorIndex]);
+        }, { passive: true, signal });
+
+        hero.addEventListener('pointerleave', () => {
+          previous = null;
+          pauseWhenIdle();
+        }, { passive: true, signal });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            fluid.clear();
+            fluid.pause();
+            previous = null;
+          }
+        }, { signal });
+
+        motionPreference.addEventListener('change', (event) => {
+          if (event.matches) cleanupFluid();
+        }, { signal });
+      } catch {
+        // Unsupported WebGL2 / half-float render targets: keep the static hero.
+        cleanupFluid();
+      }
+    };
+
+    document.addEventListener('astro:before-swap', cleanupFluid);
+    document.addEventListener('astro:page-load', () => void initialiseFluid());
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => void initialiseFluid(), { once: true });
+    } else {
+      void initialiseFluid();
+    }
+  </script>
 </SiteLayout>

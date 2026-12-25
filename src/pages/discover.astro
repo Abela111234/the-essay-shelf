@@ -19,7 +19,7 @@ const hasAny = filters.categories.length + filters.countries.length + filters.un
       <div class="discovery-group discovery-group-wide">
         <div class="discovery-group-intro"><p class="eyebrow">Topics</p><h2>Browse by category</h2><p>Select a category to see matching essays.</p></div>
         <div class="discovery-link-grid">
-          {filters.categories.map((value) => <a class="discovery-link" href={filterUrl('category', value)}><span>{value}</span><span aria-hidden="true">↗</span></a>)}
+          {filters.categories.map((value) => <a class="discovery-link" data-theme={value} href={filterUrl('category', value)}><span>{value}</span><span aria-hidden="true">↗</span></a>)}
         </div>
       </div>
       <div class="discovery-group">

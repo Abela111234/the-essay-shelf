@@ -46,7 +46,7 @@ export function layout({ title, description, active = '', body, noindex = false,
 export function essayCard(essay) {
   const sub = [essay.university, essay.country, essay.application_year].filter(Boolean).map(escapeHtml).join(' · ');
   const excerpt = (essay.excerpt || essay.essay_text || '').replace(/\s+/g, ' ').trim();
-  return `<article class="essay-card"><div class="card-topline"><span class="eyebrow">${escapeHtml(essay.category)}</span><span class="card-arrow" aria-hidden="true">↗</span></div><h3><a href="/essays/${encodeURIComponent(essay.slug)}">${escapeHtml(essay.title)}</a></h3>${sub ? `<p class="essay-meta">${sub}</p>` : ''}<p class="essay-excerpt">${escapeHtml(excerpt.length > 190 ? `${excerpt.slice(0,187)}…` : excerpt)}</p><div class="card-foot"><span>${escapeHtml(essay.attribution)}</span><a href="/essays/${encodeURIComponent(essay.slug)}" aria-label="Read ${escapeHtml(essay.title)}">Read essay <span aria-hidden="true">→</span></a></div></article>`;
+  return `<article class="essay-card"><div class="card-topline"><span class="eyebrow" data-theme="${escapeHtml(essay.category)}">${escapeHtml(essay.category)}</span><span class="card-arrow" aria-hidden="true">↗</span></div><h3><a href="/essays/${encodeURIComponent(essay.slug)}">${escapeHtml(essay.title)}</a></h3>${sub ? `<p class="essay-meta">${sub}</p>` : ''}<p class="essay-excerpt">${escapeHtml(excerpt.length > 190 ? `${excerpt.slice(0,187)}…` : excerpt)}</p><div class="card-foot"><span>${escapeHtml(essay.attribution)}</span><a href="/essays/${encodeURIComponent(essay.slug)}" aria-label="Read ${escapeHtml(essay.title)}">Read essay <span aria-hidden="true">→</span></a></div></article>`;
 }
 
 export function renderHome(essays, { baseUrl = '', preview = isLocalPreview() } = {}) {
@@ -68,14 +68,16 @@ export function renderBrowse({ results, filters, query, baseUrl = '', preview = 
   return layout({ title:'Browse essays', description:'Search and explore authentic college application essays by topic, university, country and application year.', active:'essays', canonical:`${baseUrl || FALLBACK_BASE_URL}/essays`, body, baseUrl, preview });
 }
 
-export function renderMatching({ enabled = false, baseUrl = '', preview = isLocalPreview() } = {}) {
-  const matchingContent = enabled
+export function renderMatching({ enabled = false, turnstileSiteKey = '', baseUrl = '', preview = isLocalPreview() } = {}) {
+  const ready = Boolean(enabled && turnstileSiteKey);
+  const matchingContent = ready
     ? `<section class="matching-panel"><div><p class="eyebrow">A more personal way to browse</p><h2>What kind of perspective are you looking for?</h2><p>Describe a few experiences, interests, questions or themes. The shelf will look for public essays with related ideas.</p></div>
        <form id="matching-form" class="matching-form" action="/api/match" method="post">
          <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label>
          <label for="matching-description">Your description</label>
          <textarea id="matching-description" name="description" rows="6" required minlength="40" maxlength="1000" placeholder="I am interested in mathematics and community projects. I moved between schools and want to read about curiosity, adapting to change and finding direction…"></textarea>
          <p class="field-help">Please leave out names, email addresses and identifying details. Your description is sent to Cloudflare Workers AI for matching; TES does not save it.</p>
+         <div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-action="tes_match"></div>
          <button class="button button-primary" type="submit">Find related essays <span aria-hidden="true">→</span></button>
          <p id="matching-status" class="form-result" role="status" aria-live="polite"></p>
        </form>
@@ -89,18 +91,34 @@ export function renderMatching({ enabled = false, baseUrl = '', preview = isLoca
          </article>
        </template>
      </section>`
-    : `<section class="matching-unavailable"><p class="eyebrow">The collection is growing</p><h2>Personalized matching is not open yet.</h2><p>It will become available once at least 18 published essays are ready for matching. In the meantime, explore the library directly.</p><a class="button button-secondary" href="/essays">Browse the essays</a></section>`;
+    : `<section class="matching-unavailable"><p class="eyebrow">The collection is growing</p><h2>Personalized matching is not open yet.</h2><p>It will open when the collection is ready and the matching safeguards are configured. In the meantime, explore the library directly.</p><a class="button button-secondary" href="/essays">Browse the essays</a></section>`;
   const body = `<section class="page-hero compact-hero"><p class="eyebrow">Find a point of connection</p><h1>Some stories may feel <em>closer to yours.</em></h1><p>Share the perspective or ideas you want to explore. We look for essays with related themes and experiences, not score or judge your story.</p></section><section class="matching-shell">${matchingContent}</section>`;
   const base = baseUrl || FALLBACK_BASE_URL;
-  return layout({ title:'Find essays that connect', description:'Find public college application essays with themes, interests and experiences related to the perspective you describe.', active:'match', canonical:`${base}/match`, body, baseUrl:base, preview, noindex:!enabled });
+  return layout({
+    title:'Find essays that connect',
+    description:'Find public college application essays with themes, interests and experiences related to the perspective you describe.',
+    active:'match', canonical:`${base}/match`, body, baseUrl:base, preview, noindex:!ready,
+    extraHead: turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : '',
+  });
 }
 
-export function renderEssay(essay, related, { baseUrl = '', preview = isLocalPreview() } = {}) {
+export function renderEssay(essay, related, {
+  baseUrl = '', preview = isLocalPreview(), turnstileSiteKey = '', turnstileEnabled = Boolean(turnstileSiteKey),
+} = {}) {
   const meta = [essay.category, essay.university, essay.country, essay.application_year].filter(Boolean).map(escapeHtml).join(' · ');
-  const body = `<article class="reading-page"><a class="back-link" href="/essays">← Back to the shelf</a><header class="reading-header"><p class="eyebrow">${escapeHtml(essay.category)}</p><h1>${escapeHtml(essay.title)}</h1><p class="reading-meta">${meta}</p><p class="reading-author">Shared by <strong>${escapeHtml(essay.attribution)}</strong></p></header>${essay.contributor_note ? `<aside class="author-note"><span class="eyebrow">A note from the contributor</span><p>${escapeHtml(essay.contributor_note)}</p></aside>` : ''}<div class="essay-body">${escapeHtml(essay.essay_text)}</div><div class="reading-end"><span class="end-rule"></span><p>Thank you to the author for sharing this piece.</p><a href="/copyright">Read our approach to authorship and removal</a></div><section class="removal-box"><p class="eyebrow">A concern about this essay?</p><h2>Ask us to review or remove it.</h2><form id="removal-form"><label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label><input type="hidden" name="slug" value="${escapeHtml(essay.slug)}"/><label for="removal-email">Your email</label><input id="removal-email" name="email" type="email" required maxlength="254"/><label for="removal-message">What should we know?</label><textarea id="removal-message" name="message" rows="3" required minlength="10" maxlength="3000"></textarea><button class="button button-secondary" type="submit">Send a removal or rights request</button><div class="form-result" role="status" aria-live="polite"></div></form></section></article>${related.length ? `<section class="related-section"><div class="section-heading"><div><p class="eyebrow">Keep reading</p><h2>More from the shelf</h2></div><a href="/essays" class="text-link">Browse all →</a></div><div class="essay-grid">${related.map(essayCard).join('')}</div></section>` : ''}`;
+  const challenge = turnstileEnabled
+    ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-action="tes_removal"></div>`
+    : '<p class="field-help">Removal requests are temporarily unavailable while spam protection is configured.</p>';
+  const body = `<article class="reading-page"><a class="back-link" href="/essays">← Back to the shelf</a><header class="reading-header"><p class="eyebrow" data-theme="${escapeHtml(essay.category)}">${escapeHtml(essay.category)}</p><h1>${escapeHtml(essay.title)}</h1><p class="reading-meta">${meta}</p><p class="reading-author">Shared by <strong>${escapeHtml(essay.attribution)}</strong></p></header>${essay.contributor_note ? `<aside class="author-note"><span class="eyebrow">A note from the contributor</span><p>${escapeHtml(essay.contributor_note)}</p></aside>` : ''}<div class="essay-body">${escapeHtml(essay.essay_text)}</div><div class="reading-end"><span class="end-rule"></span><p>Thank you to the author for sharing this piece.</p><a href="/copyright">Read our approach to authorship and removal</a></div><section class="removal-box"><p class="eyebrow">A concern about this essay?</p><h2>Ask us to review or remove it.</h2><form id="removal-form"><label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label><input type="hidden" name="slug" value="${escapeHtml(essay.slug)}"/><label for="removal-email">Your email</label><input id="removal-email" name="email" type="email" required maxlength="254"/><label for="removal-message">What should we know?</label><textarea id="removal-message" name="message" rows="3" required minlength="10" maxlength="3000"></textarea>${challenge}<button class="button button-secondary" type="submit" ${turnstileEnabled ? '' : 'disabled'}>Send a removal or rights request</button><div class="form-result" role="status" aria-live="polite"></div></form></section></article>${related.length ? `<section class="related-section"><div class="section-heading"><div><p class="eyebrow">Keep reading</p><h2>More from the shelf</h2></div><a href="/essays" class="text-link">Browse all →</a></div><div class="essay-grid">${related.map(essayCard).join('')}</div></section>` : ''}`;
   const base = baseUrl || FALLBACK_BASE_URL;
   const articleSchema = { '@context':'https://schema.org', '@type':'Article', headline:essay.title, articleBody:essay.essay_text, ...(essay.attribution && essay.attribution !== 'Anonymous' ? {author:{'@type':'Person',name:essay.attribution}} : {}), publisher:{'@type':'Organization',name:SITE_NAME}, datePublished:essay.published_at, mainEntityOfPage:`${base}/essays/${encodeURIComponent(essay.slug)}` };
-  return layout({ title:essay.title, description:`Read “${essay.title}”, an authentic ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`, active:'essays', canonical:`${base}/essays/${encodeURIComponent(essay.slug)}`, body, baseUrl:base, preview, ogType:'article', extraHead:`<script type="application/ld+json">${jsonLd(articleSchema)}</script>` });
+  return layout({
+    title:essay.title,
+    description:`Read “${essay.title}”, an authentic ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`,
+    active:'essays', canonical:`${base}/essays/${encodeURIComponent(essay.slug)}`,
+    body, baseUrl:base, preview, ogType:'article',
+    extraHead: turnstileEnabled ? `<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><script type="application/ld+json">${jsonLd(articleSchema)}</script>` : `<script type="application/ld+json">${jsonLd(articleSchema)}</script>`,
+  });
 }
 
 export function renderContribute({ idempotencyKey = '', turnstileSiteKey = '', baseUrl = '', uploadsEnabled = true, submissionEnabled = true, preview = isLocalPreview() } = {}) {
@@ -123,7 +141,10 @@ const contentPages = {
   contact: { title:'A note is always welcome.', eyebrow:'Contact', intro:'Have a question about a submission, a correction or a possible collaboration? Send a note and we will respond as the project allows.', blocks:[['Email','For now, use the contact form below. A dedicated public email address will be added when the project’s email service is configured.']] }
 };
 
-export function renderInfoPage(key, { baseUrl = '', preview = isLocalPreview(), uploadsEnabled = true } = {}) {
+export function renderInfoPage(key, {
+  baseUrl = '', preview = isLocalPreview(), uploadsEnabled = true,
+  turnstileSiteKey = '', turnstileEnabled = Boolean(turnstileSiteKey),
+} = {}) {
   const page = contentPages[key];
   if (!page) return null;
   const pageBlocks = page.blocks.map(([heading, text]) => {
@@ -133,9 +154,21 @@ export function renderInfoPage(key, { baseUrl = '', preview = isLocalPreview(), 
     return [heading, text];
   });
   const blocks = pageBlocks.map(([heading, text])=>`<section class="prose-block"><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p></section>`).join('');
-  const contact = key === 'contact' ? `<form class="contact-form" id="contact-form"><label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label><label for="messageEmail">Email address</label><input id="messageEmail" name="email" type="email" required maxlength="254"/><label for="messageBody">Your message</label><textarea id="messageBody" name="message" rows="5" required maxlength="3000"></textarea><button class="button button-primary" type="submit">Send message</button><div class="form-result" role="status" aria-live="polite"></div></form>` : '';
-  const body = `<section class="page-hero compact-hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.intro)}</p></section><article class="prose-page">${blocks}${contact}</article>`;
-  return layout({ title:page.eyebrow, description:page.intro, active:key==='about'?'about':'', canonical:`${baseUrl || FALLBACK_BASE_URL}/${key}`, body, baseUrl, preview });
+  const contactProtection = turnstileEnabled
+    ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-action="tes_contact"></div>`
+    : '<p class="field-help">The contact form is temporarily unavailable while spam protection is configured.</p>';
+  const removalProtection = turnstileEnabled
+    ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-action="tes_removal"></div>`
+    : '<p class="field-help">Rights requests are temporarily unavailable while spam protection is configured.</p>';
+  const contact = key === 'contact' ? `<form class="contact-form" id="contact-form"><label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label><label for="messageEmail">Email address</label><input id="messageEmail" name="email" type="email" required maxlength="254"/><label for="messageBody">Your message</label><textarea id="messageBody" name="message" rows="5" required maxlength="3000"></textarea>${contactProtection}<button class="button button-primary" type="submit" ${turnstileEnabled ? '' : 'disabled'}>Send message</button><div class="form-result" role="status" aria-live="polite"></div></form>` : '';
+  const rightsRequest = key === 'copyright' ? `<form class="contact-form" id="removal-form" action="/api/removal-requests" method="post"><label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label><label for="removal-email">Email address</label><input id="removal-email" name="email" type="email" required maxlength="254"/><label for="removal-message">Essay URL and request details</label><textarea id="removal-message" name="message" rows="4" required minlength="10" maxlength="3000"></textarea>${removalProtection}<button class="button button-secondary" type="submit" ${turnstileEnabled ? '' : 'disabled'}>Send a rights request</button><div class="form-result" role="status" aria-live="polite"></div></form>` : '';
+  const body = `<section class="page-hero compact-hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.intro)}</p></section><article class="prose-page">${blocks}${contact}${rightsRequest}</article>`;
+  const base = baseUrl || FALLBACK_BASE_URL;
+  return layout({
+    title:page.eyebrow, description:page.intro, active:key==='about'?'about':'',
+    canonical:`${base}/${key}`, body, baseUrl:base, preview,
+    extraHead: ['contact','copyright'].includes(key) && turnstileEnabled ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : '',
+  });
 }
 
 export function renderAdminLogin({ csrf = '', error = '', preview = isLocalPreview() } = {}) {

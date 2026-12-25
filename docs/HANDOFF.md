@@ -1,28 +1,19 @@
 # Restart handoff
 
-## Current continuation checkpoint — 2026-12-24
+## Current continuation checkpoint — 2026-12-25
 
-This section supersedes older branch and staging instructions below.
+This section supersedes earlier branch, design and test-count instructions below.
 
-- Active branch: `main`.
-- PR [#11 — Build the foundations for anonymous essay matching](https://github.com/Abela111234/the-essay-shelf/pull/11) was squash-merged on 2026-12-24 as commit `843ddc06a554e175f678c407320c53120791a314`.
-- The latest feature-branch Quality workflow (#106) passed on `4e57cf856225193984f9d100607242e2677690c2`: Astro checks, project tests, configuration/design/SQL audits, Cloudflare Worker build, and isolated local D1 migration verification. The fix was to avoid TypeScript's literal-type narrowing on the configured matching flag.
-- Staging D1: `tes-staging`, UUID `b1c41bcd-9cac-4096-850a-6de6a8c613f4`; migrations `0001`–`0003` applied successfully on 2026-12-24.
-- Staging Vectorize index: `tes-essay-matching-staging`, 768 dimensions, cosine metric.
-- Staging Worker: `the-essay-shelf-staging`, deployed at https://the-essay-shelf-staging.abelsamuel835.workers.dev (version `f5ec839f-24b0-4efe-a639-5f3dd5b3ed88`).
-- Live staging smoke tests on 2026-12-24: `/healthz` HTTP 200; `/robots.txt` HTTP 200 with `Disallow: /`; `/match` HTTP 200 and renders the intended collection-growing state; same-origin `POST /api/match` HTTP 503 with the expected matching-disabled response. The `/match` page is noindex/non-interactive until the feature flag, resources and 18-indexed-essay threshold are satisfied.
-- There are currently no published essays in the matching corpus. The five-minute staging embedding schedule is configured, but real Workers AI embedding and Vectorize query/write behavior has not yet been exercised against essays.
-- Staging has `ESSAY_EMBEDDING_ENABLED=true`, `ESSAY_MATCHING_ENABLED=false`, and `PUBLIC_INDEXING_ENABLED=false`. Do not enable matching simply to make the smoke test pass.
-- Production is **not deployed**. The checked-in production config expects `TES_PRODUCTION_D1_DATABASE_ID`, and the production D1 database and Vectorize index have not been provisioned. Access and Turnstile values remain placeholders; production secrets and custom-domain/DNS setup have not been completed. Do not run a production deploy until those prerequisites are verified.
-- Production matching and embedding must remain disabled until production resources are configured, privacy/security checks are completed, and a real corpus is available. The public page can be present before then and should show the collection-growing state.
-
-### Next release steps
-
-1. Confirm the production Cloudflare account, custom domain and DNS ownership.
-2. Provision the production D1 database and matching Vectorize index; store the returned D1 UUID locally as `TES_PRODUCTION_D1_DATABASE_ID` in the ignored `.env`.
-3. Apply production migrations only after confirming the selected database UUID. Configure production Access, Turnstile and Worker secrets separately from staging.
-4. Run `npm run cf:deploy` only after the full production environment is ready. Keep the matching feature flag off; verify the public `/match` page and core reader routes before enabling anything.
-5. When the essay corpus exists, enable production embedding, confirm real AI/Vectorize indexing, and only then consider opening anonymous matching after at least 18 public essays are embedded.
+- Active refinement branch: `refinement/poetcore-fluid-security`.
+- Draft PR [#12 — Warm Poetcore redesign and public endpoint hardening](https://github.com/Abela111234/the-essay-shelf/pull/12) is open against `main`. It has not been merged or promoted to the existing staging Worker or production. Cloudflare automatically produced an isolated PR preview for an earlier commit.
+- Latest Quality workflow: [run #123 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473), commit `c09ef68a582c46ed415f3648836af72859082eef`.
+- Verified in that run: Astro diagnostics (47 files, 0 errors/warnings/hints), 68/68 tests, configuration audit, design audit, SQL audit, `cf build --mode development`, and all three migrations against a disposable local D1 database.
+- The design layer uses warm paper/ink and terracotta `#A34F36`, marigold `#D9A441`, rose `#96586B`, moss `#5B713F`, teal `#386E67` and plum `#775B82`. Existing asymmetric layout and licensed photography were retained.
+- Homepage-only fluid interaction uses `@elementalfx/fluid@0.1.1`, lazily imported, low quality, warm palette, pointer splats, idle pause/clear and reduced-motion/coarse-pointer/low-power fallbacks.
+- Public write endpoints now use action-bound server-side Turnstile verification: `tes_contribute`, `tes_match`, `tes_contact`, `tes_removal`. Submission and matching also use native Workers Rate Limiting bindings plus D1 backstops.
+- Cloudflare dashboard actions remain outstanding: create staging/production Turnstile widgets and keys; add WAF rate-limit rules; test real tokens and limits on staging. No production merge/deploy is authorized by this PR.
+- Lighthouse, real-browser console checks, manual keyboard/screen-reader review, independent WCAG review, penetration testing and real live-provider verification have not been run. Do not claim Lighthouse scores.
+- Existing staging resources/deployment noted below remain separate from this unmerged PR; the refinement branch has not been promoted to the existing staging Worker or production.
 
 
 ## Workspace
@@ -44,24 +35,28 @@ The Essay Shelf (TES) is a free student-led essay-publishing **website**, not a 
 
 Production submissions are text-only. Original uploads are deliberately rejected until the production private-storage and malware-scanning pipeline exists. Resend is an outbox adapter; real delivery requires verified credentials and sender DNS.
 
-## Latest verified state
+## Latest verified state — 25 December 2026
 
-- `node --test`: **49 passed, 0 failed** (25 Node reference + 24 Worker/D1-compatible tests).
-- `node scripts/check-config.mjs`: passed.
-- `node scripts/audit-design.mjs`: passed (1.25 scale, two type families, 8px rhythm, body/display role split, reduced motion, Astro images with dimensions/alt, body/display font role separation, no public image bypass, orphaned CSS selector or unreferenced Astro component).
-- `node scripts/audit-d1.mjs`: passed (static SQL source convention and `.bind(...)` helpers).
-- Worker tests execute the D1 migration SQL in a SQLite-compatible harness and mock Access JWKS, Turnstile Siteverify and Resend. They are not a workerd or live-provider test. Two tests assert JWKS edge-cache options and unknown-`kid` refresh behavior.
-- CSP tests assert strict directives, fresh per-response Web Crypto nonce and matching JSON-LD nonce, plus strict static `_headers` policy for prerendered pages. This is not a live browser CSP report.
-- Previous local backup restore passed SQLite integrity and foreign-key checks. This does not validate D1 restore.
-- `astro check`, Astro build, `cf build`, `cf dev`/workerd, Lighthouse and live Cloudflare integrations remain unrun because npm registry DNS failed and installed Node is below the declared minimum.
+- Draft PR [#12 — Warm Poetcore redesign and public endpoint hardening](https://github.com/Abela111234/the-essay-shelf/pull/12) remains open and unmerged.
+- Latest branch-head Quality workflow [#126 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51699235668), on head commit `f1891044de6b8f2c922e400ca6740a08e9db7969`.
+- Astro diagnostics: 47 files, 0 errors, 0 warnings, 0 hints.
+- Node tests: 68 passed, 0 failed.
+- Configuration audit, design audit and D1 SQL audit passed.
+- `cf build --mode development` passed.
+- Migrations `0001`, `0002`, `0003` passed against a disposable local D1 emulator; no live database was changed.
+- Public write schemas validate submission, matching, contact and rights/removal forms. Turnstile Siteverify checks success, hostname and action on all four paths. Submission and matching also have native Workers rate-limit bindings with D1 backstops.
+- The homepage fluid layer uses `@elementalfx/fluid@0.1.1`, lazy-loaded on the homepage only and disabled for reduced motion, coarse pointer, small screens and detected low-power devices.
+- Cloudflare generated an isolated PR preview automatically. It has not been promoted to the existing staging Worker or production; the existing staging Worker is a separate earlier deployment.
+- Dashboard tasks remain: Turnstile widgets/keys for staging and production, WAF rate-limit rules, and live staging verification.
+- Lighthouse, browser-console checks on every route, manual keyboard/screen-reader review, independent WCAG assessment, penetration testing, load testing and live provider checks remain unverified. No Lighthouse score is claimed.
 
 ## Immediate next actions
 
-1. In a network-connected environment with Node 22.22+, install the pinned direct dependencies and generate/commit the lockfile after reviewing it.
-2. Run `npm run check`, `npm run cf:build`, `npm run cf:dev`, and verify the actual Worker bundle/asset routing/D1 binding.
-3. Run local browser E2E and Lighthouse on the built site; do not infer a 90+ score from source audits.
-4. Only after separate authorization, create isolated remote staging resources and execute staging tests for Access, Turnstile, D1, Resend and recovery.
-5. Keep all purchases, DNS changes, remote secrets and public deployment behind explicit Stage B authorization.
+1. Complete Cloudflare dashboard Turnstile setup and WAF rate-limit rules for staging and production.
+2. Test the PR preview, then promote to the existing staging Worker only with owner authorization; exercise all public write paths and real challenge tokens there.
+3. Run mobile/desktop Lighthouse and route-by-route browser console/responsive checks. Record actual scores; do not infer them from CI.
+4. Request original TES desk/handwriting/books/study photos and an optional social-share image; retain current licensed photography until approved originals are available.
+5. Complete keyboard/screen-reader review, independent accessibility review and security/load testing before production promotion.
 
 ## Key files
 

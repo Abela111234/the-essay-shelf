@@ -1,40 +1,42 @@
 # Rebuild brief — line-by-line acceptance report
 
-**Review date:** 21 December 2026  
-**Evidence:** current source tree, `node --test`, `scripts/check-config.mjs`, `scripts/audit-design.mjs`, `scripts/audit-d1.mjs`.  
-**Important:** source audits and adapter tests do not substitute for an Astro production build, Cloudflare workerd execution, Lighthouse, or live service verification.
+**Review date:** 25 December 2026  
+**Evidence:** GitHub Actions Quality run #123 on PR #12, head commit `c09ef68a582c46ed415f3648836af72859082eef`; Node test suite, configuration/design/SQL audits, Cloudflare build and isolated D1 migration checks.
+**Important:** the passing CI run is not a Lighthouse report, live Cloudflare service test, penetration test or formal accessibility certification.
 
 | # | Required condition | Result | Evidence / remaining qualification |
 |---:|---|---|---|
-| 1 | Every font size traces back to the type scale | **Pass — source-audited** | Eight `--type-0` through `--type-7` tokens form an exact 1.25 progression from 16 px. All authored CSS `font-size` declarations must reference one of these tokens. `node scripts/audit-design.mjs` verifies it. Georgia is display-only; system UI is used for all reading/UI copy. |
-| 2 | Every spacing value traces back to the base spacing unit | **Pass — source-audited** | `--body-line = 16px × 1.5 = 24px`; `--space-unit = --body-line / 3 = 8px`. Margin, padding and gap declarations are required to use spacing tokens or `0`/`auto` layout resets. The audit verifies this. |
-| 3 | No unused/orphaned text, labels or leftover components | **Partial — source/layout audit** | Removed redundant quote mark, hero caption and placeholder band ornament. CSS class selectors are compared against source references; unused Astro components and unreferenced image assets are rejected. No orphaned CSS selectors/components were found. A static audit cannot prove every sentence is necessary; copy still needs a human editorial review before launch. |
-| 4 | All secrets stored through the Cloudflare secret manager, none in source | **Pass for repository handling; production provisioning pending** | No production secret values are present in source/config. Local `.env` and `.dev.vars` are ignored; example files contain placeholders. Production credentials are to be provisioned through `cf workers secrets update` (current `cf` CLI equivalent of `wrangler secret put`) after authorization. Unit tests contain dummy values only. |
-| 5 | Real CSP header is set and tested | **Pass — source and adapter-test verified; live Cloudflare response pending** | Dynamic Astro/Worker responses use a fresh Web Crypto nonce and strict allowlist. Prerendered static pages have a separate strict `public/_headers` CSP because static assets bypass request middleware. Tests assert both policies, nonce-to-JSON-LD matching, and absence of `unsafe-inline`, `unsafe-eval` and wildcard sources. Actual Cloudflare header delivery still requires `cf build`/workerd or staging. |
-| 6 | All D1 queries are parameterized | **Pass — source-audited and harness-tested** | Query strings are fixed; every production `prepare()` has an explicit `.bind(...)`, including constant visibility predicates. The source audit checks all production prepared statements and the D1-compatible integration test exercises filter injection attempts. A real Cloudflare D1 instance has not been created. |
-| 7 | Lighthouse Performance, Accessibility and Best Practices all score 90+ | **Not verified — no scores claimed** | Lighthouse was not run. Dependencies could not be installed and the current Node runtime is below the declared minimum. A live/deployed Lighthouse run is required; no score can be inferred from source checks or unit tests. |
-| 8 | Every image uses `astro:assets` and has explicit width/height | **Pass for rendered website images — source-audited** | Every authored webpage image is imported from `src/assets/brand` and rendered with Astro `Image` including explicit width, height and alt text. No raw `<img>` in Astro pages and no image files in `public/`. The favicon URL is derived from the same imported asset. The local Node reference adapter serves legacy asset aliases only; it is not the production image path. |
+| 1 | Every font size traces back to the type scale | **Pass — CI source audit** | Eight `--type-0` through `--type-7` tokens form an exact 1.25 progression. CSS font sizes must reference those tokens. Georgia remains display-only; the system sans stack is used for reading and UI copy. |
+| 2 | Every spacing value traces back to the base spacing unit | **Pass — CI source audit** | `--body-line = 16px × 1.5 = 24px`; `--space-unit = --body-line / 3 = 8px`. Margin, padding and gap declarations must use spacing tokens or `0`/`auto` resets. |
+| 3 | No unused/orphaned text, labels or leftover components | **Partial — automated audit plus editorial pass** | The oversized empty featured slot was compacted; empty/result states and layout rhythm were tightened; redundant ornament was removed; existing 12-column asymmetric composition was retained. CSS selectors/components/assets are checked for orphans. Automated checks cannot determine whether every sentence or whitespace gap is editorially necessary; final human copy review remains appropriate. |
+| 4 | All secrets stored through Cloudflare secret manager, none in source | **Pass for repository handling; provisioning pending** | No real production secret value is committed. Local secret files are ignored. Cloudflare secret bindings remain owner-operated and must be configured per environment; tests use dummy values. |
+| 5 | Real CSP header is set and tested | **Pass — source/test/build verified; live response review pending** | Dynamic Astro/Worker responses use per-response Web Crypto nonces and a strict allowlist. Prerendered files use a separate strict `public/_headers` policy. Tests assert both policies and reject `unsafe-inline`, `unsafe-eval` and wildcard sources. Cloudflare Worker build passed; a live browser/CSP report-only review has not been run. |
+| 6 | All D1 queries are parameterized | **Pass — CI SQL audit and tests** | Fixed SQL text and explicit `.bind(...)` are enforced across four production/reference data-access files. Filter-injection tests are included. CI applied migrations 0001–0003 to a disposable local D1 emulator; no live database was modified. |
+| 7 | Lighthouse Performance, Accessibility and Best Practices all score 90+ | **Not verified — no scores claimed** | Lighthouse has not been run. No before/after values can be reported. CI source checks and Worker builds do not imply a Lighthouse score. |
+| 8 | Every image uses `astro:assets` and has explicit dimensions/alt | **Pass — CI source audit** | Local photographic imagery remains in `src/assets/photography`; brand assets remain in `src/assets/brand`. Astro pages use `Image`/`Picture` with dimensions and alt text; background-only images use empty alt because they are decorative. CI design audit passed. |
 
-## Verification run on this revision
+## Latest verified CI run
+
+[Quality run #123 — successful](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473)
 
 ```text
-node --test                         49 passed, 0 failed
-node scripts/check-config.mjs       passed
-node scripts/audit-design.mjs       passed
-node scripts/audit-d1.mjs           passed
-python3 -m py_compile scripts/backup.py scripts/restore.py   passed
+Astro diagnostics                  47 files, 0 errors, 0 warnings, 0 hints
+Node tests                         68 passed, 0 failed
+Cloudflare/config audit            passed
+Design audit                       passed
+D1 SQL audit                       passed
+Cloudflare Worker build            passed
+Local D1 migrations                0001, 0002, 0003 passed
 ```
-
-The Node test runner emits an experimental warning for `node:sqlite`; SQLite is confined to the local reference/test adapter, not production D1 runtime.
 
 ## External verification still required
 
-- Install pinned dependencies using Node 22.22+; generate and review a lockfile.
-- Run `astro check`, `cf build`, `cf dev` and inspect the generated Worker/assets with workerd.
-- Test actual `_headers` behavior on the Cloudflare static asset path and CSP in a browser.
-- Execute the reader/contributor/editor journeys in browser E2E.
-- Run Lighthouse at mobile and desktop and verify Performance, Accessibility and Best Practices are each 90+.
-- Run keyboard/screen-reader and independent WCAG review.
-- Activate D1, Access, Turnstile and Resend only after explicit Stage B authorization; verify real service success/failure paths.
+- Run Lighthouse on mobile and desktop and record Performance, Accessibility, Best Practices and SEO scores.
+- Inspect browser console/network behavior on every route, including Turnstile and the homepage hero effect.
+- Complete keyboard/screen-reader testing and an independent WCAG 2.2 AA review.
+- Configure staging and production Turnstile widgets/keys and dashboard WAF rate-limit rules; verify valid, invalid, wrong-action, wrong-hostname, expired and replayed tokens on staging.
+- Verify native Workers Rate Limiting bindings and D1 backstops under realistic traffic. Native limits are approximate and location-local by default.
+- Test actual Access authentication, Resend delivery, scheduled embedding behavior and live Worker request handling.
+- Conduct independent penetration and high-volume abuse testing before describing the site as launch-ready.
 
-This acceptance report is intentionally candid: the source-level items above pass where stated, but the website is not certified or declared launch-ready until the external verification steps complete.
+The successful CI run is a meaningful source/build milestone. It does not certify the public site as launch-ready; live platform, browser, performance and accessibility checks remain.

@@ -1,10 +1,30 @@
-# Technical research report — 21 December 2026
+# Technical research report
 
-## Decision summary
+**Current update:** 25 December 2026. The initial architecture research below dates from 21 December and remains background, not a description of the latest visual/security state.
 
-The current production target is **Astro 7.5.2 + `@astrojs/cloudflare` 15.0.0 + Cloudflare `cf` CLI 1.2.0 + D1**, with `worker/index.mjs` implementing the protected API/admin operations and the same public presentation rendered in Astro. The existing Node/SQLite adapter remains a local reference harness and is not a production runtime.
+## Current refinement decisions
 
-This choice is driven by a website that is mainly long-form content, searchable published essays, account-free submissions and a small private editorial team. Astro can prerender stable information pages, render D1-backed pages on request and ship no hydrated UI framework. Cloudflare static assets serve build assets; SSR/API/admin routes receive security headers from their runtime code.
+- **Poetcore palette:** warm paper `#F7F2E9`, surface `#EFE7DB`, warm ink `#352D29`, terracotta `#A34F36`, marigold `#D9A441`, rose `#96586B`, moss `#5B713F`, teal `#386E67`, plum `#775B82`. The outer container and existing asymmetrical 12-column essay composition remain unchanged.
+- **Fluid hero:** `@elementalfx/fluid@0.1.1` is lazy-loaded on the homepage only. It is configured for a low-quality, warm-color background simulation that pauses and clears when pointer activity stops; it is skipped for reduced motion, coarse pointers, small viewports and detected low-power devices. Its upstream source and API were inspected before selection.
+- **Public abuse protection:** Turnstile Siteverify checks `success`, hostname and action on all public writes: `tes_contribute`, `tes_match`, `tes_contact`, `tes_removal`. Matching cannot reach Workers AI until a valid `tes_match` token is verified.
+- **Rate limiting:** separate native Workers Rate Limiting bindings protect submission and matching, with D1 HMAC/IP counters retained as a second backstop. Native counters are approximate and location-local by default; dashboard WAF rules remain owner configuration.
+- **CSP:** the strict existing policy remains in place. ElementalFX sets individual canvas style properties rather than a style attribute string; no `unsafe-inline` exception was added.
+- **Photography:** current licensed photos remain. No generated “authentic” stock scenes were introduced; original TES photography is requested separately.
+
+## Current verification
+
+[GitHub Actions Quality run #123](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473) passed on 25 December 2026:
+- Astro diagnostics: 47 files, 0 errors/warnings/hints.
+- Node tests: 68 passed, 0 failed.
+- Config, design and D1 SQL audits passed.
+- Cloudflare Worker build passed.
+- Migrations 0001–0003 passed against a disposable local D1 database.
+
+Lighthouse, real-browser console checks, live Turnstile/Access/Resend/WAF behavior, independent accessibility review and penetration/load testing remain unverified. No Lighthouse score is claimed. The PR is draft and unmerged; only an isolated Cloudflare PR preview was generated, not a staging or production promotion.
+
+---
+
+## Initial architecture research — 21 December 2026
 
 ## Rendering and routing
 
@@ -42,11 +62,13 @@ The public production path accepts essay text. Original documents remain disable
 
 D1 is an adequate relational store for the anticipated modest dataset, but the real Cloudflare CPU use of SSR, Access JWT verification and cryptography has not been measured. Free-tier suitability cannot be claimed until a private staging deployment is permitted and request CPU/usage is observed. Email, Turnstile and Access require account-level configuration and real credentials.
 
-## Execution status
+## Initial local execution snapshot — 21 December 2026 (superseded)
 
-`node --test` runs the Node reference tests and Worker adapter tests against a SQLite-backed D1 compatibility harness. Config, design and SQL source audits also run without package installation. The current environment has Node 22.16.0, below the declared Node 22.23.4 minimum, and npm registry DNS failed with `EAI_AGAIN`. Accordingly, Astro type-check/build, `cf build`, actual `workerd`, Lighthouse and live Cloudflare/email integrations have not run.
+During the first inspection, the local shell had Node 22.16.0 (below the repository's declared 22.23.4 minimum) and npm registry DNS returned `EAI_AGAIN`. That was an environment-specific blocker at the time, not the current branch verification state.
 
-For exact sources and per-topic notes, see [`RESEARCH_REGISTER.md`](RESEARCH_REGISTER.md) and [`REBUILD_RESEARCH.md`](REBUILD_RESEARCH.md).
+The later branch-head Quality run [#126](https://github.com/Abela111234/the-essay-shelf/actions/runs/51699235668) installed dependencies, passed Astro diagnostics (47 files, no errors/warnings/hints), passed all 68 tests, passed config/design/D1 SQL audits, built the Cloudflare Worker and verified migrations 0001–0003 against an isolated local D1 emulator. Lighthouse, real-browser request/console checks and live Cloudflare/email integrations remain outstanding.
+
+For current sources and per-topic notes, see [`RESEARCH_REGISTER.md`](RESEARCH_REGISTER.md) and [`REBUILD_RESEARCH.md`](REBUILD_RESEARCH.md).
 
 
 ## Design rules applied to the implementation

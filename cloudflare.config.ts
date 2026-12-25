@@ -57,6 +57,19 @@ export default defineConfig(({ mode, isPreview }) => {
       }
     : {};
 
+  const rateLimitBindings = !isPreview && environment !== 'development'
+    ? {
+        SUBMISSION_RATE_LIMITER: bindings.rateLimit({
+          namespace: '867530901',
+          simple: { limit: 3, period: 60 },
+        }),
+        MATCHING_RATE_LIMITER: bindings.rateLimit({
+          namespace: '867530902',
+          simple: { limit: 6, period: 60 },
+        }),
+      }
+    : {};
+
   return {
     worker: {
       name: settings.workerName,
@@ -80,9 +93,11 @@ export default defineConfig(({ mode, isPreview }) => {
         // Background embedding may run in staging without opening reader matching.
         ESSAY_EMBEDDING_ENABLED: bindings.text(environment === 'staging' ? 'true' : 'false'),
         ...matchingBindings,
+        ...rateLimitBindings,
+        RATE_LIMIT_REQUIRED: bindings.text(environment !== 'development' && !isPreview ? 'true' : 'false'),
         ACCESS_TEAM_DOMAIN: bindings.text(process.env.ACCESS_TEAM_DOMAIN ?? 'https://REPLACE_WITH_TEAM.cloudflareaccess.com'),
         ACCESS_AUD: bindings.text(process.env.ACCESS_AUD ?? 'REPLACE_WITH_ACCESS_APPLICATION_AUD'),
-        TURNSTILE_SITE_KEY: bindings.text(process.env.TURNSTILE_SITE_KEY ?? 'REPLACE_WITH_TURNSTILE_SITE_KEY'),
+        TURNSTILE_SITE_KEY: bindings.text(process.env.TURNSTILE_SITE_KEY ?? ''),
         EMAIL_FROM: bindings.text(process.env.EMAIL_FROM ?? 'The Essay Shelf <hello@theessayshelf.org>'),
       },
       observability: { enabled: true },

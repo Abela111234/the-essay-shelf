@@ -1,6 +1,9 @@
 ---
-export const prerender = true;
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { env } from 'cloudflare:workers';
+const turnstileSiteKey = String(env.TURNSTILE_SITE_KEY ?? '');
+const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
+const turnstileEnabled = Boolean(turnstileSiteKey && turnstileSecretConfigured);
 import ContentPage from '../components/ContentPage.astro';
 const blocks = [
   { heading: 'Copyright stays with the author', body: 'Submitting an essay does not transfer copyright. If TES approves and publishes it, the author grants a non-exclusive permission to display the essay on this website. The author remains free to use the work elsewhere.' },
@@ -9,7 +12,7 @@ const blocks = [
   { heading: 'How to report a concern', body: 'Use the form below or contact TES. Include the essay URL and enough detail for us to understand the request. The requester’s email address is kept private.' },
 ];
 ---
-<SiteLayout title="Copyright and removal" description="Information about authorship, publication permission, corrections and removal requests." interactive={true}>
+<SiteLayout title="Copyright and removal" description="Information about authorship, publication permission, corrections and removal requests." interactive={true} turnstile={turnstileEnabled}>
   <ContentPage title="Copyright and removal" eyebrow="Author rights" intro="Authors keep ownership of their essays and choose whether TES may display them." blocks={blocks}>
     <section class="removal-box">
       <p class="eyebrow">Rights request</p>
@@ -21,7 +24,8 @@ const blocks = [
         <input id="removal-email" name="email" type="email" autocomplete="email" required maxlength="254" />
         <label for="removal-message">Essay URL and request details</label>
         <textarea id="removal-message" name="message" rows="4" required minlength="10" maxlength="3000" placeholder="Include the essay URL and explain what needs attention."></textarea>
-        <button class="button button-secondary" type="submit">Send request <span aria-hidden="true">↗</span></button>
+        {turnstileEnabled ? <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-action="tes_removal"></div> : <p class="field-help">Rights requests are temporarily unavailable while spam protection is configured.</p>}
+        <button class="button button-secondary" type="submit" disabled={!turnstileEnabled}>Send request <span aria-hidden="true">↗</span></button>
         <div class="form-result" role="status" aria-live="polite"></div>
       </form>
     </section>

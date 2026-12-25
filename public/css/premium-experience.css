@@ -311,8 +311,11 @@ body[data-page="home"] .reading-room-hero-content {
 
 /* Small magnetic movement on primary desktop actions. */
 .home-action-primary,
+.home-action-secondary,
 .home-invitation-link,
-.submit-button {
+.submit-button,
+.button-primary,
+.nav-cta {
   --tes-magnet-x: 0px;
   --tes-magnet-y: 0px;
   transform: translate3d(var(--tes-magnet-x), var(--tes-magnet-y), 0);
@@ -322,7 +325,9 @@ body[data-page="home"] .reading-room-hero-content {
 
 .home-action-primary:hover,
 .home-invitation-link:hover,
-.submit-button:hover:not(:disabled) {
+.submit-button:hover:not(:disabled),
+.button-primary:hover:not(:disabled),
+.nav-cta:hover {
   box-shadow: 0 9px 22px rgba(5, 18, 28, .16);
 }
 

@@ -7,9 +7,12 @@ import { countEmbeddedEssays } from '../../worker/matching.mjs';
 const baseUrl = String(env.PUBLIC_BASE_URL || Astro.url.origin).replace(/\/$/, '');
 const resourcesReady = Boolean(env.AI && env.ESSAY_VECTORS);
 const indexedCount = resourcesReady ? await countEmbeddedEssays(env.DB) : 0;
+const turnstileSiteKey = String(env.TURNSTILE_SITE_KEY ?? '');
+const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
 const matchingEnabled = String(env.ESSAY_MATCHING_ENABLED) === 'true'
   && resourcesReady
-  && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS;
+  && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS
+  && Boolean(turnstileSiteKey && turnstileSecretConfigured);
 ---
 
 <SiteLayout
@@ -19,6 +22,7 @@ const matchingEnabled = String(env.ESSAY_MATCHING_ENABLED) === 'true'
   canonical={`${baseUrl}/match`}
   interactive={matchingEnabled}
   noindex={!matchingEnabled}
+  turnstile={matchingEnabled}
 >
   <section class="page-hero compact-hero">
     <p class="eyebrow">Find a point of connection</p>
@@ -51,6 +55,7 @@ const matchingEnabled = String(env.ESSAY_MATCHING_ENABLED) === 'true'
             placeholder="I am interested in mathematics and community projects. I moved between schools and want to read about curiosity, adapting to change and finding direction…"
           ></textarea>
           <p class="field-help">Please leave out names, email addresses and identifying details. Your description is sent to Cloudflare Workers AI for matching; TES does not save it.</p>
+          <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-action="tes_match"></div>
           <button class="button button-primary" type="submit">Find related essays <span aria-hidden="true">→</span></button>
           <p id="matching-status" class="form-result" role="status" aria-live="polite"></p>
         </form>

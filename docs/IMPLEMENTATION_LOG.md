@@ -1,5 +1,17 @@
 # Implementation log
 
+## 2026-12-25 — Poetcore and public endpoint hardening
+
+- Opened draft PR #12 on `refinement/poetcore-fluid-security`; no merge or deployment was performed.
+- Added the warm Poetcore palette, category-specific accents, differentiated textured dark bands, proportionate empty states, responsive hover/focus behavior, staggered reveals and extended magnetic targets. Retained the established outer grid and existing licensed photography.
+- Added the homepage-only lazy ElementalFX fluid effect with warm palette, low quality, pointer-driven splats, idle pause/clear and reduced-motion/coarse-pointer/low-power fallbacks.
+- Added action-specific server-side Turnstile verification for contribution, matching, contact and rights/removal. Matching verifies before any AI embedding call.
+- Added native Workers Rate Limiting bindings for submissions and matching, retaining D1-backed IP counters as a second backstop.
+- Added regression tests for invalid Turnstile, distinct actions, native limiter rejection and Worker fallback rights requests. The latest CI suite passes 68/68 tests (Quality run #123).
+- Latest CI also passes Astro diagnostics (47 files, no errors/warnings/hints), config/design/SQL audits, Cloudflare build and isolated local D1 migrations 0001–0003.
+- Still outstanding: real Turnstile widgets/keys, WAF rules and staging verification; Lighthouse, real-browser console QA, manual accessibility review, penetration/load testing and live provider checks.
+
+
 ## 2026-12-18 — Production engineering continuation
 
 - Recovered the actual source archive after discovering the previous handoff archive contained only the Node prototype and not the Worker code previously described.
