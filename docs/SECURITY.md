@@ -12,7 +12,8 @@ TES accepts anonymous public contributions and exposes published essays to anony
 - Request body size is capped before `formData()` parsing.
 - Unsupported content types are rejected with 415; malformed forms return safe 400 responses.
 - Idempotency keys prevent a retry after an ambiguous client response from creating a second submission.
-- Honeypot checks, HMAC rate limits and Turnstile server-side Siteverify are implemented.
+- Honeypot checks, exact-Origin checks and server-side Turnstile Siteverify are implemented on all public write endpoints: submissions (`tes_contribute`), matching (`tes_match`), contact (`tes_contact`) and removal requests (`tes_removal`). Hostname and expected action are checked, and verification fails closed.
+- Submissions and matching also use separate native Workers Rate Limiting bindings keyed by host, action and client IP. These native counters are approximate and location-local by default. D1's HMAC/IP counters remain as a second backstop; contact/removal use D1 rate limits plus Turnstile.
 - Under-18 submissions are held from approval until an administrator records the additional permission check with an audit note.
 
 ### SQL injection prevention
@@ -87,9 +88,9 @@ The tests verify CSP headers and origin rejection but do not replace a live brow
 
 ## Residual risks and verification still required
 
-1. Cloudflare Access, D1, Turnstile, Resend and scheduled triggers have not been configured or tested against a real account.
+1. Cloudflare Access, D1, Turnstile widgets/secrets, WAF rate-limit rules, Resend and scheduled triggers still require dashboard/account configuration and live staging verification.
 2. The Cloudflare `cf` CLI / workerd bundle has not run in this environment because npm registry DNS failed.
-3. Rate limits currently use D1-backed counters. Monitor query load and abuse; evaluate a stronger edge rate limiter if actual traffic warrants it.
+3. Native Worker rate-limit bindings are configured for submission and matching, with D1 backstops. They are approximate and location-local by default, not a globally exact counter. Dashboard WAF rate-limiting rules still need to be configured and verified against real traffic.
 4. Workers Free CPU limits may be tight for some JWT, crypto and rendering requests. Measure staging requests before assuming Free is sufficient.
 5. No independent penetration test, high-volume load test, formal WCAG 2.2 AA audit or Lighthouse score has been produced.
 6. Production encryption keys and previous-key retention need restricted operational ownership and a tested recovery procedure.
