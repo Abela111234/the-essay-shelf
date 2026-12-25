@@ -46,6 +46,7 @@ const schema = {
         fetchpriority="high"
       />
     </div>
+    <canvas class="home-fluid-canvas" aria-hidden="true"></canvas>
     <PageContainer className="reading-room-hero-content">
     <div class="home-introduction">
       <p class="home-kicker" data-intro-content="kicker">A free collection of student-written college essays</p>
@@ -157,4 +158,127 @@ const schema = {
       <a class="home-invitation-link" href="/contribute">Share your essay</a>
     </PageContainer>
   </section>
+
+  <script>
+    import { createFluid, dye } from '@dilukangelo/fluidkit';
+
+    let activeFluid = null;
+    let activeController = null;
+    let idlePause = 0;
+    let initToken = 0;
+
+    const cleanupFluid = () => {
+      initToken += 1;
+      activeController?.abort();
+      activeController = null;
+      if (idlePause) window.clearTimeout(idlePause);
+      idlePause = 0;
+      activeFluid?.destroy();
+      activeFluid = null;
+    };
+
+    const initialiseFluid = async () => {
+      cleanupFluid();
+      const token = initToken;
+      const hero = document.querySelector('.reading-room-hero');
+      const canvas = hero?.querySelector('.home-fluid-canvas');
+      if (!(hero instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement)) return;
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+      const lowPower = (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 6)
+        || (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
+        || navigator.connection?.saveData === true;
+      if (reducedMotion || coarsePointer || window.innerWidth <= 760 || lowPower) {
+        canvas.remove();
+        return;
+      }
+
+      try {
+        const { createFluid, dye } = await import('@dilukangelo/fluidkit');
+        if (token !== initToken || !canvas.isConnected) return;
+
+        const fluid = createFluid(canvas, {
+          backend: 'webgl2',
+          render: dye({ brightness: 0.9, glow: 0 }),
+          emitters: { pointer: false, ambient: false },
+          respectReducedMotion: true,
+          autoQuality: true,
+          simResolution: 48,
+          dyeResolution: 160,
+          curl: 14,
+          pressureIterations: 12,
+          pressure: 0.78,
+          velocityDissipation: 1.8,
+          densityDissipation: 2.0,
+          speed: 0.8,
+          splatRadius: 0.075,
+          splatForce: 650,
+        });
+        if (token !== initToken || !canvas.isConnected) {
+          fluid.destroy();
+          return;
+        }
+
+        activeFluid = fluid;
+        activeController = new AbortController();
+        const { signal } = activeController;
+        const colors = ['#C76B4A', '#D9A441', '#71856A'];
+        let previous = null;
+        fluid.pause();
+
+        const pauseWhenIdle = () => {
+          if (idlePause) window.clearTimeout(idlePause);
+          idlePause = window.setTimeout(() => {
+            fluid.pause();
+            previous = null;
+            idlePause = 0;
+          }, 1100);
+        };
+
+        hero.addEventListener('pointermove', (event) => {
+          if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+          const bounds = hero.getBoundingClientRect();
+          if (!bounds.width || !bounds.height) return;
+          const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+          const y = Math.max(0, Math.min(1, 1 - (event.clientY - bounds.top) / bounds.height));
+          if (!previous) {
+            previous = { x, y };
+            fluid.resume();
+            pauseWhenIdle();
+            return;
+          }
+          const dx = (x - previous.x) * 4200;
+          const dy = (y - previous.y) * 4200;
+          previous = { x, y };
+          if (Math.hypot(dx, dy) < 3) return;
+          const colorIndex = (Math.floor(x * 3) + Math.floor(y * 2)) % colors.length;
+          fluid.resume();
+          fluid.splat(x, y, dx, dy, { color: colors[colorIndex], radius: 0.075 });
+          pauseWhenIdle();
+        }, { passive: true, signal });
+
+        hero.addEventListener('pointerleave', () => {
+          previous = null;
+          pauseWhenIdle();
+        }, { passive: true, signal });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) fluid.pause();
+          else if (previous) fluid.resume();
+        }, { signal });
+      } catch {
+        // No WebGL2, float render targets, or GPU memory? Keep the static hero.
+        canvas.remove();
+      }
+    };
+
+    document.addEventListener('astro:before-swap', cleanupFluid);
+    document.addEventListener('astro:page-load', () => void initialiseFluid());
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => void initialiseFluid(), { once: true });
+    } else {
+      void initialiseFluid();
+    }
+  </script>
 </SiteLayout>
