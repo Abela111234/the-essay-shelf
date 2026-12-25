@@ -2,7 +2,8 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { env } from 'cloudflare:workers';
 const turnstileSiteKey = String(env.TURNSTILE_SITE_KEY ?? '');
-const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
+const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
+const turnstileEnabled = Boolean(turnstileSiteKey && turnstileSecretConfigured);
 import ContentPage from '../components/ContentPage.astro';
 const blocks = [
   { heading: 'What you can contact us about', body: 'Questions about a submission, a published essay, a correction, a rights request or the project itself are welcome. Please include the relevant essay link when your message concerns a specific page.' },
