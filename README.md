@@ -4,7 +4,7 @@
 
 The Essay Shelf (TES) is a free, independent, student-led website where students can read authentic college application essays voluntarily shared by their authors. It is a small digital library—not an admissions consultancy, essay generator, ranking service, social network, paid membership or mobile application.
 
-The approved hand-drawn bookshelf identity is preserved. The site uses warm paper, dark ink, a restrained muted-blue accent and a two-family editorial type system. Essays remain the centre of the experience.
+The approved hand-drawn bookshelf identity is preserved. The public site uses warm paper/ink, with restrained terracotta, marigold, rose, moss, teal and plum accents and a two-family editorial type system. Essays remain the centre of the experience.
 
 ## Current implementation
 
@@ -13,12 +13,17 @@ The approved hand-drawn bookshelf identity is preserved. The site uses warm pape
 | Public pages | Astro 7.5 SSR; selected information pages prerendered | Implemented |
 | Essay library | D1-backed search, category, university, country and year filters, pagination | Implemented; SQL integration-tested |
 | Essay pages | Published-only route, reading layout, related essays, Article metadata | Implemented |
-| Contribution | Account-free text form, Turnstile Siteverify, consent version, rate limit, idempotency | Implemented; external keys required |
+| Public writes | Named server-side schemas and action-bound Turnstile for submission, matching, contact and rights/removal | Implemented; real widget keys and WAF rules still require dashboard setup |
+| Abuse protection | Native Workers rate-limit bindings on submission/matching plus D1 HMAC/IP backstops | Implemented; native counters are approximate and location-local; WAF configuration pending |
 | Editorial dashboard | Cloudflare Access JWT + TES staff allowlist, roles, assignments, notes, approval/publish separation, removal, audit | Implemented; Access setup required |
 | Database | Cloudflare D1 schema and migrations | Staging D1 provisioned and migrated; production D1 not provisioned |
 | Email | Encrypted D1 outbox, five HTML/text templates, Resend adapter, retries and admin requeue | Implemented; provider credentials required |
-| Anonymous essay matching | Editorial taxonomy, matching metadata schema, Workers AI / Vectorize bindings, public `/match` route | Staging `/match` returns HTTP 200 and shows the closed/empty-collection state; reader matching remains disabled pending production setup and the 18-essay threshold |
+| Anonymous essay matching | Editorial taxonomy, matching metadata, Workers AI / Vectorize bindings and public `/match` route | Reader matching remains closed until resources/corpus are ready; when enabled, action-bound Turnstile is verified before any AI call |
 | Original document uploads | Disabled in production | Deliberately excluded until a real malware-scanning pipeline exists |
+
+## Latest verified branch checks
+
+The Poetcore refinement is in draft [PR #12](https://github.com/Abela111234/the-essay-shelf/pull/12). Branch-head Quality run [#126](https://github.com/Abela111234/the-essay-shelf/actions/runs/51699235668) passed: Astro diagnostics (47 files, no errors/warnings), 68 tests, config/design/D1 audits, Cloudflare Worker build and local D1 migrations. These are source/build checks, not Lighthouse or live Cloudflare service certification.
 
 ## Architecture
 
