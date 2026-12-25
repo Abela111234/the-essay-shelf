@@ -1002,34 +1002,7 @@ html.tes-intro-live body[data-page="home"] .reading-room-hero::before {
 }
 
 
-/* The essay catalogue heading is intentionally flat: no floating shape,
-   photo texture, pseudo-element, or gradient behind the heading. */
-body[data-page="essays"] .library-hero-with-image {
-  min-height: 26rem;
-  padding-block: clamp(3rem, 7vw, 5.5rem);
-  background: #eef0eb !important;
-  color: #25383d;
-}
-
-body[data-page="essays"] .library-hero-with-image::before,
-body[data-page="essays"] .library-hero-with-image::after,
-body[data-page="essays"] .library-hero-copy::before,
-body[data-page="essays"] .library-hero-copy::after,
-body[data-page="essays"] .library-hero-photo {
-  display: none !important;
-  content: none !important;
-  background: none !important;
-  filter: none !important;
-}
-
-body[data-page="essays"] .library-hero-copy .eyebrow,
-body[data-page="essays"] .library-hero-copy h1,
-body[data-page="essays"] .library-hero-copy h1 em,
-body[data-page="essays"] .library-hero-copy > p:not(.eyebrow),
-body[data-page="essays"] .library-hero-copy .library-summary {
-  color: #25383d !important;
-}
-
+/* The essay hero image is styled in photography.css and themed in poetcore.css. */
 
 /* Match the overlay wordmark's layout box to the real header logo so docking
    needs one uniform scale and never stretches the logo. */
