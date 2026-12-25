@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "cf": "1.2.0",
+    "cf": "1.4.0",
     "typescript": "5.9.3"
   }
 }
