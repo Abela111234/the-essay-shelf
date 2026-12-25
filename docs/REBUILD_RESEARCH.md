@@ -1,12 +1,22 @@
 # Rebuild research register — design, security and performance
 
-**Reviewed:** 21 December 2026. **Purpose:** apply the user's rebuild brief to the TES implementation. This is a source register, not a claim of third-party certification.
+**Original reference review:** 21 December 2026. **Current implementation update:** 25 December 2026. This is a source register, not a claim of third-party certification.
+
+## Current implementation update — 25 December 2026
+
+The Poetcore redesign and public endpoint hardening are in draft [PR #12](https://github.com/Abela111234/the-essay-shelf/pull/12). Branch-head Quality run [#126](https://github.com/Abela111234/the-essay-shelf/actions/runs/51699235668) passed: Astro diagnostics (47 files, zero errors/warnings/hints), 68 tests, configuration/design/D1 SQL audits, Cloudflare Worker build and migrations 0001–0003 against a disposable local D1 emulator.
+
+The current public palette is warm paper `#F7F2E9`, surface `#EFE7DB`, warm ink `#352D29`, terracotta `#A34F36`, marigold `#D9A441`, rose `#96586B`, moss `#5B713F`, teal `#386E67` and plum `#775B82`. The hero-only fluid layer uses `@elementalfx/fluid@0.1.1`, loaded only on the homepage with pointer splats, low quality, idle pause/clear and reduced-motion/mobile/low-power fallbacks.
+
+Public writes use action-bound server-side Turnstile for `tes_contribute`, `tes_match`, `tes_contact` and `tes_removal`. Named server-side schemas for submission, matching, contact and rights/removal reject unknown/repeated fields, invalid types and overlength. Native Workers rate limits protect submission/matching; D1 HMAC/IP limits remain a second layer. Native counters are approximate and location-local by default.
+
+Still unverified: Lighthouse, route-by-route browser console/responsive checks, manual keyboard/screen-reader review, independent WCAG assessment, penetration/load testing and live provider/dashboard behavior. No Lighthouse score is claimed. Turnstile widgets/keys and WAF rules remain owner setup. Cloudflare generated an isolated PR preview; the changes have not been promoted to existing staging or production.
 
 ## Design references
 
 | Source | Rule used | TES application |
 |---|---|---|
-| [Blake Crosley — Design Principles](https://blakecrosley.com/guides/design) | Typography as structure; modular scale; spacing/rhythm; whitespace; hierarchy; one primary action; WCAG AA contrast | Georgia + system UI, 1.25 type progression, 8 px derived rhythm, one dominant neutral range and muted-blue action color |
+| [Blake Crosley — Design Principles](https://blakecrosley.com/guides/design) | Typography as structure; modular scale; spacing/rhythm; whitespace; hierarchy; one primary action; WCAG AA contrast | Georgia + system UI, 1.25 type progression, 8 px derived rhythm, warm paper/ink base and restrained warm category accents |
 | [GoodUI](https://goodui.org) | UI patterns should be informed by real controlled experiments, not taste presented as evidence | Use it as an experiment index; do not assert that any GoodUI pattern is proven for TES without an TES-specific experiment |
 | [Shokunin Aesthetic Web skill](https://raw.githubusercontent.com/EliasOulkadi/shokunin/master/.pack/skills/aesthetic-web/SKILL.md) | Restraint, product/brand distinction, purposeful motion, system consistency | Public pages behave like a literary publication; admin remains a practical editorial tool; no ornamental gradients or excessive animation |
 | [Elite Design Core](https://skills.sh/rshvr/elite-web-design/elite-design-core) | System thinking, whitespace, restrained hierarchy, accessibility and motion with purpose | Shared CSS design tokens and automated design audit |
@@ -61,8 +71,8 @@ These are target thresholds at the 75th percentile, not measurements already ach
 
 - Astro 7.5.2 and `@astrojs/cloudflare` 15.0.0 are pinned in `package.json`.
 - The adapter uses `imageService: { build: 'compile', runtime: 'cloudflare-binding' }`.
-- Cloudflare's current `cf` CLI is pinned at 1.2.0; this project does not use a Wrangler configuration.
+- Cloudflare's current `cf` CLI is pinned at 1.4.0; this project does not use a Wrangler configuration.
 - Node `.nvmrc` is 22.23.4; package engine requires `>=22.23.4`.
 - `cloudflare.config.ts` separates development, staging and production modes. The local D1 emulator is the default for `cf dev`; staging remote access is explicit.
 
-The repository did not have npm dependencies installed in the inspected environment because npm registry DNS resolution failed. Consequently Astro type-check/build, `cf build`, actual D1 emulator operations and Lighthouse cannot be verified here. The exact-version source and command checks are recorded, but the build remains an external environment verification item.
+Historical note from the initial 21 December inspection: npm registry DNS resolution failed in that local shell. This has since been superseded by branch-head Quality run #126, which installed pinned dependencies, passed Astro diagnostics and project checks, built the Cloudflare Worker, and applied migrations 0001–0003 to an isolated local D1 emulator. Lighthouse and live browser/provider checks remain outstanding.
