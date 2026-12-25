@@ -35,24 +35,28 @@ The Essay Shelf (TES) is a free student-led essay-publishing **website**, not a 
 
 Production submissions are text-only. Original uploads are deliberately rejected until the production private-storage and malware-scanning pipeline exists. Resend is an outbox adapter; real delivery requires verified credentials and sender DNS.
 
-## Latest verified state
+## Latest verified state — 25 December 2026
 
-- `node --test`: **49 passed, 0 failed** (25 Node reference + 24 Worker/D1-compatible tests).
-- `node scripts/check-config.mjs`: passed.
-- `node scripts/audit-design.mjs`: passed (1.25 scale, two type families, 8px rhythm, body/display role split, reduced motion, Astro images with dimensions/alt, body/display font role separation, no public image bypass, orphaned CSS selector or unreferenced Astro component).
-- `node scripts/audit-d1.mjs`: passed (static SQL source convention and `.bind(...)` helpers).
-- Worker tests execute the D1 migration SQL in a SQLite-compatible harness and mock Access JWKS, Turnstile Siteverify and Resend. They are not a workerd or live-provider test. Two tests assert JWKS edge-cache options and unknown-`kid` refresh behavior.
-- CSP tests assert strict directives, fresh per-response Web Crypto nonce and matching JSON-LD nonce, plus strict static `_headers` policy for prerendered pages. This is not a live browser CSP report.
-- Previous local backup restore passed SQLite integrity and foreign-key checks. This does not validate D1 restore.
-- `astro check`, Astro build, `cf build`, `cf dev`/workerd, Lighthouse and live Cloudflare integrations remain unrun because npm registry DNS failed and installed Node is below the declared minimum.
+- Draft PR [#12 — Warm Poetcore redesign and public endpoint hardening](https://github.com/Abela111234/the-essay-shelf/pull/12) remains open and unmerged.
+- Latest branch-head Quality workflow [#126 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51699235668), on head commit `f1891044de6b8f2c922e400ca6740a08e9db7969`.
+- Astro diagnostics: 47 files, 0 errors, 0 warnings, 0 hints.
+- Node tests: 68 passed, 0 failed.
+- Configuration audit, design audit and D1 SQL audit passed.
+- `cf build --mode development` passed.
+- Migrations `0001`, `0002`, `0003` passed against a disposable local D1 emulator; no live database was changed.
+- Public write schemas validate submission, matching, contact and rights/removal forms. Turnstile Siteverify checks success, hostname and action on all four paths. Submission and matching also have native Workers rate-limit bindings with D1 backstops.
+- The homepage fluid layer uses `@elementalfx/fluid@0.1.1`, lazy-loaded on the homepage only and disabled for reduced motion, coarse pointer, small screens and detected low-power devices.
+- Cloudflare generated an isolated PR preview automatically. It has not been promoted to the existing staging Worker or production; the existing staging Worker is a separate earlier deployment.
+- Dashboard tasks remain: Turnstile widgets/keys for staging and production, WAF rate-limit rules, and live staging verification.
+- Lighthouse, browser-console checks on every route, manual keyboard/screen-reader review, independent WCAG assessment, penetration testing, load testing and live provider checks remain unverified. No Lighthouse score is claimed.
 
 ## Immediate next actions
 
-1. In a network-connected environment with Node 22.22+, install the pinned direct dependencies and generate/commit the lockfile after reviewing it.
-2. Run `npm run check`, `npm run cf:build`, `npm run cf:dev`, and verify the actual Worker bundle/asset routing/D1 binding.
-3. Run local browser E2E and Lighthouse on the built site; do not infer a 90+ score from source audits.
-4. Only after separate authorization, create isolated remote staging resources and execute staging tests for Access, Turnstile, D1, Resend and recovery.
-5. Keep all purchases, DNS changes, remote secrets and public deployment behind explicit Stage B authorization.
+1. Complete Cloudflare dashboard Turnstile setup and WAF rate-limit rules for staging and production.
+2. Test the PR preview, then promote to the existing staging Worker only with owner authorization; exercise all public write paths and real challenge tokens there.
+3. Run mobile/desktop Lighthouse and route-by-route browser console/responsive checks. Record actual scores; do not infer them from CI.
+4. Request original TES desk/handwriting/books/study photos and an optional social-share image; retain current licensed photography until approved originals are available.
+5. Complete keyboard/screen-reader review, independent accessibility review and security/load testing before production promotion.
 
 ## Key files
 
