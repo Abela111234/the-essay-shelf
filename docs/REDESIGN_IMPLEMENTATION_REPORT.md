@@ -1,10 +1,12 @@
+> **Superseding update:** The visual/security refinement is now in draft PR #12. The older report below records the first-pass December 21 redesign, not the current warm Poetcore palette or latest verification state.
+
 # The Essay Shelf — redesign implementation report
 
-**Date:** 21 December 2026  
-**Repository:** `Abela111234/the-essay-shelf`  
-**Working branch:** `redesign/editorial-experience`  
-**Production `main`:** unchanged by this work  
-**Remote deployment/resources:** none created or changed
+**Original redesign report:** 21 December 2026  
+**Current refinement update:** 25 December 2026 — draft PR [#12](https://github.com/Abela111234/the-essay-shelf/pull/12), branch `refinement/poetcore-fluid-security`.  
+**Production `main`:** unchanged; PR is not merged.  
+**Refinement deployment:** not deployed.  
+**Latest CI:** [Quality run #116 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51697696590): 67 tests, Astro checks, config/design/SQL audits, Cloudflare build and isolated local D1 migrations passed.
 
 ## Executive summary
 
