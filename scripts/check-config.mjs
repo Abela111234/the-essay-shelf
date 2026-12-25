@@ -47,10 +47,11 @@ check(worker.includes('result.action !== expectedAction') && worker.includes('re
 for (const action of ['tes_contribute','tes_match','tes_contact','tes_removal']) {
   check(worker.includes(`'${action}'`) || worker.includes(`"${action}"`) || matchingRender.includes(`"${action}"`), `Expected Turnstile action ${action} must be wired in the public form flow.`);
 }
-check(homepage.includes('class="home-fluid-canvas"') && homepage.includes("await import('@dilukangelo/fluidkit')"), 'Fluid simulation must lazy-load on the homepage hero only.');
-check(!homepage.includes("import { createFluid, dye } from '@dilukangelo/fluidkit'"), 'Fluid simulation must not statically load on every route.');
+check(homepage.includes("await import('@elementalfx/fluid')") && homepage.includes("createFluid(hero"), 'Fluid simulation must lazy-load on the homepage hero only.');
+check(!homepage.includes("import { createFluid } from '@elementalfx/fluid'"), 'Fluid simulation must not statically load on every route.');
 check(homepage.includes('prefers-reduced-motion: reduce') && homepage.includes('(pointer: coarse)') && homepage.includes('deviceMemory'), 'Fluid simulation must disable itself for reduced-motion and constrained/mobile devices.');
-check(homepage.includes('fluid.pause()') && homepage.includes('fluid.splat(') && poetcore.includes('pointer-events: none'), 'Fluid simulation must be pointer-triggered and visually non-interactive.');
+check(homepage.includes('fluid.pause()') && homepage.includes('fluid.splat(') && poetcore.includes('pointer-events: none !important'), 'Fluid simulation must be pointer-triggered and visually non-interactive.');
+check(pkg.dependencies?.['@elementalfx/fluid'] === '0.1.1', 'Homepage fluid simulation must use the reviewed @elementalfx/fluid 0.1.1 package.');
 check(poetcore.includes('--poet-terracotta: #A34F36') && poetcore.includes('--poet-marigold: #D9A441') && poetcore.includes('--poet-rose: #96586B') && poetcore.includes('--poet-moss: #5B713F'), 'The Poetcore palette and category accent colors must remain explicit.');
 check(contactPage.includes('data-action="tes_contact"') && copyrightPage.includes('data-action="tes_removal"'), 'Dedicated contact and rights pages must carry the right Turnstile action widgets.');
 check(cfConfig.includes("defineConfig(({ mode, isPreview })"), 'Development, staging and production must use explicit cf modes and preview context.');
