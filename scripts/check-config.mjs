@@ -24,6 +24,10 @@ const envTypes = await read('src/env.d.ts');
 const matchingConstants = await read('src/matching-constants.mjs');
 const matchingService = await read('worker/matching.mjs');
 const matchingRender = await read('src/render.mjs');
+const homepage = await read('src/pages/index.astro');
+const poetcore = await read('public/css/poetcore.css');
+const contactPage = await read('src/pages/contact.astro');
+const copyrightPage = await read('src/pages/copyright.astro');
 
 check(pkg.engines?.node === '>=22.23.4', 'Node minimum must match Astro 7.5 and cf CLI requirements.');
 check(pkg.dependencies?.astro === '7.5.2', 'Astro must be pinned to the reviewed 7.5.2 version.');
@@ -39,7 +43,16 @@ check(!cfConfig.includes("scope: 'global'"), 'Do not require Cloudflare accounts
 check(cfConfig.includes("namespace: '867530901'") && cfConfig.includes("namespace: '867530902'"), 'Public write and matching endpoints must use separate stable rate-limit namespaces.');
 check(worker.includes('enforceEdgeRateLimit') && worker.includes('SUBMISSION_RATE_LIMITER') && worker.includes('MATCHING_RATE_LIMITER'), 'Submission and matching endpoints must enforce native rate limiting.');
 check(worker.includes("verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_match')"), 'The matching endpoint must verify Turnstile server-side with its own action.');
-check(worker.includes('result.action !== expectedAction'), 'Turnstile verification must validate its expected action.');
+check(worker.includes('result.action !== expectedAction') && worker.includes('result.hostname !== hostname'), 'Turnstile verification must validate its expected action and hostname.');
+for (const action of ['tes_contribute','tes_match','tes_contact','tes_removal']) {
+  check(worker.includes(`'${action}'`) || worker.includes(`"${action}"`) || matchingRender.includes(`"${action}"`), `Expected Turnstile action ${action} must be wired in the public form flow.`);
+}
+check(homepage.includes('class="home-fluid-canvas"') && homepage.includes("await import('@dilukangelo/fluidkit')"), 'Fluid simulation must lazy-load on the homepage hero only.');
+check(!homepage.includes("import { createFluid, dye } from '@dilukangelo/fluidkit'"), 'Fluid simulation must not statically load on every route.');
+check(homepage.includes('prefers-reduced-motion: reduce') && homepage.includes('(pointer: coarse)') && homepage.includes('deviceMemory'), 'Fluid simulation must disable itself for reduced-motion and constrained/mobile devices.');
+check(homepage.includes('fluid.pause()') && homepage.includes('fluid.splat(') && homepage.includes('pointer-events: none'), 'Fluid simulation must be pointer-triggered and visually non-interactive.');
+check(poetcore.includes('--poet-terracotta: #A34F36') && poetcore.includes('--poet-marigold: #D9A441') && poetcore.includes('--poet-rose: #96586B') && poetcore.includes('--poet-moss: #5B713F'), 'The Poetcore palette and category accent colors must remain explicit.');
+check(contactPage.includes('data-action="tes_contact"') && copyrightPage.includes('data-action="tes_removal"'), 'Dedicated contact and rights pages must carry the right Turnstile action widgets.');
 check(cfConfig.includes("defineConfig(({ mode, isPreview })"), 'Development, staging and production must use explicit cf modes and preview context.');
 check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment !== 'development' }"), 'Ordinary development must stay local; explicit staging and authenticated production operations may use remote matching services.');
 check(cfConfig.includes('DB: bindings.d1(') && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'D1 must remain local except for explicit staging sessions.');
