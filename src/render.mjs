@@ -157,13 +157,17 @@ export function renderInfoPage(key, {
   const contactProtection = turnstileEnabled
     ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-action="tes_contact"></div>`
     : '<p class="field-help">The contact form is temporarily unavailable while spam protection is configured.</p>';
+  const removalProtection = turnstileEnabled
+    ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-action="tes_removal"></div>`
+    : '<p class="field-help">Rights requests are temporarily unavailable while spam protection is configured.</p>';
   const contact = key === 'contact' ? `<form class="contact-form" id="contact-form"><label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label><label for="messageEmail">Email address</label><input id="messageEmail" name="email" type="email" required maxlength="254"/><label for="messageBody">Your message</label><textarea id="messageBody" name="message" rows="5" required maxlength="3000"></textarea>${contactProtection}<button class="button button-primary" type="submit" ${turnstileEnabled ? '' : 'disabled'}>Send message</button><div class="form-result" role="status" aria-live="polite"></div></form>` : '';
-  const body = `<section class="page-hero compact-hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.intro)}</p></section><article class="prose-page">${blocks}${contact}</article>`;
+  const rightsRequest = key === 'copyright' ? `<form class="contact-form" id="removal-form" action="/api/removal-requests" method="post"><label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label><label for="removal-email">Email address</label><input id="removal-email" name="email" type="email" required maxlength="254"/><label for="removal-message">Essay URL and request details</label><textarea id="removal-message" name="message" rows="4" required minlength="10" maxlength="3000"></textarea>${removalProtection}<button class="button button-secondary" type="submit" ${turnstileEnabled ? '' : 'disabled'}>Send a rights request</button><div class="form-result" role="status" aria-live="polite"></div></form>` : '';
+  const body = `<section class="page-hero compact-hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.intro)}</p></section><article class="prose-page">${blocks}${contact}${rightsRequest}</article>`;
   const base = baseUrl || FALLBACK_BASE_URL;
   return layout({
     title:page.eyebrow, description:page.intro, active:key==='about'?'about':'',
     canonical:`${base}/${key}`, body, baseUrl:base, preview,
-    extraHead: key === 'contact' && turnstileEnabled ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : '',
+    extraHead: ['contact','copyright'].includes(key) && turnstileEnabled ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : '',
   });
 }
 
