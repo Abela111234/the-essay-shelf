@@ -12,6 +12,8 @@ const essayParagraphs = essay
   ? essay.essay_text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).map((paragraph) => paragraph.trim()).filter(Boolean)
   : [];
 const baseUrl = String(env.PUBLIC_BASE_URL || 'https://theessayshelf.org').replace(/\/$/, '');
+const turnstileSiteKey = String(env.TURNSTILE_SITE_KEY ?? '');
+const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
 const shareUrl = `${baseUrl}/essays/${encodeURIComponent(essay?.slug ?? '')}`;
 const articleSchema = essay ? {
   '@context': 'https://schema.org',
@@ -25,7 +27,7 @@ const articleSchema = essay ? {
 } : undefined;
 ---
 {essay ? (
-  <SiteLayout title={essay.title} description={`Read “${essay.title}”, a ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`} active="essays" ogType="article" interactive={true} canonical={shareUrl} jsonLd={articleSchema}>
+  <SiteLayout title={essay.title} description={`Read “${essay.title}”, a ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`} active="essays" ogType="article" interactive={true} turnstile={turnstileEnabled} canonical={shareUrl} jsonLd={articleSchema}>
     <progress class="reading-progress" data-reading-progress max="100" value="0" aria-label="Reading progress"></progress>
     <article class="reading-page" data-reading-article>
       <a class="back-link" href="/essays"><span aria-hidden="true">←</span> All essays</a>
@@ -59,7 +61,8 @@ const articleSchema = essay ? {
           <input id="removal-email" name="email" type="email" autocomplete="email" required maxlength="254" />
           <label for="removal-message">Details</label>
           <textarea id="removal-message" name="message" rows="3" required minlength="10" maxlength="3000" placeholder="Tell us what needs attention."></textarea>
-          <button class="button button-secondary" type="submit">Send request</button>
+          {turnstileEnabled ? <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-action="tes_removal"></div> : <p class="field-help">Removal requests are temporarily unavailable while spam protection is configured.</p>}
+          <button class="button button-secondary" type="submit" disabled={!turnstileEnabled}>Send request</button>
           <div class="form-result" role="status" aria-live="polite"></div>
         </form>
       </section>
