@@ -54,6 +54,7 @@ check(homepage.includes('fluid.pause()') && homepage.includes('fluid.splat(') &&
 check(pkg.dependencies?.['@elementalfx/fluid'] === '0.1.1', 'Homepage fluid simulation must use the reviewed @elementalfx/fluid 0.1.1 package.');
 check(poetcore.includes('--poet-terracotta: #A34F36') && poetcore.includes('--poet-marigold: #D9A441') && poetcore.includes('--poet-rose: #96586B') && poetcore.includes('--poet-moss: #5B713F'), 'The Poetcore palette and category accent colors must remain explicit.');
 check(contactPage.includes('data-action="tes_contact"') && copyrightPage.includes('data-action="tes_removal"'), 'Dedicated contact and rights pages must carry the right Turnstile action widgets.');
+check(matchingRender.includes('key === \'copyright\'') && matchingRender.includes('id="removal-form"') && matchingRender.includes('tes_removal'), 'Worker fallback copyright must retain the protected rights-request form.');
 check(cfConfig.includes("defineConfig(({ mode, isPreview })"), 'Development, staging and production must use explicit cf modes and preview context.');
 check(cfConfig.includes("mode === 'development'") && cfConfig.includes("dev: { remote: environment !== 'development' }"), 'Ordinary development must stay local; explicit staging and authenticated production operations may use remote matching services.');
 check(cfConfig.includes('DB: bindings.d1(') && cfConfig.includes("dev: { remote: environment === 'staging' }"), 'D1 must remain local except for explicit staging sessions.');
