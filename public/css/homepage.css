@@ -66,12 +66,7 @@ body[data-page="home"] .brand-mark {
   box-shadow: none;
 }
 body[data-page="home"] .brand-mark-svg { display: block; max-width: 100%; height: auto; }
-body[data-page="home"] .menu-disclosure { position: relative; }
-body[data-page="home"] .menu-disclosure > summary { display: none; }
-body[data-page="home"] .menu-disclosure:not([open]) > .primary-nav,
-body[data-page="home"] .menu-disclosure[open] > .primary-nav {
-  display: flex;
-}
+/* Header/menu visibility is shared across routes and owned by site.css. */
 body[data-page="home"] .primary-nav {
   align-items: center;
   justify-content: flex-end;
