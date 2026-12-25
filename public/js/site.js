@@ -269,6 +269,7 @@ const initSiteInteractions = () => {
     catch(error){
       resultText(result, error instanceof TypeError ? 'A connection problem interrupted the request. Your message is still in this form; please try again.' : (error.message || 'The request could not be sent. Please try again.'), 'error');
     }
+    finally { window.turnstile?.reset?.(); }
   });
 
   const contactForm = document.querySelector('#contact-form');
@@ -280,6 +281,7 @@ const initSiteInteractions = () => {
     catch(error){
       resultText(result, error instanceof TypeError ? 'A connection problem interrupted the message. It is still in this form; please try again.' : (error.message || 'The message could not be sent. Please try again.'), 'error');
     }
+    finally { window.turnstile?.reset?.(); }
   });
 
   document.querySelectorAll('[data-admin-action]').forEach(form => form.addEventListener('submit', async event => {
