@@ -46,7 +46,6 @@ const schema = {
         fetchpriority="high"
       />
     </div>
-    <canvas class="home-fluid-canvas" aria-hidden="true"></canvas>
     <PageContainer className="reading-room-hero-content">
     <div class="home-introduction">
       <p class="home-kicker" data-intro-content="kicker">A free collection of student-written college essays</p>
@@ -160,10 +159,9 @@ const schema = {
   </section>
 
   <script>
-    type FluidInstance = import('@dilukangelo/fluidkit').Fluid;
-    type DeviceHints = Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    type FluidEffect = import('@elementalfx/fluid').Fluid;
 
-    let activeFluid: FluidInstance | null = null;
+    let activeFluid: FluidEffect | null = null;
     let activeController: AbortController | null = null;
     let idlePause = 0;
     let initToken = 0;
@@ -182,82 +180,91 @@ const schema = {
       cleanupFluid();
       const token = initToken;
       const hero = document.querySelector('.reading-room-hero');
-      const canvas = hero?.querySelector('.home-fluid-canvas');
-      if (!(hero instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement)) return;
+      if (!(hero instanceof HTMLElement)) return;
 
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
       const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-      const device = navigator as DeviceHints;
+      const device = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
       const lowPower = (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 6)
         || (device.deviceMemory !== undefined && device.deviceMemory <= 4)
         || device.connection?.saveData === true;
-      if (reducedMotion || coarsePointer || window.innerWidth <= 760 || lowPower) {
-        canvas.remove();
-        return;
-      }
+
+      if (motionPreference.matches || coarsePointer || window.innerWidth <= 760 || lowPower) return;
 
       try {
-        const { createFluid, dye } = await import('@dilukangelo/fluidkit');
-        if (token !== initToken || !canvas.isConnected) return;
+        const { createFluid } = await import('@elementalfx/fluid');
+        if (token !== initToken || !hero.isConnected || motionPreference.matches) return;
 
-        const fluid = createFluid(canvas, {
-          backend: 'webgl2',
-          render: dye({ brightness: 0.9, glow: 0 }),
-          emitters: { pointer: false, ambient: false },
-          respectReducedMotion: true,
-          autoQuality: true,
-          simResolution: 48,
-          dyeResolution: 160,
-          curl: 14,
-          pressureIterations: 12,
+        const fluid = createFluid(hero, {
+          mode: 'background',
+          preset: 'smoke',
+          colors: ['#C76B4A', '#D9A441', '#71856A'],
+          brightness: 0.14,
+          dyeDissipation: 2.2,
+          velocityDissipation: 1.25,
           pressure: 0.78,
-          velocityDissipation: 1.8,
-          densityDissipation: 2.0,
-          speed: 0.8,
-          splatRadius: 0.075,
-          splatForce: 650,
+          curl: 14,
+          splatRadius: 0.34,
+          splatForce: 780,
+          ambient: 0,
+          shading: 0.22,
+          opacity: 0.28,
+          quality: 'low',
+          interactive: false,
+          respectReducedMotion: true,
+          pauseOffscreen: true,
+          maxPixelRatio: 1.25,
         });
-        if (token !== initToken || !canvas.isConnected) {
-          fluid.destroy();
-          return;
-        }
 
         activeFluid = fluid;
         activeController = new AbortController();
         const { signal } = activeController;
-        const colors = ['#C76B4A', '#D9A441', '#71856A'];
         let previous: { x: number; y: number } | null = null;
+
+        // Background mode emits setup splashes; clear and pause before first paint.
         fluid.pause();
+        fluid.clear();
+        const ready = await fluid.ready;
+        if (!ready || token !== initToken || !hero.isConnected || motionPreference.matches) {
+          fluid.destroy();
+          if (activeFluid === fluid) activeFluid = null;
+          return;
+        }
 
         const pauseWhenIdle = () => {
           if (idlePause) window.clearTimeout(idlePause);
           idlePause = window.setTimeout(() => {
+            fluid.clear();
             fluid.pause();
             previous = null;
             idlePause = 0;
-          }, 1100);
+          }, 900);
         };
 
         hero.addEventListener('pointermove', (event) => {
           if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
           const bounds = hero.getBoundingClientRect();
           if (!bounds.width || !bounds.height) return;
-          const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
-          const y = Math.max(0, Math.min(1, 1 - (event.clientY - bounds.top) / bounds.height));
+          const x = event.clientX - bounds.left;
+          const y = event.clientY - bounds.top;
+
           if (!previous) {
             previous = { x, y };
-            fluid.resume();
             pauseWhenIdle();
             return;
           }
-          const dx = (x - previous.x) * 4200;
-          const dy = (y - previous.y) * 4200;
+
+          const dx = (x - previous.x) * 0.55;
+          const dy = (y - previous.y) * 0.55;
           previous = { x, y };
           pauseWhenIdle();
-          if (Math.hypot(dx, dy) < 3) return;
-          const colorIndex = (Math.floor(x * 3) + Math.floor(y * 2)) % colors.length;
-          fluid.resume();
-          fluid.splat(x, y, dx, dy, { color: colors[colorIndex], radius: 0.075 });
+          if (Math.hypot(dx, dy) < 1.5) return;
+
+          const colorIndex = (Math.floor(x / Math.max(1, bounds.width) * 3)
+            + Math.floor(y / Math.max(1, bounds.height) * 2)) % 3;
+          const colors = ['#C76B4A', '#D9A441', '#71856A'];
+          fluid.play();
+          fluid.splat(x, y, dx, dy, colors[colorIndex]);
         }, { passive: true, signal });
 
         hero.addEventListener('pointerleave', () => {
@@ -266,12 +273,19 @@ const schema = {
         }, { passive: true, signal });
 
         document.addEventListener('visibilitychange', () => {
-          if (document.hidden) fluid.pause();
-          else if (previous) fluid.resume();
+          if (document.hidden) {
+            fluid.clear();
+            fluid.pause();
+            previous = null;
+          }
+        }, { signal });
+
+        motionPreference.addEventListener('change', (event) => {
+          if (event.matches) cleanupFluid();
         }, { signal });
       } catch {
-        // No WebGL2, float render targets, or GPU memory? Keep the static hero.
-        canvas.remove();
+        // Unsupported WebGL2 / half-float render targets: keep the static hero.
+        cleanupFluid();
       }
     };
 
