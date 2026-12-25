@@ -131,7 +131,7 @@ const initSiteInteractions = () => {
       if (!response.ok) throw new Error(payload.error || 'Matching is unavailable. Please try again later.');
       if (!payload.matches?.length) resultText(status, 'No close matches surfaced yet. Try describing your interests in a different way.');
       else {
-        resultText(status, `Found ${payload.matches.length} essays with related themes.`, 'success');
+        resultText(status, `Found ${payload.matches.length} ${payload.matches.length === 1 ? 'essay' : 'essays'} with related themes.`, 'success');
         const template = document.querySelector('#matching-result-template');
         payload.matches.forEach((match) => {
           const article = template?.content.firstElementChild?.cloneNode(true);
@@ -149,8 +149,17 @@ const initSiteInteractions = () => {
           results.append(article);
         });
       }
-    } catch(error) { resultText(status,error.message||'Matching is unavailable. Please try again later.','error'); }
-    finally { button.disabled=false; button.textContent='Find related essays →'; }
+    } catch(error) {
+      const message = error instanceof TypeError
+        ? 'A connection problem interrupted the search. Your description has not been saved; please try again.'
+        : (error.message || 'The matching service could not complete that search. Please try again.');
+      resultText(status, message, 'error');
+    }
+    finally {
+      window.turnstile?.reset?.();
+      button.disabled = false;
+      button.textContent = 'Find related essays →';
+    }
   });
   document.querySelectorAll('form [maxlength]').forEach((field) => {
     const max = Number(field.getAttribute('maxlength'));
@@ -238,8 +247,17 @@ const initSiteInteractions = () => {
       if (idempotency) idempotency.value = Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
       resultText(result,`Thank you. Your reference is ${payload.reference}. ${payload.message || ''}`,'success');
       const counter = document.querySelector('#word-count'); if (counter) counter.textContent='0 words';
-    } catch (error) { resultText(result,error.message || 'A network error occurred. Please try again.','error'); }
-    finally { button.disabled=false; button.textContent='Submit for review'; }
+    } catch (error) {
+      const message = error instanceof TypeError
+        ? 'A connection problem interrupted the submission. Your essay is still in this form; check your connection and try again.'
+        : (error.message || 'The submission could not be completed. Your writing is still here; please try again.');
+      resultText(result, message, 'error');
+    }
+    finally {
+      window.turnstile?.reset?.();
+      button.disabled = false;
+      button.textContent = 'Submit for review';
+    }
   });
 
   const removalForm = document.querySelector('#removal-form');
@@ -248,7 +266,9 @@ const initSiteInteractions = () => {
     removalForm.querySelectorAll('input:not([type="checkbox"]):not([type="hidden"]), textarea').forEach((field) => { field.value = field.value.trim(); });
     if (!removalForm.reportValidity()) return;
     try { const response=await fetch('/api/removal-requests',{method:'POST',body:new FormData(removalForm),headers:{accept:'application/json'}}); const data=await response.json(); if(!response.ok)throw new Error(data.error||'Request not sent.'); removalForm.reset(); resultText(result,data.message,'success'); }
-    catch(error){resultText(result,error.message,'error');}
+    catch(error){
+      resultText(result, error instanceof TypeError ? 'A connection problem interrupted the request. Your message is still in this form; please try again.' : (error.message || 'The request could not be sent. Please try again.'), 'error');
+    }
   });
 
   const contactForm = document.querySelector('#contact-form');
@@ -257,7 +277,9 @@ const initSiteInteractions = () => {
     contactForm.querySelectorAll('input:not([type="checkbox"]):not([type="hidden"]), textarea').forEach((field) => { field.value = field.value.trim(); });
     if (!contactForm.reportValidity()) return;
     try { const response=await fetch('/api/contact',{method:'POST',body:new FormData(contactForm),headers:{accept:'application/json'}}); const data=await response.json(); if(!response.ok)throw new Error(data.error||'Message not sent.'); contactForm.reset(); resultText(result,data.message,'success'); }
-    catch(error){resultText(result,error.message,'error');}
+    catch(error){
+      resultText(result, error instanceof TypeError ? 'A connection problem interrupted the message. It is still in this form; please try again.' : (error.message || 'The message could not be sent. Please try again.'), 'error');
+    }
   });
 
   document.querySelectorAll('[data-admin-action]').forEach(form => form.addEventListener('submit', async event => {
