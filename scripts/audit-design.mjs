@@ -25,8 +25,8 @@ for (let index = 0; index < expected.length; index += 1) {
 check(tokenBlock.includes('--body-line: calc(var(--type-1) * var(--leading-normal))'), 'Body line-height must derive from base type and body leading.');
 check(tokenBlock.includes('--leading-normal: 1.5'), 'Body line-height must use the 1.5 reading baseline.');
 check(tokenBlock.includes('--space-unit: calc(var(--body-line) / 3)'), 'Base spacing unit must be one third of the body line-height (8px).');
-const spacingTokens = new Set([...css.matchAll(/--space-(?:unit|\\d+)\\s*:/g)].map(match => match[0].match(/--space-(?:unit|\\d+)/)[0]));
-for (const match of css.matchAll(/var\\(--space-(unit|\\d+)\\)/g)) {
+const spacingTokens = new Set([...css.matchAll(/--space-(?:unit|\d+)\s*:/g)].map(match => match[0].match(/--space-(?:unit|\d+)/)[0]));
+for (const match of css.matchAll(/var\(--space-(unit|\d+)\)/g)) {
   check(spacingTokens.has(`--space-${match[1]}`), `Spacing token --space-${match[1]} is referenced but not defined.`);
 }
 check(tokenBlock.includes('--font-display: \"Iowan Old Style\", \"Baskerville\", \"Palatino Linotype\", \"Book Antiqua\", Georgia, serif') && tokenBlock.includes('--font-body: \"Avenir Next\", \"Segoe UI\", \"Helvetica Neue\", system-ui, sans-serif'), 'The design must use the approved locally available editorial and system fallback font stacks.');
