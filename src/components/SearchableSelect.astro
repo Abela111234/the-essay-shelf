@@ -11,6 +11,8 @@ interface Props {
   allowCustom?: boolean;
   otherField?: string;
   maxLength?: number;
+  form?: string;
+  autoSubmit?: boolean;
 }
 const {
   id,
@@ -23,6 +25,8 @@ const {
   allowCustom = false,
   otherField,
   maxLength,
+  form,
+  autoSubmit = false,
 } = Astro.props;
 const items = options.map((option) => typeof option === 'string' ? { value: option, label: option } : option);
 const selected = items.find((option) => option.value === value);
@@ -58,8 +62,10 @@ const normaliseSearch = (text: string) => text.normalize('NFKD').toLocaleLowerCa
       required={required}
       data-combobox-input
       data-other-field={otherField}
+      data-auto-submit={autoSubmit ? 'true' : undefined}
+      form={form}
     />
-    <input type="hidden" id={`${id}-value`} name={name} value={value} data-combobox-value />
+    <input type="hidden" id={`${id}-value`} name={name} value={value} data-combobox-value form={form} />
     <span class="tes-combobox-chevron" aria-hidden="true">
       <svg viewBox="0 0 20 20" fill="none"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </span>
