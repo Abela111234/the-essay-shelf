@@ -1,67 +1,80 @@
-// Controlled, editor-assigned metadata used for anonymous essay matching.
-// Keep this taxonomy limited to essay-relevant themes and optional educational context.
-// Never infer a background category that the essay does not clearly support.
+// Controlled, editor-assigned metadata used by the essay-matching index.
+// This vocabulary is shared by the editor UI, publish validation and embeddings.
 
 const options = (entries) => Object.freeze(entries.map(([value, label]) => Object.freeze({ value, label })));
 
 export const THEME_TAGS = options([
-  ['identity_belonging', 'Identity and belonging'],
-  ['family_relationships', 'Family and relationships'],
-  ['community_service', 'Community and service'],
-  ['intellectual_curiosity', 'Intellectual curiosity'],
-  ['academic_interest', 'Academic interests'],
-  ['challenge_resilience', 'Challenge and resilience'],
-  ['change_transition', 'Change and transition'],
-  ['leadership_responsibility', 'Leadership and responsibility'],
-  ['creativity_expression', 'Creativity and expression'],
-  ['language_culture', 'Language and culture'],
-  ['ambition_purpose', 'Ambition and purpose'],
-  ['self_discovery', 'Self-discovery'],
-  ['ethical_choices', 'Ethical choices'],
-  ['learning_growth', 'Learning and growth'],
+  ['immigration', 'Immigration'],
+  ['family', 'Family'],
+  ['academic_passion', 'Academic passion'],
+  ['overcoming_adversity', 'Overcoming adversity'],
+  ['identity_and_culture', 'Identity and culture'],
+  ['community_and_service', 'Community and service'],
+  ['sports_and_competition', 'Sports and competition'],
+  ['creative_pursuits', 'Creative pursuits'],
+  ['first_generation', 'First generation'],
+  ['socioeconomic_background', 'Socioeconomic background'],
+  ['health_or_disability', 'Health or disability'],
+  ['leadership', 'Leadership'],
+  ['failure_and_growth', 'Failure and growth'],
 ]);
 
 export const BACKGROUND_CATEGORIES = options([
-  ['not_stated', 'Not stated or not central'],
-  ['first_generation', 'First-generation educational path'],
-  ['international_education', 'International educational context'],
-  ['rural_small_town', 'Rural or small-town schooling'],
-  ['school_resource_constraints', 'Limited school resources'],
-  ['family_responsibilities', 'Family or caregiving responsibilities'],
-  ['employment_responsibilities', 'Work or employment responsibilities'],
-  ['language_school_transition', 'Language or school transition'],
-  ['nontraditional_academic_path', 'Nontraditional academic path'],
+  ['first_generation_college', 'First-generation college student'],
+  ['immigrant_family', 'Immigrant family'],
+  ['low_income', 'Low-income background'],
+  ['international_student', 'International student'],
+  ['rural', 'Rural background'],
+  ['urban', 'Urban background'],
+  ['military_family', 'Military family'],
+  ['other', 'Other or not stated'],
 ]);
 
-export const INTENDED_MAJORS = options([
-  ['computer_science', 'Computer science'],
-  ['engineering', 'Engineering'],
-  ['mathematics', 'Mathematics'],
-  ['physics', 'Physics'],
-  ['biology', 'Biology'],
-  ['chemistry', 'Chemistry'],
-  ['environmental_science', 'Environmental science'],
-  ['medicine_health', 'Medicine and health'],
-  ['economics', 'Economics'],
-  ['business', 'Business'],
-  ['psychology', 'Psychology'],
-  ['political_science', 'Political science'],
-  ['history', 'History'],
-  ['literature_language', 'Literature and languages'],
-  ['education', 'Education'],
-  ['arts_design', 'Arts and design'],
-  ['law_policy', 'Law and public policy'],
-  ['interdisciplinary', 'Interdisciplinary or undecided'],
-]);
+const validThemes = new Set(THEME_TAGS.map((tag) => tag.value));
+const legacyThemeMap = Object.freeze({
+  identity_belonging: 'identity_and_culture',
+  family_relationships: 'family',
+  community_service: 'community_and_service',
+  intellectual_curiosity: 'academic_passion',
+  academic_interest: 'academic_passion',
+  challenge_resilience: 'overcoming_adversity',
+  change_transition: 'failure_and_growth',
+  leadership_responsibility: 'leadership',
+  creativity_expression: 'creative_pursuits',
+  language_culture: 'identity_and_culture',
+  self_discovery: 'failure_and_growth',
+  ethical_choices: 'failure_and_growth',
+  learning_growth: 'failure_and_growth',
+});
+
+const legacyBackgroundMap = Object.freeze({
+  first_generation: 'first_generation_college',
+  international_education: 'international_student',
+  rural_small_town: 'rural',
+  not_stated: 'other',
+  school_resource_constraints: 'other',
+  family_responsibilities: 'other',
+  employment_responsibilities: 'other',
+  language_school_transition: 'other',
+  nontraditional_academic_path: 'other',
+});
+
+export function normalizeBackgroundCategory(value) {
+  const candidate = String(value ?? '').trim();
+  if (BACKGROUND_CATEGORIES.some((item) => item.value === candidate)) return candidate;
+  return legacyBackgroundMap[candidate] || '';
+}
+
+export function normalizeIntendedMajor(value) {
+  return String(value ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').slice(0, 80).toLocaleLowerCase('en');
+}
 
 export function parseThemeTags(value) {
-  if (Array.isArray(value)) return value.filter((item) => THEME_TAGS.some((tag) => tag.value === item));
-  if (typeof value !== 'string' || !value) return [];
-  try {
-    const parsed = JSON.parse(value);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item) => THEME_TAGS.some((tag) => tag.value === item));
-  } catch {
-    return [];
+  let parsed = value;
+  if (typeof value === 'string') {
+    try { parsed = JSON.parse(value); } catch { return []; }
   }
+  if (!Array.isArray(parsed)) return [];
+  const normalized = parsed.map((item) => legacyThemeMap[String(item)] || String(item));
+  return [...new Set(normalized.filter((item) => validThemes.has(item)))];
 }
