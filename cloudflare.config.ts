@@ -74,8 +74,8 @@ export default defineConfig(({ mode, isPreview }) => {
     worker: {
       name: settings.workerName,
       compatibilityDate: '2026-12-20',
-      // Indexing is intentionally scheduled only in isolated staging.
-      triggers: environment === 'staging' && !isPreview
+      // Keep staging and production embeddings current without reprocessing unrelated edits.
+      triggers: environment !== 'development' && !isPreview
         ? [triggers.scheduled({ schedule: '*/5 * * * *' })]
         : [],
       env: {
@@ -89,7 +89,7 @@ export default defineConfig(({ mode, isPreview }) => {
         PUBLIC_BASE_URL: bindings.text(settings.publicBaseUrl),
         PUBLIC_INDEXING_ENABLED: bindings.text(settings.indexing),
         // Background embedding may run in staging without opening reader matching.
-        ESSAY_EMBEDDING_ENABLED: bindings.text(environment === 'staging' ? 'true' : 'false'),
+        ESSAY_EMBEDDING_ENABLED: bindings.text(environment !== 'development' ? 'true' : 'false'),
         ...matchingBindings,
         ...rateLimitBindings,
         RATE_LIMIT_REQUIRED: bindings.text(environment !== 'development' && !isPreview ? 'true' : 'false'),
