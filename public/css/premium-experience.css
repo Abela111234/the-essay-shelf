@@ -724,6 +724,15 @@ html[data-tes-intro="pending"] body[data-page="home"] .tes-intro-overlay {
   will-change: transform, opacity;
 }
 
+/* Keep the visible opening logo at the same responsive scale used by the dock. */
+@media (max-width: 48rem) {
+  .tes-intro-logo { transform: translate(-50%, -50%) scale(2.7); }
+}
+@media (max-width: 30rem) {
+  .tes-intro-logo { transform: translate(-50%, -50%) scale(1.8); }
+}
+
+
 .tes-intro-logo .brand-mark {
   box-shadow: none;
 }
