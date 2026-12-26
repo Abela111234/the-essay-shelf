@@ -2,9 +2,9 @@
 
 ## Blocking verification before staging approval
 
-The earlier Node/npm installation blocker is resolved in CI. Branch-head Quality run #126 installed dependencies on the pinned Node 22.23.4 environment, passed Astro diagnostics (47 files, zero errors/warnings/hints), all 68 tests, the configuration/design/D1 audits, the Cloudflare Worker build and local migrations 0001–0003. Actual `cf dev` / workerd HTTP smoke testing and live Cloudflare bindings still need verification.
+The earlier Node/npm installation blocker is resolved in CI. PR #15's latest verified Quality run 51883846636 installed dependencies on Node 22.23.4, passed all 75 tests, the configuration/design/D1 audits, the Cloudflare Worker build and local migrations 0001–0003. The Cloudflare PR preview build also passed. Actual browser/workerd interaction and live Cloudflare bindings still need verification.
 
-- The current source changes are in draft PR #12. Cloudflare generated an isolated PR preview; it has not been promoted to the existing staging Worker or production.
+- The current source changes are in [PR #15](https://github.com/Abela111234/the-essay-shelf/pull/15). Cloudflare generated an isolated PR preview; it has not been promoted to the existing staging Worker or production.
 - No browser inspection of the new Astro output has been completed. Responsive layout, CSS columns, featured grid, menu behavior, text wrapping and overflow require fresh visual review.
 - `localStorage`, share-sheet, clipboard fallback, cross-tab update, menu dismissal and reading-progress behavior need browser tests.
 - No full keyboard-only, screen-reader, zoom or independent WCAG 2.2 AA assessment has been completed.
@@ -42,3 +42,11 @@ The earlier Node/npm installation blocker is resolved in CI. Branch-head Quality
 - Keep `public/_headers`, dynamic CSP middleware and Worker security headers aligned; do not add `unsafe-inline`, `unsafe-eval`, wildcards or unreviewed third-party scripts.
 - If adding cover images later, require a complete author permission and editorial review workflow, safe storage, derivatives, alt text and deletion lifecycle before schema changes.
 - Reassess D1 rate limiting only in response to measured abuse or real traffic.
+
+
+## Additional rebuild-specific gaps
+
+- The shared container and token system exist, but the design audit covers `site.css` and `redesign.css` rather than all later-loaded stylesheets. Several legacy CSS files retain raw font-size and spacing declarations; global tokenization is partial.
+- The code-level essay matching gate is 40 published essays and is re-evaluated at request time. The live D1 count was not checked during the latest CI-only pass.
+- Real AI/Vectorize embedding and query, live Turnstile challenges, WAF limits, route-by-route browser console checks, keyboard/screen-reader review and Lighthouse remain unverified.
+- The current PR's CI-only verification did not access or modify staging or production resources.
