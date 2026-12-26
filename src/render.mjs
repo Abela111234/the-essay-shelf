@@ -1,5 +1,5 @@
 import { escapeHtml } from './utils.mjs';
-import { THEME_TAGS, BACKGROUND_CATEGORIES, INTENDED_MAJORS, parseThemeTags } from './matching-taxonomy.mjs';
+import { THEME_TAGS, BACKGROUND_CATEGORIES, normalizeBackgroundCategory, normalizeIntendedMajor, parseThemeTags } from './matching-taxonomy.mjs';
 
 const SITE_NAME = 'The Essay Shelf';
 const FALLBACK_BASE_URL = 'http://127.0.0.1:4321';
@@ -13,10 +13,11 @@ function jsonLd(value) {
   return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 }
 
-function nav(active = '') {
+function nav(active = '', showMatching = false) {
   const links = [
-    ['/essays', 'Browse essays', 'essays'], ['/match', 'Find essays', 'match'], ['/contribute', 'Contribute', 'contribute'],
-    ['/about', 'Our story', 'about']
+    ['/essays', 'Browse essays', 'essays'],
+    ...(showMatching ? [['/match', 'Find essays', 'match']] : []),
+    ['/contribute', 'Contribute', 'contribute'], ['/about', 'Our story', 'about']
   ];
   return `<header class="site-header"><div class="nav-wrap">
     <a class="brand" href="/" aria-label="The Essay Shelf home"><span class="brand-mark" aria-hidden="true">TES</span><span>The Essay Shelf<small>Inspired by their stories.</small></span></a>
@@ -30,7 +31,7 @@ function footer() {
   return `<footer class="site-footer"><div class="footer-inner"><div><a class="footer-brand" href="/">The Essay Shelf</a><p>A little more room for real voices.</p></div><div class="footer-links"><a href="/guidelines">Submission guidelines</a><a href="/privacy">Privacy</a><a href="/copyright">Copyright & removal</a><a href="/contact">Contact</a></div></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} The Essay Shelf</span><span>Real essays. Real voices. Freely shared.</span></div></footer>`;
 }
 
-export function layout({ title, description, active = '', body, noindex = false, canonical = '', extraHead = '', baseUrl = '', ogType = 'website', preview = isLocalPreview() }) {
+export function layout({ title, description, active = '', body, noindex = false, canonical = '', extraHead = '', baseUrl = '', ogType = 'website', preview = isLocalPreview(), showMatching = false }) {
   const base = baseUrl || FALLBACK_BASE_URL;
   const canonicalUrl = canonical || `${base}${active === 'home' ? '/' : ''}`;
   const siteSchema = { '@context':'https://schema.org', '@type':'WebSite', name:SITE_NAME, url:`${base}/`, description:'A free library of authentic college application essays voluntarily shared by their authors.' };
@@ -40,7 +41,7 @@ export function layout({ title, description, active = '', body, noindex = false,
     ${noindex ? '<meta name="robots" content="noindex,nofollow"/>' : `<link rel="canonical" href="${escapeHtml(canonicalUrl)}"/>`}
     <meta property="og:type" content="${escapeHtml(ogType)}"/><meta property="og:url" content="${escapeHtml(canonicalUrl)}"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:site_name" content="${SITE_NAME}"/><meta property="og:title" content="${escapeHtml(title)}"/><meta property="og:description" content="${escapeHtml(description)}"/>
     <meta name="theme-color" content="#f7f4ec"/><link rel="stylesheet" href="/css/site.css"/><script type="application/ld+json">${jsonLd(siteSchema)}</script><script defer src="/js/site.js"></script>${extraHead}</head>
-    <body>${previewBanner}${nav(active)}<main id="main-content">${body}</main>${footer()}</body></html>`;
+    <body>${previewBanner}${nav(active, showMatching)}<main id="main-content">${body}</main>${footer()}</body></html>`;
 }
 
 export function essayCard(essay) {
@@ -184,19 +185,19 @@ export function renderAdminDashboard({ user, submissions, stats, csrf, preview =
 
 function renderMatchingTagsEditor(submission) {
   const selectedThemes = new Set(parseThemeTags(submission.theme_tags));
-  const selectedBackground = submission.background_category || 'not_stated';
-  const selectedMajor = submission.intended_major || '';
+  const selectedBackground = normalizeBackgroundCategory(submission.background_category) || 'other';
+  const selectedMajor = normalizeIntendedMajor(submission.intended_major);
   return `<form class="admin-action-form matching-tags-form" data-admin-action="matching-tags">
     <p class="eyebrow">Essay matching metadata</p>
     <fieldset class="matching-tags-fieldset">
       <legend>Essay themes <span class="required">*</span></legend>
-      <p class="field-help">Choose one to four themes that are genuinely central to the essay.</p>
+      <p class="field-help">Choose every theme that is genuinely central to the essay.</p>
       <div class="matching-theme-grid">${THEME_TAGS.map(tag => `<label class="matching-tag-option"><input type="checkbox" name="themeTags" value="${escapeHtml(tag.value)}" ${selectedThemes.has(tag.value) ? 'checked' : ''}/><span>${escapeHtml(tag.label)}</span></label>`).join('')}</div>
     </fieldset>
     <label for="matching-background">Background category <span class="required">*</span></label>
     <select id="matching-background" name="backgroundCategory" required>${BACKGROUND_CATEGORIES.map(item => `<option value="${escapeHtml(item.value)}" ${selectedBackground===item.value?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select>
     <label for="matching-major">Intended major <span class="field-help">(optional)</span></label>
-    <select id="matching-major" name="intendedMajor"><option value="">Not specified</option>${INTENDED_MAJORS.map(item => `<option value="${escapeHtml(item.value)}" ${selectedMajor===item.value?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select>
+    <input id="matching-major" name="intendedMajor" type="text" maxlength="80" value="${escapeHtml(selectedMajor)}" placeholder="e.g. Mathematics, biology or engineering" />
     <p class="field-help">Use only details clearly supported by the essay. Do not infer a student's background or intended major. Choose “Not stated or not central” when no background category applies.</p>
     <button class="button button-secondary button-full" type="submit">Save essay tags</button>
   </form>`;
