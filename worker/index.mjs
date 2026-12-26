@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   renderHome, renderBrowse, renderEssay, renderContribute, renderInfoPage,
   renderAdminDashboard, renderSubmissionDetail, renderAdminTeam,
@@ -83,32 +84,48 @@ const PUBLIC_FORM_SCHEMAS = Object.freeze({
 });
 
 function assertPublicFormSchema(form, schemaName) {
-  const schema = PUBLIC_FORM_SCHEMAS[schemaName];
-  if (!schema) throw new Error('Unknown public form schema.');
+  const rules = PUBLIC_FORM_SCHEMAS[schemaName];
+  if (!rules) throw new Error('Unknown public form schema.');
 
+  const data = Object.create(null);
   for (const [name, value] of form.entries()) {
-    const rule = schema[name];
+    const rule = rules[name];
     if (!rule) {
       throw Object.assign(new Error('The submitted form contains an unexpected field. Please refresh and try again.'), { status: 400 });
     }
     if (form.getAll(name).length !== 1) {
       throw Object.assign(new Error('The submitted form contains a repeated field. Please review it and try again.'), { status: 400 });
     }
-    if (rule.type === 'file') {
-      if (!value || typeof value !== 'object' || !Number.isFinite(Number(value.size))) {
-        throw Object.assign(new Error('The submitted file field is invalid.'), { status: 400 });
-      }
-      continue;
-    }
-    const label = rule.label || name;
-    if (typeof value !== 'string' || value.length > rule.max) {
-      throw Object.assign(new Error(`${label} is invalid or exceeds the allowed length.`), { status: 400 });
-    }
-    if (rule.values && !rule.values.includes(value)) {
-      throw Object.assign(new Error(`${label} contains an unsupported value.`), { status: 400 });
-    }
+    data[name] = value;
   }
 
+  const shape = Object.fromEntries(Object.entries(rules).map(([name, rule]) => {
+    if (rule.type === 'file') {
+      return [name, z.custom((value) => value !== null && typeof value === 'object' && Number.isFinite(Number(value.size)), {
+        message: 'The submitted file field is invalid.',
+      }).optional()];
+    }
+    const label = rule.label || name;
+    let field = z.string().max(rule.max, {
+      message: label + ' is invalid or exceeds the allowed length.',
+    });
+    if (name === 'email' || name === 'contactEmail') {
+      field = field.email({ message: 'Enter a valid email address.' });
+    }
+    if (rule.values) {
+      field = field.refine((value) => rule.values.includes(value), {
+        message: label + ' contains an unsupported value.',
+      });
+    }
+    return [name, field.optional()];
+  }));
+
+  const result = z.object(shape).strict().safeParse(data);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    const message = issue?.message || 'The submitted form is invalid. Please review it and try again.';
+    throw Object.assign(new Error(message), { status: 400 });
+  }
 }
 
 const encoder = new TextEncoder();
