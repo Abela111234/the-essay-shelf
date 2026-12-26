@@ -55,3 +55,17 @@
 
 - Removed the mutable module-level Access JWKS cache. Public signing keys are cached at Cloudflare's edge through fetch cache options; unknown `kid` triggers one `cacheTtl: 0` refresh. Added two tests for edge-cache options/key rotation and a source-level config gate against mutable top-level `let`/`var` state and `Math.random()` in Worker security modules. Updated Access tests to install their own JWKS fixture instead of relying on cross-test isolate cache.
 - Current test suite after those changes: 49 passed (25 Node reference + 24 Worker adapter).
+
+
+## 2026-12-26 — Complete rebuild continuation and acceptance report
+
+- Opened [PR #15](https://github.com/Abela111234/the-essay-shelf/pull/15) from `rebuild/complete-spec-2026-12-25`, based on the latest `main`.
+- Completed the horizontal split intro with a 4.1-second static hold, responsive start size, measured header target and crossfade. Added a matching regression test.
+- Fixed the matching result template contract and moved essay sorting onto the shared searchable-select with form submission.
+- Kept the contribution UI to exactly Anonymous / Credit by name; the display-name field appears only for the named choice. The Worker retains legacy stored attribution values for compatibility.
+- Added a transient matching-input behavior: no browser storage or app logging, one embedding, one query, and client reset after success.
+- Aligned the controlled matching taxonomy, 40-published-essay gate and current feature flags with config audits and tests.
+- Removed two unused root photography assets and rewrote the asset brief without generating or guessing replacements.
+- Updated README, handoff, project status, known issues, launch checklist, deployment/API/security notes and the full acceptance report.
+- Latest verified Quality run [51883846636](https://github.com/Abela111234/the-essay-shelf/actions/runs/51883846636): 75 tests passed, 0 failed; Astro/config checks, design and SQL audits, Worker build and all three Cloudflare D1 migrations passed in a disposable local emulator. Preview build passed.
+- Still outstanding: the design audit does not yet cover the whole later-loaded CSS cascade; visual browser checks, Lighthouse, live provider/Turnstile/WAF verification, live corpus count, manual accessibility and staging acceptance remain unverified. No staging or production deployment was performed.
