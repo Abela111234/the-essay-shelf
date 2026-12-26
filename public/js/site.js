@@ -140,12 +140,16 @@ const initSiteInteractions = () => {
           const link = article.querySelector('[data-match-link]');
           const excerpt = article.querySelector('[data-match-excerpt]');
           const credit = article.querySelector('[data-match-credit]');
-          if (!category || !link || !excerpt || !credit) return;
+          const themes = article.querySelector('[data-match-themes]');
+          if (!category || !link || !excerpt || !credit || !themes) return;
           category.textContent = match.category || 'Essay';
           category.dataset.theme = match.category || 'Other supplement';
           link.href = `/essays/${encodeURIComponent(match.slug)}`;
           link.textContent = match.title;
           excerpt.textContent = match.excerpt || '';
+          const relatedThemes = Array.isArray(match.matchedThemes) ? match.matchedThemes : [];
+          themes.textContent = relatedThemes.length ? `Related themes: ${relatedThemes.join(' · ')}` : '';
+          themes.hidden = relatedThemes.length === 0;
           credit.textContent = `Shared by ${match.attribution || 'Contributor'}`;
           results.append(article);
         });
