@@ -47,7 +47,7 @@ No visitor-description or matching-query column is introduced.
 
 | Check | Result | Qualification |
 |---|---|---|
-| Astro diagnostics | Passed | 21 Astro pages/components checked; build pipeline completed |
+| Astro diagnostics | Passed | Astro diagnostics completed without blocking errors; Cloudflare Worker build completed |
 | Node tests | **75 passed, 0 failed** | Includes Worker, route, security, form, matching and regression tests |
 | Cloudflare/config audit | Passed | No remote resources accessed |
 | Design audit | Passed | Type/spacing tokens in the two base stylesheets, asset/source hygiene and orphan checks |
