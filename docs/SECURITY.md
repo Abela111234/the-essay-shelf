@@ -84,7 +84,7 @@ Production upload is rejected. The Worker has no R2 public bucket or document ac
 - `npm run audit:design`: type/spacing/font role rules, reduced motion, no inline styles, raw image elements, public image bypasses or orphaned CSS/components.
 - `npm run audit:d1`: fixed SQL/mandatory `.bind(...)` parameter-binding source audit.
 
-The latest CI run #123 passed 68 tests, Astro diagnostics (47 files, 0 warnings/errors/hints), configuration/design/SQL audits, a Cloudflare Worker build and local D1 migration verification. These do not replace a live browser CSP report-only review, penetration test or Cloudflare staging security assessment.
+Latest PR #15 Quality run 51883846636 passed 75 tests, Astro diagnostics, configuration/design/SQL audits, a Cloudflare Worker build and local D1 migrations 0001–0003. The live browser CSP, penetration and Cloudflare staging assessments remain outstanding. These do not replace a live browser CSP report-only review, penetration test or Cloudflare staging security assessment.
 
 ## Residual risks and verification still required
 
