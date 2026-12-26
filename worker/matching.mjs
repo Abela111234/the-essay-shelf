@@ -6,10 +6,11 @@ import {
   MATCHING_EMBEDDING_BATCH_SIZE,
   MATCHING_EMBEDDING_LEASE_MS,
   MATCHING_MIN_PUBLISHED_ESSAYS,
+  MATCHING_MIN_SIMILARITY,
   MATCHING_MAX_QUERY_CHARS,
   MATCHING_RESULT_LIMIT,
 } from '../src/matching-constants.mjs';
-import { THEME_TAGS, BACKGROUND_CATEGORIES, INTENDED_MAJORS, parseThemeTags } from '../src/matching-taxonomy.mjs';
+import { THEME_TAGS, BACKGROUND_CATEGORIES, normalizeBackgroundCategory, normalizeIntendedMajor, parseThemeTags } from '../src/matching-taxonomy.mjs';
 
 const dbFirst = (db, sql, ...values) => db.prepare(sql).bind(...values).first();
 const dbAll = async (db, sql, ...values) => (await db.prepare(sql).bind(...values).all()).results || [];
@@ -24,8 +25,8 @@ function optionLabel(options, value) {
 }
 function essayEmbeddingText(essay) {
   const themes = parseThemeTags(essay.theme_tags).map((value) => optionLabel(THEME_TAGS, value)).filter(Boolean);
-  const background = optionLabel(BACKGROUND_CATEGORIES, essay.background_category);
-  const major = optionLabel(INTENDED_MAJORS, essay.intended_major);
+  const background = optionLabel(BACKGROUND_CATEGORIES, normalizeBackgroundCategory(essay.background_category));
+  const major = normalizeIntendedMajor(essay.intended_major);
   return boundedText([
     `Title: ${essay.title}`,
     `Category: ${essay.category}`,
@@ -44,7 +45,7 @@ function vectorFromResult(result) {
   return vector;
 }
 async function createEmbedding(env, text, limit = MATCHING_MAX_EMBEDDING_CHARS) {
-  const result = await env.AI.run(MATCHING_MODEL_ID, { text: boundedText(text, limit), pooling: 'mean' });
+  const result = await env.AI.run(MATCHING_MODEL_ID, { text: [boundedText(text, limit)], pooling: 'mean' });
   return vectorFromResult(result);
 }
 
@@ -53,6 +54,15 @@ export async function countEmbeddedEssays(db) {
     WHERE visibility='published' AND embedding_status='embedded'`);
   return Number(row?.count || 0);
 }
+export async function countPublishedEssays(db) {
+  const row = await dbFirst(db, "SELECT COUNT(*) AS count FROM published_essays WHERE visibility='published'");
+  return Number(row?.count || 0);
+}
+
+export async function isMatchingFeatureEnabled(db) {
+  return (await countPublishedEssays(db)) >= MATCHING_MIN_PUBLISHED_ESSAYS;
+}
+
 export async function deleteEssayVector(env, essayId) {
   if (!env?.ESSAY_VECTORS || !essayId) return false;
   try {
@@ -93,14 +103,25 @@ export async function processEmbeddingQueue(env, { limit = MATCHING_EMBEDDING_BA
 
     try {
       const values = await createEmbedding(env, essayEmbeddingText(essay));
-      await env.ESSAY_VECTORS.upsert([{ id: String(essay.id), values }]);
+      const themes = parseThemeTags(essay.theme_tags);
+      await env.ESSAY_VECTORS.upsert([{
+        id: String(essay.id),
+        values,
+        metadata: {
+          visibility: 'published',
+          background_category: normalizeBackgroundCategory(essay.background_category) || 'other',
+          primary_theme: themes[0] || 'other',
+          theme_tags: JSON.stringify(themes),
+        },
+      }]);
       const saved = await dbRun(env.DB, `UPDATE published_essays
         SET embedding_status='embedded',embedded_at=?,embedding_attempts=0,
             embedding_claim_token=NULL,embedding_claimed_until=NULL,updated_at=?
         WHERE id=? AND visibility='published' AND embedding_claim_token=? AND updated_at=?`,
       nowIso(), nowIso(), essay.id, claimToken, essay.updated_at);
       if (Number(saved.meta?.changes || 0) === 1) processed += 1;
-    } catch {
+    } catch (error) {
+      console.error('[TES] Essay embedding failed', String(essay.id), String(error?.message || 'unknown error').slice(0, 300));
       try {
         await dbRun(env.DB, `UPDATE published_essays
           SET embedding_attempts=embedding_attempts+1,
@@ -121,19 +142,37 @@ export async function matchPublicEssays(env, description) {
   if (!env?.AI || !env?.ESSAY_VECTORS) {
     throw Object.assign(new Error('Essay matching is temporarily unavailable.'), { status: 503 });
   }
-  if (await countEmbeddedEssays(env.DB) < MATCHING_MIN_PUBLISHED_ESSAYS) {
-    throw Object.assign(new Error('Personalized matching will open once at least 18 published essays are ready.'), { status: 503 });
+  if (!await isMatchingFeatureEnabled(env.DB)) {
+    throw Object.assign(new Error('Personalized matching will open once 40 essays have been published.'), { status: 503 });
   }
-  // Reader input is transient: it is embedded and queried, never persisted.
-  const vector = await createEmbedding(env, `Reader perspective and interests: ${description}`, MATCHING_MAX_QUERY_CHARS);
-  const response = await env.ESSAY_VECTORS.query(vector, { topK: MATCHING_RESULT_LIMIT * 3, returnMetadata: 'none' });
-  const ids = [...new Set((response?.matches || []).map((match) => String(match?.id || '')).filter(Boolean))];
-  const results = [];
-  for (const id of ids) {
-    const essay = await dbFirst(env.DB, `SELECT id,slug,title,category,attribution,substr(essay_text,1,360) AS excerpt
-      FROM published_essays WHERE id=? AND visibility='published' AND embedding_status='embedded'`, id);
-    if (essay) results.push(essay);
-    if (results.length >= MATCHING_RESULT_LIMIT) break;
-  }
-  return results;
+
+  // Reader input is transient: it is embedded and queried once, then discarded.
+  const vector = await createEmbedding(env, \`Reader perspective and interests: \${description}\`, MATCHING_MAX_QUERY_CHARS);
+  const response = await env.ESSAY_VECTORS.query(vector, { topK: MATCHING_RESULT_LIMIT, returnMetadata: 'none' });
+  const ranked = (response?.matches || [])
+    .filter((match) => typeof match?.score === 'number' && match.score >= MATCHING_MIN_SIMILARITY)
+    .map((match) => ({ id: String(match.id || ''), score: match.score }))
+    .filter((match) => match.id)
+    .slice(0, MATCHING_RESULT_LIMIT);
+  const ids = [...new Set(ranked.map((match) => match.id))];
+  if (!ids.length) return [];
+
+  const placeholders = Array.from({ length: MATCHING_RESULT_LIMIT }, () => '?').join(',');
+  const rows = await dbAll(env.DB, \`SELECT id,slug,title,category,attribution,theme_tags,substr(essay_text,1,360) AS excerpt
+    FROM published_essays WHERE id IN (\${placeholders}) AND visibility='published' AND embedding_status='embedded'\`,
+  ...Array.from({ length: MATCHING_RESULT_LIMIT }, (_, index) => ids[index] || ''));
+  const byId = new Map(rows.map((essay) => [String(essay.id), essay]));
+  return ranked.flatMap((match) => {
+    const essay = byId.get(match.id);
+    if (!essay) return [];
+    return [{
+      id: essay.id,
+      slug: essay.slug,
+      title: essay.title,
+      category: essay.category,
+      attribution: essay.attribution,
+      excerpt: essay.excerpt,
+      matchedThemes: parseThemeTags(essay.theme_tags).map((tag) => optionLabel(THEME_TAGS, tag)).filter(Boolean),
+    }];
+  });
 }
