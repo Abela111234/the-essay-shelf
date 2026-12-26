@@ -857,9 +857,9 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.equal(invalidTags.status, 400, 'only values from the controlled taxonomy are accepted');
 
   const tagsForm = new FormData();
-  tagsForm.append('themeTags', 'challenge_resilience');
-  tagsForm.append('themeTags', 'intellectual_curiosity');
-  tagsForm.set('backgroundCategory', 'international_education');
+  tagsForm.append('themeTags', 'overcoming_adversity');
+  tagsForm.append('themeTags', 'academic_passion');
+  tagsForm.set('backgroundCategory', 'international_student');
   tagsForm.set('intendedMajor', 'mathematics');
   const saveTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
     method: 'POST', body: tagsForm, headers: cookieHeaders,
@@ -867,8 +867,8 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.equal(saveTags.status, 200);
   assert.equal((await saveTags.json()).ok, true);
   const privateTags = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major FROM submissions WHERE reference_code=?').get(receipt.reference);
-  assert.deepEqual(JSON.parse(privateTags.theme_tags), ['intellectual_curiosity','challenge_resilience'], 'themes are stored in stable taxonomy order');
-  assert.equal(privateTags.background_category, 'international_education');
+  assert.deepEqual(JSON.parse(privateTags.theme_tags), ['academic_passion','overcoming_adversity'], 'themes are stored in stable taxonomy order');
+  assert.equal(privateTags.background_category, 'international_student');
   assert.equal(privateTags.intended_major, 'mathematics');
 
   const publish = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/publish`, jwt, {
@@ -887,8 +887,8 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.doesNotMatch(publicHtml, /intellectual_curiosity|challenge_resilience/, 'internal tag keys are not rendered on the public essay page');
   assert.equal(d1.sqlite.prepare("SELECT status FROM submissions WHERE reference_code=?").get(receipt.reference).status, 'published');
   const publishedTags = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major,embedding_status,embedded_at FROM published_essays WHERE submission_id=(SELECT id FROM submissions WHERE reference_code=?)').get(receipt.reference);
-  assert.deepEqual(JSON.parse(publishedTags.theme_tags), ['intellectual_curiosity','challenge_resilience']);
-  assert.equal(publishedTags.background_category, 'international_education');
+  assert.deepEqual(JSON.parse(publishedTags.theme_tags), ['academic_passion','overcoming_adversity']);
+  assert.equal(publishedTags.background_category, 'international_student');
   assert.equal(publishedTags.intended_major, 'mathematics');
   assert.equal(publishedTags.embedding_status, 'pending');
   assert.equal(publishedTags.embedded_at, null);
