@@ -884,7 +884,7 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.match(publicHtml, /A careful essay about finding a voice/);
   assert.match(publicHtml, /Anonymous/);
   assert.doesNotMatch(publicHtml, /contributor@example\.test/);
-  assert.doesNotMatch(publicHtml, /intellectual_curiosity|challenge_resilience/, 'internal tag keys are not rendered on the public essay page');
+  assert.doesNotMatch(publicHtml, /academic_passion|overcoming_adversity/, 'internal tag keys are not rendered on the public essay page');
   assert.equal(d1.sqlite.prepare("SELECT status FROM submissions WHERE reference_code=?").get(receipt.reference).status, 'published');
   const publishedTags = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major,embedding_status,embedded_at FROM published_essays WHERE submission_id=(SELECT id FROM submissions WHERE reference_code=?)').get(receipt.reference);
   assert.deepEqual(JSON.parse(publishedTags.theme_tags), ['academic_passion','overcoming_adversity']);
@@ -900,9 +900,9 @@ test('editorial approval and publication are separate; publication creates a pub
   const simulatedEmbeddedAt = new Date().toISOString();
   d1.sqlite.prepare("UPDATE published_essays SET embedding_status='embedded',embedded_at=? WHERE submission_id=?").run(simulatedEmbeddedAt, submissionId);
   const unchangedTagsForm = new FormData();
-  unchangedTagsForm.append('themeTags', 'intellectual_curiosity');
-  unchangedTagsForm.append('themeTags', 'challenge_resilience');
-  unchangedTagsForm.set('backgroundCategory', 'international_education');
+  unchangedTagsForm.append('themeTags', 'academic_passion');
+  unchangedTagsForm.append('themeTags', 'overcoming_adversity');
+  unchangedTagsForm.set('backgroundCategory', 'international_student');
   unchangedTagsForm.set('intendedMajor', 'mathematics');
   const unchangedTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
     method: 'POST', body: unchangedTagsForm, headers: cookieHeaders,
@@ -913,17 +913,17 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.equal(stillEmbedded.embedded_at, simulatedEmbeddedAt);
 
   const retagForm = new FormData();
-  retagForm.append('themeTags', 'community_service');
-  retagForm.append('themeTags', 'identity_belonging');
-  retagForm.set('backgroundCategory', 'first_generation');
+  retagForm.append('themeTags', 'community_and_service');
+  retagForm.append('themeTags', 'identity_and_culture');
+  retagForm.set('backgroundCategory', 'first_generation_college');
   retagForm.set('intendedMajor', 'computer_science');
   const retag = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
     method: 'POST', body: retagForm, headers: cookieHeaders,
   }), env, { waitUntil() {} });
   assert.equal(retag.status, 200);
   const retagged = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major,embedding_status,embedded_at FROM published_essays WHERE submission_id=?').get(submissionId);
-  assert.deepEqual(JSON.parse(retagged.theme_tags), ['identity_belonging','community_service']);
-  assert.equal(retagged.background_category, 'first_generation');
+  assert.deepEqual(JSON.parse(retagged.theme_tags), ['identity_and_culture','community_and_service']);
+  assert.equal(retagged.background_category, 'first_generation_college');
   assert.equal(retagged.intended_major, 'computer_science');
   assert.equal(retagged.embedding_status, 'pending');
   assert.equal(retagged.embedded_at, null);
