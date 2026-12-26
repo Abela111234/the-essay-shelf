@@ -1,12 +1,12 @@
-> **Superseding update:** The visual/security refinement is now in draft PR #12. The older report below records the first-pass December 21 redesign, not the current warm Poetcore palette or latest verification state.
+> **Superseding update — 26 December 2026:** The continuation and full rebuild are tracked in [PR #15](https://github.com/Abela111234/the-essay-shelf/pull/15), branch `rebuild/complete-spec-2026-12-25`. Latest verified Quality run 51883846636 passed 75 tests, config/design/SQL audits, Worker build and local D1 migrations. The original report below is historical; current acceptance gaps and implementation details are in `docs/REBUILD_ACCEPTANCE.md` and `docs/HANDOFF.md`.
 
 # The Essay Shelf — redesign implementation report
 
 **Original redesign report:** 21 December 2026  
-**Current refinement update:** 25 December 2026 — draft PR [#12](https://github.com/Abela111234/the-essay-shelf/pull/12), branch `refinement/poetcore-fluid-security`.  
+**Current continuation:** 26 December 2026 — PR [#15](https://github.com/Abela111234/the-essay-shelf/pull/15), branch `rebuild/complete-spec-2026-12-25`.  
 **Production `main`:** unchanged; PR is not merged.  
 **Refinement deployment:** an isolated Cloudflare PR preview was generated automatically; it has not been promoted to the existing staging Worker or production.  
-**Latest CI:** [Quality run #123 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473): 68 tests, Astro checks, config/design/SQL audits, Cloudflare build and isolated local D1 migrations passed.
+**Latest CI:** [Quality run 51883846636 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51883846636): 75 tests, Astro checks, config/design/SQL audits, Cloudflare build and isolated local D1 migrations passed.
 
 ## Executive summary
 
