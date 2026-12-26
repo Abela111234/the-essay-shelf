@@ -88,8 +88,6 @@ export default defineConfig(({ mode, isPreview }) => {
         }),
         PUBLIC_BASE_URL: bindings.text(settings.publicBaseUrl),
         PUBLIC_INDEXING_ENABLED: bindings.text(settings.indexing),
-        // Keep matching closed until the remote indexes and initial corpus are verified.
-        ESSAY_MATCHING_ENABLED: bindings.text('false'),
         // Background embedding may run in staging without opening reader matching.
         ESSAY_EMBEDDING_ENABLED: bindings.text(environment === 'staging' ? 'true' : 'false'),
         ...matchingBindings,
