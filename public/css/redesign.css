@@ -31,6 +31,7 @@
   --space-2: calc(var(--space-unit) * 2);
   --space-3: calc(var(--space-unit) * 3);
   --space-4: calc(var(--space-unit) * 4);
+  --space-5: calc(var(--space-unit) * 5);
   --space-6: calc(var(--space-unit) * 6);
   --space-8: calc(var(--space-unit) * 8);
   --space-10: calc(var(--space-unit) * 10);
