@@ -147,7 +147,7 @@ export async function matchPublicEssays(env, description) {
   }
 
   // Reader input is transient: it is embedded and queried once, then discarded.
-  const vector = await createEmbedding(env, \`Reader perspective and interests: \${description}\`, MATCHING_MAX_QUERY_CHARS);
+  const vector = await createEmbedding(env, 'Reader perspective and interests: ' + description, MATCHING_MAX_QUERY_CHARS);
   const response = await env.ESSAY_VECTORS.query(vector, { topK: MATCHING_RESULT_LIMIT, returnMetadata: 'none' });
   const ranked = (response?.matches || [])
     .filter((match) => typeof match?.score === 'number' && match.score >= MATCHING_MIN_SIMILARITY)
@@ -157,9 +157,7 @@ export async function matchPublicEssays(env, description) {
   const ids = [...new Set(ranked.map((match) => match.id))];
   if (!ids.length) return [];
 
-  const placeholders = Array.from({ length: MATCHING_RESULT_LIMIT }, () => '?').join(',');
-  const rows = await dbAll(env.DB, \`SELECT id,slug,title,category,attribution,theme_tags,substr(essay_text,1,360) AS excerpt
-    FROM published_essays WHERE id IN (\${placeholders}) AND visibility='published' AND embedding_status='embedded'\`,
+  const rows = await dbAll(env.DB, "SELECT id,slug,title,category,attribution,theme_tags,substr(essay_text,1,360) AS excerpt FROM published_essays WHERE id IN (?,?,?,?,?) AND visibility='published' AND embedding_status='embedded'",
   ...Array.from({ length: MATCHING_RESULT_LIMIT }, (_, index) => ids[index] || ''));
   const byId = new Map(rows.map((essay) => [String(essay.id), essay]));
   return ranked.flatMap((match) => {
