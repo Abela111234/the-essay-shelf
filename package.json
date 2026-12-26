@@ -46,7 +46,8 @@
   "dependencies": {
     "@astrojs/cloudflare": "15.0.0",
     "@elementalfx/fluid": "0.1.1",
-    "astro": "7.5.2"
+    "astro": "7.5.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
