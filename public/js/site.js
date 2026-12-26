@@ -162,6 +162,8 @@ const initSiteInteractions = () => {
           results.append(article);
         });
       }
+      // Clear the free-text perspective after its single successful use.
+      matchingForm.reset();
     } catch(error) {
       const message = error instanceof TypeError
         ? 'A connection problem interrupted the search. Your description has not been saved; please try again.'
