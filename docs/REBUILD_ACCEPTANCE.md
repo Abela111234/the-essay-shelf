@@ -2,7 +2,7 @@
 
 **Review date:** 26 December 2026  
 **Pull request:** [#15 — Complete TES rebuild and gate anonymous essay matching](https://github.com/Abela111234/the-essay-shelf/pull/15)  
-**Verified head at report preparation:** `6643a1609b04833637d31c122d8af018ebb57428`  
+**Implementation code verified:** `6643a1609b04833637d31c122d8af018ebb57428` (later commits in this branch updated documentation only).  
 **CI evidence:** [Quality run 51883846636 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51883846636) and Cloudflare's isolated PR preview build check passed.
 
 This report distinguishes source/CI verification from live Cloudflare, real-browser and performance verification. A green build is not a launch certification.
