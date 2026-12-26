@@ -97,11 +97,23 @@ const activeFilters = [
     <div class="results-panel">
       <div class="results-heading">
         <div><p class="eyebrow">Published essays</p><p class="results-count" aria-live="polite"><span data-count-up={results.total}>{results.total}</span> {results.total === 1 ? 'result' : 'results'}</p></div>
-        <div class="sort-control"><label for="sort">Sort</label><select id="sort" form="essay-filter-form" name="sort" data-auto-submit>
-          <option value="recent" selected={query.sort === 'recent'}>Newest first</option>
-          <option value="oldest" selected={query.sort === 'oldest'}>Oldest first</option>
-          <option value="title" selected={query.sort === 'title'}>Title A–Z</option>
-        </select></div>
+        <div class="sort-control">
+          <SearchableSelect
+            id="sort"
+            name="sort"
+            label="Sort"
+            placeholder="Choose order"
+            value={query.sort}
+            options={[
+              { value: 'recent', label: 'Newest first' },
+              { value: 'oldest', label: 'Oldest first' },
+              { value: 'title', label: 'Title A–Z' },
+            ]}
+            form="essay-filter-form"
+            autoSubmit
+            maxLength={32}
+          />
+        </div>
       </div>
       {activeFilters.length > 0 && <div class="active-filters" aria-label="Active filters">
         <span class="active-filters-label">Filters:</span>
