@@ -6,9 +6,9 @@ import {
 import { escapeHtml, htmlResponse, jsonResponse, redirect, readRequestBody, requireMeaningfulText, safeText } from '../src/utils.mjs';
 import { decryptPrivate, encryptPrivate, hmacHex, makeSlug, randomId, randomToken, safeEqual } from './crypto.mjs';
 import { verifyAccessJwt } from './access.mjs';
-import { THEME_TAGS, BACKGROUND_CATEGORIES, INTENDED_MAJORS, parseThemeTags } from '../src/matching-taxonomy.mjs';
+import { THEME_TAGS, BACKGROUND_CATEGORIES, normalizeBackgroundCategory, normalizeIntendedMajor, parseThemeTags } from '../src/matching-taxonomy.mjs';
 import { MATCHING_MAX_THEME_TAGS, MATCHING_MAX_QUERY_CHARS } from '../src/matching-constants.mjs';
-import { processEmbeddingQueue, matchPublicEssays, deleteEssayVector, countEmbeddedEssays } from './matching.mjs';
+import { processEmbeddingQueue, matchPublicEssays, deleteEssayVector, countEmbeddedEssays, isMatchingFeatureEnabled } from './matching.mjs';
 
 const CONSENT_VERSION = 'tes-contributor-permission-v1';
 const CONSENT_TEXT = 'I confirm that this is my work or that I have authority to share it. I retain copyright and grant The Essay Shelf non-exclusive permission to display the essay publicly if it is approved. TES may make formatting changes; substantive edits require my approval. I may request removal.';
@@ -564,7 +564,7 @@ async function createMatchingRequest(request, env) {
     'Description', { minLettersOrNumbers: 8, minDistinct: 4, maxDominantShare: 0.8 },
   );
   if (!await isMatchingFeatureEnabled(env.DB)) {
-    return publicJson({ error: 'Personalized matching will open once enough published essays are ready.' }, 503);
+    return publicJson({ error: 'Personalized matching will open once 40 essays have been published.' }, 503);
   }
   if (!await verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_match')) {
     throw Object.assign(new Error('Please complete the spam check before matching essays.'), { status: 403 });
@@ -693,7 +693,7 @@ async function saveMatchingTags(env, user, submission, form) {
   if (submittedThemes.length < 1 || submittedThemes.length > MATCHING_MAX_THEME_TAGS
     || new Set(submittedThemes).size !== submittedThemes.length
     || submittedThemes.some((value) => !THEME_TAG_VALUES.has(value))) {
-    throw Object.assign(new Error('Choose between one and four valid essay themes.'), { status: 400 });
+    throw Object.assign(new Error('Choose one or more valid essay themes from the list.'), { status: 400 });
   }
 
   const backgroundCategory = normalizeBackgroundCategory(form.get('backgroundCategory'));
@@ -755,9 +755,6 @@ async function publishEssay(env, user, submission) {
   const backgroundCategory = normalizeBackgroundCategory(submission.background_category);
   if (themeTags.length < 1 || themeTags.length > MATCHING_MAX_THEME_TAGS || !BACKGROUND_CATEGORY_VALUES.has(backgroundCategory)) {
     throw Object.assign(new Error('Assign the essay matching tags before publishing.'), { status: 409 });
-  }
-  if (submission.intended_major && !INTENDED_MAJOR_VALUES.has(submission.intended_major)) {
-    throw Object.assign(new Error('Update the invalid intended-major tag before publishing.'), { status: 409 });
   }
   const serializedThemes = JSON.stringify(themeTags);
   const [title, essayText, university, country, note, publicName] = await Promise.all([
