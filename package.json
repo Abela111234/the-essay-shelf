@@ -39,7 +39,9 @@
     "audit:design": "node scripts/audit-design.mjs",
     "audit:d1": "node scripts/audit-d1.mjs",
     "cf:vectorize:create:staging": "cf vectorize create --name tes-essay-matching-staging --index-config-dimensions 768 --index-config-metric cosine",
-    "cf:vectorize:create:production": "cf vectorize create --name tes-essay-matching-production --index-config-dimensions 768 --index-config-metric cosine"
+    "cf:vectorize:create:production": "cf vectorize create --name tes-essay-matching-production --index-config-dimensions 768 --index-config-metric cosine",
+    "cf:vectorize:metadata:staging": "cf vectorize metadata-indexes create tes-essay-matching-staging --property-name background_category --index-type string && cf vectorize metadata-indexes create tes-essay-matching-staging --property-name primary_theme --index-type string && cf vectorize metadata-indexes create tes-essay-matching-staging --property-name visibility --index-type string",
+    "cf:vectorize:metadata:production": "cf vectorize metadata-indexes create tes-essay-matching-production --property-name background_category --index-type string && cf vectorize metadata-indexes create tes-essay-matching-production --property-name primary_theme --index-type string && cf vectorize metadata-indexes create tes-essay-matching-production --property-name visibility --index-type string"
   },
   "dependencies": {
     "@astrojs/cloudflare": "15.0.0",
