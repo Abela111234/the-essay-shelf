@@ -45,3 +45,12 @@ test('essays page uses the approved ladder photograph through Astro responsive i
   assert.match(theme, /\.library-hero-media \.library-hero-photo img/);
   assert.doesNotMatch(premium, /The essay catalogue heading is intentionally flat/);
 });
+
+
+test('matching result template includes every node required by the client renderer', async () => {
+  const page = await read('../src/pages/match.astro');
+  const script = await read('../public/js/site.js');
+  assert.match(page, /<p class="matching-result-themes" data-match-themes hidden><\/p>/);
+  assert.match(script, /const themes = article\.querySelector\('\[data-match-themes\]'\)/);
+  assert.match(script, /if \(!category \|\| !link \|\| !excerpt \|\| !credit \|\| !themes\) return/);
+});
