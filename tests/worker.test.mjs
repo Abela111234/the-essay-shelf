@@ -450,7 +450,7 @@ test('embedding queue backfills legacy NULL and pending public essays, excluding
   insertMatchingEssay(d1,{id:'hidden-public',visibility:'unpublished',embeddingStatus:'pending'});
   const vectors=new Map(); let inferenceCalls=0;
   const matchingEnv=makeEnv(d1,{
-    AI:{run:async(_model,input)=>{inferenceCalls+=1;assert.ok(input.text.length<=1800);return{data:[Array(768).fill(0.125)]};}},
+    AI:{run:async(_model,input)=>{inferenceCalls+=1;assert.ok(Array.isArray(input.text) && input.text[0].length<=1400);return{data:[Array(768).fill(0.125)]};}},
     ESSAY_VECTORS:{
       upsert:async(items)=>{items.forEach((item)=>vectors.set(item.id,item.values));return{};},
       deleteByIds:async(ids)=>{ids.forEach((id)=>vectors.delete(id));return{};},
@@ -539,7 +539,7 @@ test('contact and removal public writes require action-specific Turnstile verifi
   assert.equal(removalResponse.status,201);
 });
 
-test('anonymous matching requires its feature flag and the 18-essay readiness threshold',async()=>{
+test('anonymous matching requires forty published essays before making an AI call',async()=>{
   const form=new FormData(); form.set('description','I enjoy mathematics, building things and learning from unusual perspectives.');
   const disabled=await worker.fetch(formRequest('/api/match',form),makeEnv(d1),{waitUntil(){}});
   assert.equal(disabled.status,503);
@@ -558,17 +558,17 @@ test('anonymous matching requires its feature flag and the 18-essay readiness th
   assert.equal(vectorQueries,0);
 });
 
-test('anonymous matching returns only currently published embedded essays and never persists reader text',async()=>{
-  const ids=[]; for(let i=0;i<18;i+=1)ids.push(insertMatchingEssay(d1,{id:`visible-${i}`,title:`Published essay ${i}`,embeddingStatus:'embedded'}));
+test('anonymous matching returns only published embedded essays and never persists reader text',async()=>{
+  const ids=[]; for(let i=0;i<40;i+=1)ids.push(insertMatchingEssay(d1,{id:`visible-${i}`,title:`Published essay ${i}`,embeddingStatus:'embedded'}));
   const hidden=insertMatchingEssay(d1,{id:'unpublished-vector',visibility:'unpublished',embeddingStatus:'embedded'});
   const pending=insertMatchingEssay(d1,{id:'pending-vector',embeddingStatus:'pending'});
   const readerText='I am interested in science, community work, independent projects and learning through difficult questions.';
-  let modelInput='';
+  let modelInput=[];
   const matchingEnv=makeEnv(d1,{
     ESSAY_MATCHING_ENABLED:'true',
     AI:{run:async(_model,input)=>{modelInput=input.text;return{data:[Array(768).fill(0.3)]};}},
     ESSAY_VECTORS:{
-      query:async()=>({matches:[{id:ids[3]},{id:hidden},{id:pending},{id:ids[1]},{id:'not-in-d1'}]}),
+      query:async()=>({matches:[{id:ids[3],score:0.82},{id:hidden,score:0.91},{id:pending,score:0.88},{id:ids[1],score:0.74},{id:'not-in-d1',score:0.7}]}),
       upsert:async()=>({}),deleteByIds:async()=>({}),
     },
   });
@@ -579,7 +579,7 @@ test('anonymous matching returns only currently published embedded essays and ne
   assert.equal(response.status,200);
   const payload=await response.json();
   assert.deepEqual(payload.matches.map((essay)=>essay.id),[ids[3],ids[1]]);
-  assert.ok(modelInput.includes(readerText));
+  assert.ok(modelInput.join(' ').includes(readerText));
   assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM rate_limit_events').all()).includes(readerText),false);
   assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM audit_events').all()).includes(readerText),false);
   assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM submissions').all()).includes(readerText),false);
@@ -587,7 +587,7 @@ test('anonymous matching returns only currently published embedded essays and ne
 });
 
 test('matching rejects missing or invalid Turnstile tokens before making an AI call',async()=>{
-  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`turnstile-ready-${i}`,embeddingStatus:'embedded'});
+  for(let i=0;i<40;i+=1)insertMatchingEssay(d1,{id:`turnstile-ready-${i}`,embeddingStatus:'embedded'});
   let modelCalls=0;
   const matchingEnv=makeEnv(d1,{
     ESSAY_MATCHING_ENABLED:'true',
@@ -603,7 +603,7 @@ test('matching rejects missing or invalid Turnstile tokens before making an AI c
 });
 
 test('native Workers rate limiting blocks matching requests before reaching the embedding model',async()=>{
-  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`native-limit-${i}`,embeddingStatus:'embedded'});
+  for(let i=0;i<40;i+=1)insertMatchingEssay(d1,{id:`native-limit-${i}`,embeddingStatus:'embedded'});
   let modelCalls=0;
   let limiterCalls=0;
   const matchingEnv=makeEnv(d1,{
@@ -640,7 +640,7 @@ test('matching page stays unavailable until matching is explicitly enabled and t
   assert.equal(unavailable.status,200);
   assert.match(html,/Personalized matching is not open yet/);
   assert.doesNotMatch(html,/id="matching-form"/);
-  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`page-ready-${i}`,embeddingStatus:'embedded'});
+  for(let i=0;i<40;i+=1)insertMatchingEssay(d1,{id:`page-ready-${i}`,embeddingStatus:'embedded'});
   const readyEnv=makeEnv(d1,{
     ESSAY_MATCHING_ENABLED:'true',
     AI:{run:async()=>({data:[Array(768).fill(0.1)]})},
