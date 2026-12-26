@@ -115,6 +115,14 @@ const initSiteInteractions = () => {
     updateOtherField(name);
   });
 
+  document.querySelectorAll('[data-combobox-input][data-auto-submit="true"]').forEach((input) => {
+    input.addEventListener('change', () => {
+      const formId = input.getAttribute('form');
+      const targetForm = formId ? document.getElementById(formId) : input.closest('form');
+      if (targetForm instanceof HTMLFormElement) targetForm.requestSubmit();
+    });
+  });
+
   const resultText = (node, message, kind = '') => { if (!node) return; node.textContent = message; node.className = `form-result ${kind}`.trim(); };
   const matchingForm = document.querySelector('#matching-form');
   if (matchingForm) matchingForm.addEventListener('submit', async (event) => {
