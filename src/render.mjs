@@ -88,6 +88,7 @@ export function renderMatching({ enabled = false, turnstileSiteKey = '', baseUrl
            <p class="eyebrow" data-match-category></p>
            <h3><a data-match-link></a></h3>
            <p data-match-excerpt></p>
+           <p data-match-themes class="matching-result-themes" hidden></p>
            <small data-match-credit></small>
          </article>
        </template>
@@ -117,7 +118,7 @@ export function renderEssay(essay, related, {
     title:essay.title,
     description:`Read “${essay.title}”, an authentic ${essay.category.toLowerCase()} essay shared with The Essay Shelf.`,
     active:'essays', canonical:`${base}/essays/${encodeURIComponent(essay.slug)}`,
-    body, baseUrl:base, preview, ogType:'article',
+    body, baseUrl:base, preview, ogType:'article', showMatching,
     extraHead: turnstileEnabled ? `<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><script type="application/ld+json">${jsonLd(articleSchema)}</script>` : `<script type="application/ld+json">${jsonLd(articleSchema)}</script>`,
   });
 }
@@ -144,7 +145,7 @@ const contentPages = {
 };
 
 export function renderInfoPage(key, {
-  baseUrl = '', preview = isLocalPreview(), uploadsEnabled = true,
+  baseUrl = '', preview = isLocalPreview(), uploadsEnabled = true, showMatching = false,
   turnstileSiteKey = '', turnstileEnabled = Boolean(turnstileSiteKey),
 } = {}) {
   const page = contentPages[key];
@@ -168,7 +169,7 @@ export function renderInfoPage(key, {
   const base = baseUrl || FALLBACK_BASE_URL;
   return layout({
     title:page.eyebrow, description:page.intro, active:key==='about'?'about':'',
-    canonical:`${base}/${key}`, body, baseUrl:base, preview,
+    canonical:`${base}/${key}`, body, baseUrl:base, preview, showMatching,
     extraHead: ['contact','copyright'].includes(key) && turnstileEnabled ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : '',
   });
 }
