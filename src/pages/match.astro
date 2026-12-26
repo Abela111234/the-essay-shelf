@@ -1,18 +1,14 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { env } from 'cloudflare:workers';
-import { MATCHING_MIN_PUBLISHED_ESSAYS } from '../matching-constants.mjs';
-import { countEmbeddedEssays } from '../../worker/matching.mjs';
+import { isMatchingFeatureEnabled } from '../../worker/matching.mjs';
 
 const baseUrl = String(env.PUBLIC_BASE_URL || Astro.url.origin).replace(/\/$/, '');
 const resourcesReady = Boolean(env.AI && env.ESSAY_VECTORS);
-const indexedCount = resourcesReady ? await countEmbeddedEssays(env.DB) : 0;
+const collectionReady = await isMatchingFeatureEnabled(env.DB);
 const turnstileSiteKey = String(env.TURNSTILE_SITE_KEY ?? '');
 const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
-const matchingEnabled = String(env.ESSAY_MATCHING_ENABLED) === 'true'
-  && resourcesReady
-  && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS
-  && Boolean(turnstileSiteKey && turnstileSecretConfigured);
+const matchingEnabled = collectionReady && resourcesReady && Boolean(turnstileSiteKey && turnstileSecretConfigured);
 ---
 
 <SiteLayout
@@ -50,11 +46,11 @@ const matchingEnabled = String(env.ESSAY_MATCHING_ENABLED) === 'true'
             name="description"
             rows="6"
             required
-            minlength="40"
+            minlength="10"
             maxlength="1000"
             placeholder="I am interested in mathematics and community projects. I moved between schools and want to read about curiosity, adapting to change and finding direction…"
           ></textarea>
-          <p class="field-help">Please leave out names, email addresses and identifying details. Your description is sent to Cloudflare Workers AI for matching; TES does not save it.</p>
+          <p class="field-help">Please avoid names, email addresses or identifying details. This text is used for one search, then discarded. It is never saved to your account, browser storage or the essay collection.</p>
           <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-action="tes_match"></div>
           <button class="button button-primary" type="submit">Find related essays <span aria-hidden="true">→</span></button>
           <p id="matching-status" class="form-result" role="status" aria-live="polite"></p>
@@ -74,7 +70,7 @@ const matchingEnabled = String(env.ESSAY_MATCHING_ENABLED) === 'true'
       <section class="matching-unavailable">
         <p class="eyebrow">The collection is growing</p>
         <h2>Personalized matching is not open yet.</h2>
-        <p>It will become available once at least 18 published essays are ready for matching. In the meantime, explore the library directly.</p>
+        <p>It will become available once 40 essays have been published and matching safeguards are configured. In the meantime, explore the library directly.</p>
         <a class="button button-secondary" href="/essays">Browse the essays</a>
       </section>
     )}
