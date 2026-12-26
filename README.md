@@ -88,7 +88,7 @@ npm run audit:design
 npm run audit:d1
 ```
 
-`npm run check` additionally runs `astro check`, which requires the pinned npm dependencies to be installed. The design audit enforces the modular type scale, two font tokens, spacing rhythm, reduced motion and Astro image conventions. The D1 audit rejects interpolated SQL fragments and checks parameter-binding helpers. Worker tests execute the production migration SQL through a D1-compatible SQLite harness and mock Access/JWKS, Turnstile and Resend requests. These tests do **not** replace `cf build`, local `workerd` execution or a real Cloudflare staging test.
+`npm run check` additionally runs `astro check`, which requires the pinned npm dependencies to be installed. The design audit enforces the modular type scale, two font tokens, spacing rhythm and Astro image conventions in the two base stylesheets (`site.css` and `redesign.css`). Later-loaded legacy stylesheets still contain some raw font-size/spacing declarations; global tokenization is a remaining acceptance item. The D1 audit rejects interpolated SQL fragments and checks parameter-binding helpers. Worker tests execute the production migration SQL through a D1-compatible SQLite harness and mock Access/JWKS, Turnstile and Resend requests. These tests do **not** replace `cf build`, local `workerd` execution or a real Cloudflare staging test.
 
 ## Production secrets
 
@@ -110,7 +110,7 @@ The production contribution endpoint accepts essay text only. It rejects origina
 
 ## Deployment boundary
 
-The isolated staging D1 database (`tes-staging`) and Vectorize index (`tes-essay-matching-staging`) are provisioned, and staging D1 migrations 0001–0003 have been applied. The staging Worker is deployed at [the staging workers.dev URL](https://the-essay-shelf-staging.abelsamuel835.workers.dev). Background embedding is enabled in staging; public indexing and reader matching remain disabled. The first deployment output exposed a placeholder `PUBLIC_BASE_URL`; the feature branch now defaults to the deployed Worker origin. A live POST smoke test subsequently reached the expected matching-disabled 503 response, confirming same-origin API validation passed. Live AI/Vectorize execution and the staging acceptance matrix still require verification. No production D1 database/index, production deployment, custom domain, DNS change or production secret has been created or changed. Do not run production resource creation, secret upload or deployment commands without explicit authorization.
+Earlier project handoff records describe an isolated staging D1 database (`tes-staging`), a `tes-essay-matching-staging` Vectorize index and a separate staging Worker at [the staging workers.dev URL](https://the-essay-shelf-staging.abelsamuel835.workers.dev). Those existing resources were not accessed or changed during PR #15; their current status and live corpus count were not re-checked in this CI-only continuation. The latest CI used local development bindings and a disposable local D1 emulator only. No production D1 database/index, production deployment, custom domain, DNS change or production secret was created or changed. Do not run production resource creation, secret upload or deployment commands without explicit authorization.
 
 Read the release status, known issues and deployment runbook before activation:
 
