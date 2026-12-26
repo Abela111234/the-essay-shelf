@@ -17,7 +17,7 @@
 - [x] 75 automated tests pass in CI (Quality run 51883846636, 2026-12-26).
 - [x] Base design-token/source audit passes (type scale, core spacing/font roles, image/orphaned-class/component hygiene).
 - [x] D1 SQL source audit passes; every production prepared query binds values.
-- [x] Astro type check: 47 files, 0 errors/warnings/hints (CI).
+- [x] Astro diagnostics passed in CI (no errors blocking the build).
 - [x] `cf build --mode development` and isolated local D1 migration checks 0001–0003 (CI).
 - [ ] `cf dev` / workerd HTTP execution and live Cloudflare asset/header route validation.
 - [ ] Fresh browser visual review and full reader/contributor/editor E2E.
