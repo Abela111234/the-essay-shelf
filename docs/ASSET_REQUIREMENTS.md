@@ -1,18 +1,31 @@
 # TES visual assets
 
-Keep publishable photography in `src/assets/photography/` and import it through Astro's asset pipeline. Do not move these files to `public/` or reference them by guessed runtime URLs.
+## Approved brand assets
 
-| Asset | Use |
+Keep brand artwork in `src/assets/brand/` and use the shared `BrandMark` component in the header, footer and intro.
+
+| Asset | Current use |
 |---|---|
-| `tes-bookshelf-emblem.webp` in `src/assets/brand/` | Header and footer mark |
-| `the-essay-shelf-logo.webp` in `src/assets/brand/` | Logo source and Open Graph identity |
-| `gavin-wilson-zgfNV3ROdIg-unsplash.jpg` | Homepage hero background |
-| `chris-panas-_iXHNr0Y3A4-unsplash.jpg` | Homepage contribution CTA background |
-| `infralist-com-UOiNcIb6IWQ-unsplash.jpg` | Essays index hero background |
-| `ire-photocreative-CDQ9CKvYreg-unsplash.jpg` | About-page background |
-| `isaac-benhesed-RqtElNpHcs8-unsplash.jpg` | Additional photography asset |
-| `maxime-galliot-BIqZgKZmu7w-unsplash.jpg` | Additional photography asset |
+| `tes-bookshelf-emblem.webp` | Header, footer and intro mark |
+| `the-essay-shelf-logo.webp` | Open Graph / social identity |
 
-Use Astro's `Picture` component with 800px and 1920px responsive widths, AVIF and WebP source sets, and the original JPEG as the fallback. The four previous hero and page-introduction source assets have been retired and removed.
+## Photography currently referenced by the site
 
-Only publish photos TES owns or has permission to use. Keep source and permission records with the project documentation. Give each meaningful image concise, accurate alt text; decorative images should use empty alt text.
+All photography imports belong in `src/assets/photography/` and must be rendered through Astro's `Picture` / `Image` pipeline with explicit dimensions and accurate alt text.
+
+| Asset | Current use |
+|---|---|
+| `gavin-wilson-zgfNV3ROdIg-unsplash.jpg` | Homepage hero |
+| `chris-panas-_iXHNr0Y3A4-unsplash.jpg` | Homepage contribution invitation |
+| `ire-photocreative-CDQ9CKvYreg-unsplash.jpg` | About page background |
+| `taylor-D9_QOTmbFAg-unsplash.jpg` (repository root) | Essays catalogue hero |
+
+The remaining files in `src/assets/photography/` are not additional pages by default; check their actual references before adding or removing them.
+
+## Visual direction and asset approval
+
+The existing licensed Unsplash photos are temporary assets, not a substitute for TES-owned photography. Do not add generic desk, book, laptop or study stock imagery, and do not fabricate AI photographs or a new brand identity.
+
+The rebuild needs original or specifically approved imagery that communicates the essay-sharing mission—for example, genuine student writing or an intentionally composed editorial image of essays as lived experience. Ask the site owner to provide or approve any replacement photograph and any new social-share artwork before integration. Keep source, permission and attribution records with the project documentation.
+
+Meaningful content images need concise descriptive alt text. Images that are purely atmospheric backgrounds should use empty alt text. Never use a background image to convey information that is absent from text.
