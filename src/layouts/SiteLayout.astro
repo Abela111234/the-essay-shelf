@@ -25,8 +25,9 @@ const absoluteLogo = new URL(logo.src, Astro.url).href;
 const schemaText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') : '';
 const year = new Date().getUTCFullYear();
 const matchingCollectionReady = await isMatchingFeatureEnabled(env.DB);
+const turnstileSecretConfigured = Boolean((env as unknown as Record<string, unknown>).TURNSTILE_SECRET_KEY);
 const showMatching = matchingCollectionReady
-  && Boolean(env.AI && env.ESSAY_VECTORS && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
+  && Boolean(env.AI && env.ESSAY_VECTORS && env.TURNSTILE_SITE_KEY && turnstileSecretConfigured);
 const navItems = [
   { href: '/', label: 'Home', key: 'home' },
   { href: '/essays', label: 'Essays', key: 'essays' },
@@ -114,7 +115,7 @@ const navItems = [
           </summary>
           <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
             {navItems.map((item) => (
-              <a href={item.href} data-nav-key={item.key}={item.key === 'home' ? '' : undefined} aria-current={active === item.key ? 'page' : undefined}>
+              <a href={item.href} data-nav-key={item.key} aria-current={active === item.key ? 'page' : undefined}>
                 {item.label}
                 {item.key === 'saved' && <span class="saved-count" data-saved-count hidden>0</span>}
               </a>
