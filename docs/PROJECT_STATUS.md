@@ -1,85 +1,71 @@
 # Project status
 
-**Last updated:** 2026-12-25  
-**Stage:** Existing staging environment is separate; Poetcore refinement is in draft PR #12; an isolated Cloudflare PR preview exists, but the changes are not promoted to staging or production  
-**Current build target:** Astro 7.5.2 + Cloudflare Workers + D1  
-**Refinement branch:** `refinement/poetcore-fluid-security`  
-**Latest automated test result:** 68 passed, 0 failed (Quality run #123)
+**Last updated:** 26 December 2026  
+**Stage:** Complete rebuild implemented in PR #15; CI and Cloudflare preview build are green; no staging or production deployment performed by this continuation  
+**Build target:** Astro 7.5.2 + Cloudflare Workers + D1  
+**Branch:** `rebuild/complete-spec-2026-12-25`  
+**Verified branch head:** `6643a1609b04833637d31c122d8af018ebb57428`  
+**Latest Quality result:** [75 tests passed, 0 failed; checks and local D1 migrations passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51883846636)
 
-## Product direction
+## Product
 
-The Essay Shelf is a free, author-respecting library of authentic college application essays voluntarily shared by their authors. It is not an admissions prediction service, essay-writing agency, ranking platform or social network. The public redesign puts the student's story and its own context first.
+The Essay Shelf is a free, author-respecting library of authentic college application essays voluntarily shared by their authors. It is not an admissions prediction service, essay-writing agency, ranking platform or social network. Readers browse without accounts. Contributions are reviewed and approved before publication.
 
-## Current Poetcore refinement — 25 December 2026
+## Current implementation
 
-Draft PR [#12](https://github.com/Abela111234/the-essay-shelf/pull/12) adds a warm paper/ink palette, category-specific accents, textured differentiated dark bands, proportionate empty states, responsive card/focus/hover behavior, asymmetric reveal timing and homepage-only pointer-driven fluid. The current branch is CI-green (Astro, 68 tests, config/design/SQL audits, Cloudflare build and isolated local D1 migration checks). PR #12 remains draft and unmerged; Cloudflare's PR preview is separate from existing staging and production.
+- Shared 1280px responsive container, warm editorial visual system, responsive header and footer, and a 200–300ms Astro View Transitions route lifecycle.
+- First-session horizontal cinematic intro with a 4.1-second static hold, vertical panel exits, responsive header-logo docking and reduced-motion bypass.
+- Homepage-only fluid effect, lazily initialized and disabled for reduced motion, coarse pointers, small screens and low-power devices.
+- Searchable-select component used for essay filters and sorting; accessible roles, keyboard interaction and change-driven form submission.
+- Contribution form with exactly two public credit choices (Anonymous / Credit by name), conditional display-name field, bounded text, character counters, idempotency and unsaved-progress protection.
+- Public information pages, custom 404, essay reading view, saved list, search/discovery, social metadata and Astro-optimized image assets.
+- Cloudflare Worker API/admin logic, D1 persistence, Access-based staff authentication, roles/assignments, editorial review, separate approval and publication, removal workflow and email outbox.
+- Public write schemas, Turnstile, native rate-limit bindings, D1 backstops, origin checks, strict nonce CSP, security headers and bound SQL queries.
+- Anonymous essay matching code is wired but gated at 40 published essays and requires configured AI, Vectorize and Turnstile resources.
 
-Turnstile verification is action-bound on contribution, matching, contact and rights/removal writes. Submission and matching use native Workers Rate Limiting bindings plus D1 backstops. The dashboard widgets/keys and WAF rules still need owner setup. Lighthouse and manual browser/accessibility checks remain unverified.
+## Anonymous matching
 
-## Public experience delivered
+The single model constant is `@cf/baai/bge-base-en-v1.5`; vectors are 768-dimensional with cosine similarity. The runtime threshold is `MATCHING_MIN_PUBLISHED_ESSAYS = 40`. The route, navigation and endpoint check readiness at request time, and the endpoint revalidates every Vectorize ID against currently published, embedded D1 rows.
 
-- New warm editorial art direction with ivory, parchment, espresso, terracotta, olive and restrained gold.
-- System-available editorial display and interface/body typography with an 8-step 1.25 scale and tokenized spacing.
-- Responsive shared navigation with active-page state, native mobile disclosure, visible focus and skip link.
-- Re-composed homepage with existing local brand artwork, featured essay grid, principle band, discovery and contribution sections.
-- Visual Explore layout with typographic covers, search suggestions, narrowable filter options, combined URL-backed filters, removable filter chips, clear action, recent/oldest/title sorting and pagination.
-- Discover page generated only from published categories, countries, universities and application years.
-- Individual essay reading page with constrained reading layout, author attribution, read-time estimate, contribution note, progress element, save/share actions, related essays and the existing removal-request path.
-- Account-free local reading list stored in the visitor's browser; `/saved` is noindex.
-- Static public pages (About, Guidelines, Privacy, Copyright, Contact and 404) remain on the shared layout.
-- Existing typography-based cover art avoids implying that an unapproved photograph depicts an author's actual experience.
+Vectorize index names:
+- Staging: `tes-essay-matching-staging`
+- Production: `tes-essay-matching-production`
 
-## Product and backend architecture preserved
+Metadata indexed for filtering: `background_category`, `primary_theme`, `visibility`. The complete theme-tag array is stored in vector metadata as an unindexed JSON string.
 
-- Astro server-rendered routes and Cloudflare Worker runtime.
-- D1 as the public essay source and admin data store.
-- Separate development, staging and production modes/bindings.
-- Protected editorial administration and Access JWT authorization.
-- Staff roles/capabilities, reviewer assignment scope, separate approval/publication steps, audit events, team management, removal workflow and email outbox.
-- Contributor consent, attribution controls, private email handling, encrypted private content, minor-permission safeguards, idempotency, rate limits and Turnstile.
-- Production document upload remains disabled; no new upload path has been introduced.
-- CSP/security headers and static SQL binding conventions.
+The matching input is transient: one embedding call, one Vectorize query, no D1 write, no browser storage and no raw-input logging. The client clears the field after a successful search. The live database's exact published-essay count was not queried during this CI-only continuation; the code gate is 40 and should not be reported as open until the deployed runtime proves all requirements.
 
-## Actual verification
+## D1 changes for matching
 
-| Check | Result | Scope / limitation |
+- Migration 0002 adds `theme_tags`, `background_category` and `intended_major` to private `submissions`.
+- Migration 0002 adds those same three fields plus `embedding_status` and `embedded_at` to `published_essays`. Existing rows are reset to `NULL` embedding state; new public projections receive `pending`.
+- Migration 0003 adds bounded retry/claim fields: `embedding_attempts`, `embedding_claim_token` and `embedding_claimed_until`.
+
+No visitor-description or matching-query column is introduced.
+
+## Verified automation
+
+| Check | Result | Qualification |
 |---|---|---|
-| `node --check public/js/editorial.js` | **Passed** | New public interaction script syntax |
-| `npm test` | **50 passed, 0 failed** | Existing Node reference and Worker-adapter tests plus deterministic sort/pagination regression |
-| `npm run audit:design` | **Passed** | Type scale, font roles, spacing, reduced motion, Astro asset and source hygiene checks |
-| `npm run audit:d1` | **Passed** | Fixed SQL and bound parameters across data-access files |
-| `npm run check:config` | **Passed** | Astro/Cloudflare configuration invariants and environment separation; no remote resources accessed |
-| D1 migrations | Prior harness tests pass | SQLite compatibility tests, not a real Cloudflare D1 instance |
-| CSP/security regression suite | Passed within automated tests | Not an actual browser CSP violation audit |
-| Astro compiler/build | **Not run** | Dependencies unavailable; Node is below declared minimum |
-| Cloudflare `cf build` / `cf dev` | **Not run** | CLI package unavailable in this environment |
-| Browser visual/functional QA | **Not run for this revision** | Fresh Astro output could not be built and inspected |
-| Lighthouse/Core Web Vitals | **Not measured** | No scores claimed |
-| Live D1/Access/Turnstile/Resend | **Not run** | No live environment or credentials were used |
+| Astro diagnostics | Passed | Astro diagnostics completed without blocking errors; Cloudflare Worker build completed |
+| Node tests | **75 passed, 0 failed** | Includes Worker, route, security, form, matching and regression tests |
+| Cloudflare/config audit | Passed | No remote resources accessed |
+| Design audit | Passed | Type/spacing tokens in the two base stylesheets, asset/source hygiene and orphan checks |
+| D1 SQL audit | Passed | Four data-access files use fixed SQL and parameter binding |
+| Cloudflare Worker build | Passed | Development/offline bindings |
+| D1 migrations 0001–0003 | Passed | Disposable local D1 emulator only; no live database modified |
+| Cloudflare PR preview build | Passed | Isolated preview only; not the existing staging Worker |
 
-## Environment blockers
+## Acceptance gaps — do not overstate
 
-- Available Node: `v22.16.0`; project requirement: `>=22.23.4`.
-- npm registry lookup failed with DNS `EAI_AGAIN`; dependencies could not be installed.
-- Astro `check`/build and Cloudflare `cf build` have not been run on this revision.
-- No real Cloudflare account, staging D1 database, Access application, Turnstile widget or mail-provider credentials have been used.
+- The design audit does not yet scan all later-loaded legacy CSS. Those files retain raw font sizes and spacing declarations, so global tokenization remains partial.
+- No manual browser/responsive testing, route-by-route console inspection, keyboard/screen-reader audit or internal-link walkthrough has been performed for this branch.
+- Lighthouse and Core Web Vitals have not been measured; no before/after scores exist.
+- Live Turnstile, Access, Workers AI, Vectorize, email delivery, rate-limit behavior and matching round-trip have not been verified against Cloudflare services in this pass.
+- The current live D1 corpus count has not been fetched; only the code-level threshold is verified.
 
-## Additional verification still required
+## Deployment boundary and owner actions
 
-1. Clean dependency installation on Node 22.22+ and execute `npm run check` plus `npm run cf:build`.
-2. Local Worker/D1 fixture run with all public routes and private admin workflows isolated.
-3. Fresh browser inspection at 360 × 800, 390 × 844, 768 × 1024, 1440 × 900 and 1920 × 1080.
-4. Keyboard-only, screen-reader, zoom and reduced-motion review; contrast measurement and WCAG 2.2 AA assessment.
-5. Test search, combined filters, URL refresh, sort, pagination, empty state, saved list, clipboard/share, menu, reading progress, contribution, contact, removal and 404 journeys.
-6. Lighthouse runs on representative routes and Core Web Vitals collection at p75; targets LCP ≤2.5 s, INP ≤200 ms, CLS ≤0.1.
-7. Authorized staging D1/Worker/Access/Turnstile/mail setup and full staging acceptance matrix, with no production records or secrets copied.
-8. Explicit authorization before domain, secrets, DNS or production deployment activity.
+The changes remain in PR #15. No staging or production deployment was made by this continuation. Existing staging resources are separate from this PR preview. Create Turnstile widgets/keys and WAF rules in the Cloudflare dashboard, then verify those flows on staging. Confirm the staging Vectorize metadata indexes and perform a real embedding/query test. Production D1, Vectorize, secrets, domain/DNS and deployment need separate owner authorization.
 
-## Maintenance notes
-
-- `src/db.mjs` is the local Node reference adapter and uses experimental `node:sqlite`; it is not production persistence.
-- Local SQLite and D1 migrations are separate. Any future schema change must update and test both deliberately.
-- D1 query text must remain static; request values must be bound. `npm run audit:d1` enforces the source convention.
-- Saved essays live only in each reader's browser `localStorage`; they are not synced, backed up or accessible from other devices.
-- No essay cover image field is present in D1. Do not introduce an image association without a permissions, review, rights, alt-text and deletion workflow.
-- No remote resource was created or changed during this redesign work.
+Original uploads remain disabled until a real private R2 + malware-scanning + quarantine + deletion/retention workflow is in place. Resend delivery requires valid provider credentials and sender DNS. Existing photography is retained pending TES-owned or specifically approved mission-specific replacements.

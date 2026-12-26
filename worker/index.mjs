@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   renderHome, renderBrowse, renderEssay, renderContribute, renderInfoPage,
   renderAdminDashboard, renderSubmissionDetail, renderAdminTeam,
@@ -6,9 +7,9 @@ import {
 import { escapeHtml, htmlResponse, jsonResponse, redirect, readRequestBody, requireMeaningfulText, safeText } from '../src/utils.mjs';
 import { decryptPrivate, encryptPrivate, hmacHex, makeSlug, randomId, randomToken, safeEqual } from './crypto.mjs';
 import { verifyAccessJwt } from './access.mjs';
-import { THEME_TAGS, BACKGROUND_CATEGORIES, INTENDED_MAJORS, parseThemeTags } from '../src/matching-taxonomy.mjs';
-import { MATCHING_MAX_THEME_TAGS, MATCHING_MIN_PUBLISHED_ESSAYS, MATCHING_MAX_QUERY_CHARS } from '../src/matching-constants.mjs';
-import { processEmbeddingQueue, matchPublicEssays, deleteEssayVector, countEmbeddedEssays } from './matching.mjs';
+import { THEME_TAGS, BACKGROUND_CATEGORIES, normalizeBackgroundCategory, normalizeIntendedMajor, parseThemeTags } from '../src/matching-taxonomy.mjs';
+import { MATCHING_MAX_THEME_TAGS, MATCHING_MAX_QUERY_CHARS } from '../src/matching-constants.mjs';
+import { processEmbeddingQueue, matchPublicEssays, deleteEssayVector, countEmbeddedEssays, isMatchingFeatureEnabled } from './matching.mjs';
 
 const CONSENT_VERSION = 'tes-contributor-permission-v1';
 const CONSENT_TEXT = 'I confirm that this is my work or that I have authority to share it. I retain copyright and grant The Essay Shelf non-exclusive permission to display the essay publicly if it is approved. TES may make formatting changes; substantive edits require my approval. I may request removal.';
@@ -83,32 +84,48 @@ const PUBLIC_FORM_SCHEMAS = Object.freeze({
 });
 
 function assertPublicFormSchema(form, schemaName) {
-  const schema = PUBLIC_FORM_SCHEMAS[schemaName];
-  if (!schema) throw new Error('Unknown public form schema.');
+  const rules = PUBLIC_FORM_SCHEMAS[schemaName];
+  if (!rules) throw new Error('Unknown public form schema.');
 
+  const data = Object.create(null);
   for (const [name, value] of form.entries()) {
-    const rule = schema[name];
+    const rule = rules[name];
     if (!rule) {
       throw Object.assign(new Error('The submitted form contains an unexpected field. Please refresh and try again.'), { status: 400 });
     }
     if (form.getAll(name).length !== 1) {
       throw Object.assign(new Error('The submitted form contains a repeated field. Please review it and try again.'), { status: 400 });
     }
-    if (rule.type === 'file') {
-      if (!value || typeof value !== 'object' || !Number.isFinite(Number(value.size))) {
-        throw Object.assign(new Error('The submitted file field is invalid.'), { status: 400 });
-      }
-      continue;
-    }
-    const label = rule.label || name;
-    if (typeof value !== 'string' || value.length > rule.max) {
-      throw Object.assign(new Error(`${label} is invalid or exceeds the allowed length.`), { status: 400 });
-    }
-    if (rule.values && !rule.values.includes(value)) {
-      throw Object.assign(new Error(`${label} contains an unsupported value.`), { status: 400 });
-    }
+    data[name] = value;
   }
 
+  const shape = Object.fromEntries(Object.entries(rules).map(([name, rule]) => {
+    if (rule.type === 'file') {
+      return [name, z.custom((value) => value !== null && typeof value === 'object' && Number.isFinite(Number(value.size)), {
+        message: 'The submitted file field is invalid.',
+      }).optional()];
+    }
+    const label = rule.label || name;
+    let field = z.string().max(rule.max, {
+      message: label + ' is invalid or exceeds the allowed length.',
+    });
+    if (name === 'email' || name === 'contactEmail') {
+      field = field.email({ message: 'Enter a valid email address.' });
+    }
+    if (rule.values) {
+      field = field.refine((value) => rule.values.includes(value), {
+        message: label + ' contains an unsupported value.',
+      });
+    }
+    return [name, field.optional()];
+  }));
+
+  const result = z.object(shape).strict().safeParse(data);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    const message = issue?.message || 'The submitted form is invalid. Please review it and try again.';
+    throw Object.assign(new Error(message), { status: 400 });
+  }
 }
 
 const encoder = new TextEncoder();
@@ -547,7 +564,7 @@ async function createRemovalRequest(request, env) {
 
 async function createMatchingRequest(request, env) {
   assertOrigin(request, env);
-  if (env.ESSAY_MATCHING_ENABLED !== 'true' || !env.AI || !env.ESSAY_VECTORS) {
+  if (!env.AI || !env.ESSAY_VECTORS || !env.TURNSTILE_SITE_KEY || !env.TURNSTILE_SECRET_KEY) {
     return publicJson({ error: 'Personalized essay matching is being prepared. Browse the collection in the meantime.' }, 503);
   }
   if (!await enforceEdgeRateLimit(request, env, 'MATCHING_RATE_LIMITER', 'essay_match')) {
@@ -560,17 +577,23 @@ async function createMatchingRequest(request, env) {
   if (String(form.get('website') || '').trim()) return publicJson({ ok: true, matches: [] }, 202);
   assertPublicFormSchema(form, 'matching');
   const description = requireMeaningfulText(
-    safeText(form.get('description'), MATCHING_MAX_QUERY_CHARS, 'Description', { min: 40 }),
-    'Description', { minLettersOrNumbers: 24, minDistinct: 6, maxDominantShare: 0.7 },
+    safeText(form.get('description'), MATCHING_MAX_QUERY_CHARS, 'Description', { min: 10 }),
+    'Description', { minLettersOrNumbers: 8, minDistinct: 4, maxDominantShare: 0.8 },
   );
-  if (await countEmbeddedEssays(env.DB) < MATCHING_MIN_PUBLISHED_ESSAYS) {
-    return publicJson({ error: 'Personalized matching will open once enough published essays are ready.' }, 503);
+  if (!await isMatchingFeatureEnabled(env.DB)) {
+    return publicJson({ error: 'Personalized matching will open once 40 essays have been published.' }, 503);
   }
   if (!await verifyTurnstile(String(form.get('cf-turnstile-response') || ''), request, env, 'tes_match')) {
     throw Object.assign(new Error('Please complete the spam check before matching essays.'), { status: 403 });
   }
-  const matches = await matchPublicEssays(env, description);
-  return publicJson({ ok: true, matches });
+  try {
+    const matches = await matchPublicEssays(env, description);
+    return publicJson({ ok: true, matches });
+  } catch {
+    // Never attach reader text or upstream exception details to matching logs.
+    console.error('embedding failed for match request');
+    return publicJson({ error: 'The matching service could not complete that search. Please try again.' }, 503);
+  }
 }
 
 async function ensureStaff(request, env) {
@@ -680,25 +703,22 @@ async function changeStatus(env, user, submission, form) {
 
 const THEME_TAG_VALUES = new Set(THEME_TAGS.map((tag) => tag.value));
 const BACKGROUND_CATEGORY_VALUES = new Set(BACKGROUND_CATEGORIES.map((item) => item.value));
-const INTENDED_MAJOR_VALUES = new Set(INTENDED_MAJORS.map((item) => item.value));
+
 
 async function saveMatchingTags(env, user, submission, form) {
   const submittedThemes = form.getAll('themeTags').map((value) => String(value).trim());
   if (submittedThemes.length < 1 || submittedThemes.length > MATCHING_MAX_THEME_TAGS
     || new Set(submittedThemes).size !== submittedThemes.length
     || submittedThemes.some((value) => !THEME_TAG_VALUES.has(value))) {
-    throw Object.assign(new Error('Choose between one and four valid essay themes.'), { status: 400 });
+    throw Object.assign(new Error('Choose one or more valid essay themes from the list.'), { status: 400 });
   }
 
-  const backgroundCategory = String(form.get('backgroundCategory') || '').trim();
+  const backgroundCategory = normalizeBackgroundCategory(form.get('backgroundCategory'));
   if (!BACKGROUND_CATEGORY_VALUES.has(backgroundCategory)) {
     throw Object.assign(new Error('Choose a valid background category.'), { status: 400 });
   }
 
-  const intendedMajor = String(form.get('intendedMajor') || '').trim();
-  if (intendedMajor && !INTENDED_MAJOR_VALUES.has(intendedMajor)) {
-    throw Object.assign(new Error('Choose a valid intended major, or leave it blank.'), { status: 400 });
-  }
+  const intendedMajor = normalizeIntendedMajor(safeText(form.get('intendedMajor'), 80, 'Intended major', { optional: true })) || null;
 
   // Store themes in taxonomy order so equivalent selections have one representation.
   const themeTags = THEME_TAGS.filter((tag) => submittedThemes.includes(tag.value)).map((tag) => tag.value);
@@ -749,11 +769,9 @@ async function publishEssay(env, user, submission) {
     throw Object.assign(new Error('The additional permission check is not complete.'), { status: 409 });
   }
   const themeTags = THEME_TAGS.filter((tag) => parseThemeTags(submission.theme_tags).includes(tag.value)).map((tag) => tag.value);
-  if (themeTags.length < 1 || themeTags.length > MATCHING_MAX_THEME_TAGS || !BACKGROUND_CATEGORY_VALUES.has(submission.background_category)) {
+  const backgroundCategory = normalizeBackgroundCategory(submission.background_category);
+  if (themeTags.length < 1 || themeTags.length > MATCHING_MAX_THEME_TAGS || !BACKGROUND_CATEGORY_VALUES.has(backgroundCategory)) {
     throw Object.assign(new Error('Assign the essay matching tags before publishing.'), { status: 409 });
-  }
-  if (submission.intended_major && !INTENDED_MAJOR_VALUES.has(submission.intended_major)) {
-    throw Object.assign(new Error('Update the invalid intended-major tag before publishing.'), { status: 409 });
   }
   const serializedThemes = JSON.stringify(themeTags);
   const [title, essayText, university, country, note, publicName] = await Promise.all([
@@ -773,14 +791,14 @@ async function publishEssay(env, user, submission) {
       attribution=?,contributor_note=?,visibility='published',theme_tags=?,background_category=?,intended_major=?,
       embedding_status='pending',embedded_at=NULL,embedding_attempts=0,embedding_claim_token=NULL,embedding_claimed_until=NULL,published_at=?,updated_at=? WHERE id=?`)
       .bind(slug,title,submission.category,essayText,university,country,submission.application_year,attribution,note,
-        serializedThemes,submission.background_category,submission.intended_major || null,now,now,essayId),
+        serializedThemes,backgroundCategory,normalizeIntendedMajor(submission.intended_major) || null,now,now,essayId),
   ] : [
     env.DB.prepare(`INSERT INTO published_essays
       (id,submission_id,slug,title,category,essay_text,university,country,application_year,attribution,contributor_note,visibility,
        theme_tags,background_category,intended_major,embedding_attempts,embedding_claim_token,embedding_claimed_until,published_at,created_at,updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,'published',?,?,?,0,NULL,NULL,?,?,?)`)
       .bind(essayId,submission.id,slug,title,submission.category,essayText,university,country,submission.application_year,attribution,note,
-        serializedThemes,submission.background_category,submission.intended_major || null,now,now,now),
+        serializedThemes,backgroundCategory,normalizeIntendedMajor(submission.intended_major) || null,now,now,now),
   ];
   statements.push(
     env.DB.prepare("UPDATE submissions SET status='published',updated_at=? WHERE id=?").bind(now,submission.id),
@@ -1110,6 +1128,10 @@ export async function drainOutbox(env, { limit = 10, fetcher = fetch } = {}) {
 async function publicRoute(request, env, url, ctx) {
   const path = url.pathname;
   const baseUrl = siteBase(request, env);
+  const showMatching = request.method === 'GET'
+    && !['/healthz','/robots.txt','/sitemap.xml'].includes(path)
+    && await isMatchingFeatureEnabled(env.DB)
+    && Boolean(env.AI && env.ESSAY_VECTORS && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
   if (request.method === 'GET' && path === '/healthz') {
     const result = await dbFirst(env.DB, 'SELECT 1 AS ok');
     return jsonResponse({ ok: result?.ok === 1, service: 'the-essay-shelf', status: 'ready' }, result?.ok === 1 ? 200 : 503, { 'cache-control': 'no-store' });
@@ -1146,17 +1168,15 @@ async function publicRoute(request, env, url, ctx) {
     });
   }
   if (request.method === 'GET' && path === '/match') {
-    const indexedCount = env.AI && env.ESSAY_VECTORS ? await countEmbeddedEssays(env.DB) : 0;
-    const turnstileReady = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
-    const enabled = env.ESSAY_MATCHING_ENABLED === 'true' && Boolean(env.AI && env.ESSAY_VECTORS)
-      && indexedCount >= MATCHING_MIN_PUBLISHED_ESSAYS && turnstileReady;
+    const enabled = await isMatchingFeatureEnabled(env.DB)
+      && Boolean(env.AI && env.ESSAY_VECTORS && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
     return htmlResponse(renderMatching({
       enabled, turnstileSiteKey: env.TURNSTILE_SITE_KEY || '', baseUrl, preview: false,
     }), 200, { 'cache-control': 'no-store' });
   }
   if (request.method === 'GET' && path === '/') {
     const results = await listPublished(env.DB, { page: 1, pageSize: 3 });
-    return htmlResponse(renderHome(results.rows, { baseUrl, preview: false }), 200, { 'cache-control': 'public,max-age=60' });
+    return htmlResponse(renderHome(results.rows, { baseUrl, preview: false, showMatching }), 200, { 'cache-control': 'public,max-age=60' });
   }
   if (request.method === 'GET' && path === '/essays') {
     const query = {
@@ -1168,7 +1188,7 @@ async function publicRoute(request, env, url, ctx) {
       page: Number(url.searchParams.get('page') || 1),
     };
     const [results, filters] = await Promise.all([listPublished(env.DB, { ...query, pageSize: 9 }), getFilters(env.DB)]);
-    return htmlResponse(renderBrowse({ results, filters, query, baseUrl, preview: false }), 200, { 'cache-control': 'public,max-age=30' });
+    return htmlResponse(renderBrowse({ results, filters, query, baseUrl, preview: false, showMatching }), 200, { 'cache-control': 'public,max-age=30' });
   }
   if (request.method === 'GET' && path.startsWith('/essays/')) {
     const slug = decodeURIComponent(path.slice('/essays/'.length));
@@ -1181,14 +1201,14 @@ async function publicRoute(request, env, url, ctx) {
     const turnstileSiteKey = env.TURNSTILE_SITE_KEY || '';
     const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
     return htmlResponse(renderEssay(essay, related, {
-      baseUrl, preview: false, turnstileSiteKey, turnstileEnabled,
+      baseUrl, preview: false, turnstileSiteKey, turnstileEnabled, showMatching,
     }), 200, { 'cache-control': 'no-store' });
   }
   if (request.method === 'GET' && path === '/contribute') {
     return htmlResponse(renderContribute({
       idempotencyKey: randomToken(24), turnstileSiteKey: env.TURNSTILE_SITE_KEY || '',
       submissionEnabled: Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY),
-      baseUrl, uploadsEnabled: false, preview: false,
+      baseUrl, uploadsEnabled: false, preview: false, showMatching,
     }), 200, { 'cache-control': 'no-store' });
   }
   if (request.method === 'POST' && path === '/api/match') return createMatchingRequest(request, env);
@@ -1200,7 +1220,7 @@ async function publicRoute(request, env, url, ctx) {
     const turnstileSiteKey = env.TURNSTILE_SITE_KEY || '';
     const turnstileEnabled = Boolean(turnstileSiteKey && env.TURNSTILE_SECRET_KEY);
     return htmlResponse(renderInfoPage(key, {
-      baseUrl, preview: false, uploadsEnabled: false, turnstileSiteKey, turnstileEnabled,
+      baseUrl, preview: false, uploadsEnabled: false, turnstileSiteKey, turnstileEnabled, showMatching,
     }), 200, { 'cache-control': key === 'contact' ? 'no-store' : 'public,max-age=300' });
   }
   return null;

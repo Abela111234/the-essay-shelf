@@ -450,7 +450,7 @@ test('embedding queue backfills legacy NULL and pending public essays, excluding
   insertMatchingEssay(d1,{id:'hidden-public',visibility:'unpublished',embeddingStatus:'pending'});
   const vectors=new Map(); let inferenceCalls=0;
   const matchingEnv=makeEnv(d1,{
-    AI:{run:async(_model,input)=>{inferenceCalls+=1;assert.ok(input.text.length<=1800);return{data:[Array(768).fill(0.125)]};}},
+    AI:{run:async(_model,input)=>{inferenceCalls+=1;assert.ok(Array.isArray(input.text) && input.text[0].length<=1400);return{data:[Array(768).fill(0.125)]};}},
     ESSAY_VECTORS:{
       upsert:async(items)=>{items.forEach((item)=>vectors.set(item.id,item.values));return{};},
       deleteByIds:async(ids)=>{ids.forEach((id)=>vectors.delete(id));return{};},
@@ -539,7 +539,7 @@ test('contact and removal public writes require action-specific Turnstile verifi
   assert.equal(removalResponse.status,201);
 });
 
-test('anonymous matching requires its feature flag and the 18-essay readiness threshold',async()=>{
+test('anonymous matching requires forty published essays before making an AI call',async()=>{
   const form=new FormData(); form.set('description','I enjoy mathematics, building things and learning from unusual perspectives.');
   const disabled=await worker.fetch(formRequest('/api/match',form),makeEnv(d1),{waitUntil(){}});
   assert.equal(disabled.status,503);
@@ -558,17 +558,17 @@ test('anonymous matching requires its feature flag and the 18-essay readiness th
   assert.equal(vectorQueries,0);
 });
 
-test('anonymous matching returns only currently published embedded essays and never persists reader text',async()=>{
-  const ids=[]; for(let i=0;i<18;i+=1)ids.push(insertMatchingEssay(d1,{id:`visible-${i}`,title:`Published essay ${i}`,embeddingStatus:'embedded'}));
+test('anonymous matching returns only published embedded essays and never persists reader text',async()=>{
+  const ids=[]; for(let i=0;i<40;i+=1)ids.push(insertMatchingEssay(d1,{id:`visible-${i}`,title:`Published essay ${i}`,embeddingStatus:'embedded'}));
   const hidden=insertMatchingEssay(d1,{id:'unpublished-vector',visibility:'unpublished',embeddingStatus:'embedded'});
   const pending=insertMatchingEssay(d1,{id:'pending-vector',embeddingStatus:'pending'});
   const readerText='I am interested in science, community work, independent projects and learning through difficult questions.';
-  let modelInput='';
+  let modelInput=[];
   const matchingEnv=makeEnv(d1,{
     ESSAY_MATCHING_ENABLED:'true',
     AI:{run:async(_model,input)=>{modelInput=input.text;return{data:[Array(768).fill(0.3)]};}},
     ESSAY_VECTORS:{
-      query:async()=>({matches:[{id:ids[3]},{id:hidden},{id:pending},{id:ids[1]},{id:'not-in-d1'}]}),
+      query:async()=>({matches:[{id:ids[3],score:0.82},{id:hidden,score:0.91},{id:pending,score:0.88},{id:ids[1],score:0.74},{id:'not-in-d1',score:0.7}]}),
       upsert:async()=>({}),deleteByIds:async()=>({}),
     },
   });
@@ -579,7 +579,7 @@ test('anonymous matching returns only currently published embedded essays and ne
   assert.equal(response.status,200);
   const payload=await response.json();
   assert.deepEqual(payload.matches.map((essay)=>essay.id),[ids[3],ids[1]]);
-  assert.ok(modelInput.includes(readerText));
+  assert.ok(modelInput.join(' ').includes(readerText));
   assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM rate_limit_events').all()).includes(readerText),false);
   assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM audit_events').all()).includes(readerText),false);
   assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM submissions').all()).includes(readerText),false);
@@ -587,7 +587,7 @@ test('anonymous matching returns only currently published embedded essays and ne
 });
 
 test('matching rejects missing or invalid Turnstile tokens before making an AI call',async()=>{
-  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`turnstile-ready-${i}`,embeddingStatus:'embedded'});
+  for(let i=0;i<40;i+=1)insertMatchingEssay(d1,{id:`turnstile-ready-${i}`,embeddingStatus:'embedded'});
   let modelCalls=0;
   const matchingEnv=makeEnv(d1,{
     ESSAY_MATCHING_ENABLED:'true',
@@ -603,7 +603,7 @@ test('matching rejects missing or invalid Turnstile tokens before making an AI c
 });
 
 test('native Workers rate limiting blocks matching requests before reaching the embedding model',async()=>{
-  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`native-limit-${i}`,embeddingStatus:'embedded'});
+  for(let i=0;i<40;i+=1)insertMatchingEssay(d1,{id:`native-limit-${i}`,embeddingStatus:'embedded'});
   let modelCalls=0;
   let limiterCalls=0;
   const matchingEnv=makeEnv(d1,{
@@ -640,7 +640,7 @@ test('matching page stays unavailable until matching is explicitly enabled and t
   assert.equal(unavailable.status,200);
   assert.match(html,/Personalized matching is not open yet/);
   assert.doesNotMatch(html,/id="matching-form"/);
-  for(let i=0;i<18;i+=1)insertMatchingEssay(d1,{id:`page-ready-${i}`,embeddingStatus:'embedded'});
+  for(let i=0;i<40;i+=1)insertMatchingEssay(d1,{id:`page-ready-${i}`,embeddingStatus:'embedded'});
   const readyEnv=makeEnv(d1,{
     ESSAY_MATCHING_ENABLED:'true',
     AI:{run:async()=>({data:[Array(768).fill(0.1)]})},
@@ -857,9 +857,9 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.equal(invalidTags.status, 400, 'only values from the controlled taxonomy are accepted');
 
   const tagsForm = new FormData();
-  tagsForm.append('themeTags', 'challenge_resilience');
-  tagsForm.append('themeTags', 'intellectual_curiosity');
-  tagsForm.set('backgroundCategory', 'international_education');
+  tagsForm.append('themeTags', 'overcoming_adversity');
+  tagsForm.append('themeTags', 'academic_passion');
+  tagsForm.set('backgroundCategory', 'international_student');
   tagsForm.set('intendedMajor', 'mathematics');
   const saveTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
     method: 'POST', body: tagsForm, headers: cookieHeaders,
@@ -867,8 +867,8 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.equal(saveTags.status, 200);
   assert.equal((await saveTags.json()).ok, true);
   const privateTags = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major FROM submissions WHERE reference_code=?').get(receipt.reference);
-  assert.deepEqual(JSON.parse(privateTags.theme_tags), ['intellectual_curiosity','challenge_resilience'], 'themes are stored in stable taxonomy order');
-  assert.equal(privateTags.background_category, 'international_education');
+  assert.deepEqual(JSON.parse(privateTags.theme_tags), ['academic_passion','overcoming_adversity'], 'themes are stored in stable taxonomy order');
+  assert.equal(privateTags.background_category, 'international_student');
   assert.equal(privateTags.intended_major, 'mathematics');
 
   const publish = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/publish`, jwt, {
@@ -884,11 +884,11 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.match(publicHtml, /A careful essay about finding a voice/);
   assert.match(publicHtml, /Anonymous/);
   assert.doesNotMatch(publicHtml, /contributor@example\.test/);
-  assert.doesNotMatch(publicHtml, /intellectual_curiosity|challenge_resilience/, 'internal tag keys are not rendered on the public essay page');
+  assert.doesNotMatch(publicHtml, /academic_passion|overcoming_adversity/, 'internal tag keys are not rendered on the public essay page');
   assert.equal(d1.sqlite.prepare("SELECT status FROM submissions WHERE reference_code=?").get(receipt.reference).status, 'published');
   const publishedTags = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major,embedding_status,embedded_at FROM published_essays WHERE submission_id=(SELECT id FROM submissions WHERE reference_code=?)').get(receipt.reference);
-  assert.deepEqual(JSON.parse(publishedTags.theme_tags), ['intellectual_curiosity','challenge_resilience']);
-  assert.equal(publishedTags.background_category, 'international_education');
+  assert.deepEqual(JSON.parse(publishedTags.theme_tags), ['academic_passion','overcoming_adversity']);
+  assert.equal(publishedTags.background_category, 'international_student');
   assert.equal(publishedTags.intended_major, 'mathematics');
   assert.equal(publishedTags.embedding_status, 'pending');
   assert.equal(publishedTags.embedded_at, null);
@@ -900,9 +900,9 @@ test('editorial approval and publication are separate; publication creates a pub
   const simulatedEmbeddedAt = new Date().toISOString();
   d1.sqlite.prepare("UPDATE published_essays SET embedding_status='embedded',embedded_at=? WHERE submission_id=?").run(simulatedEmbeddedAt, submissionId);
   const unchangedTagsForm = new FormData();
-  unchangedTagsForm.append('themeTags', 'intellectual_curiosity');
-  unchangedTagsForm.append('themeTags', 'challenge_resilience');
-  unchangedTagsForm.set('backgroundCategory', 'international_education');
+  unchangedTagsForm.append('themeTags', 'academic_passion');
+  unchangedTagsForm.append('themeTags', 'overcoming_adversity');
+  unchangedTagsForm.set('backgroundCategory', 'international_student');
   unchangedTagsForm.set('intendedMajor', 'mathematics');
   const unchangedTags = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
     method: 'POST', body: unchangedTagsForm, headers: cookieHeaders,
@@ -913,17 +913,17 @@ test('editorial approval and publication are separate; publication creates a pub
   assert.equal(stillEmbedded.embedded_at, simulatedEmbeddedAt);
 
   const retagForm = new FormData();
-  retagForm.append('themeTags', 'community_service');
-  retagForm.append('themeTags', 'identity_belonging');
-  retagForm.set('backgroundCategory', 'first_generation');
+  retagForm.append('themeTags', 'community_and_service');
+  retagForm.append('themeTags', 'identity_and_culture');
+  retagForm.set('backgroundCategory', 'first_generation_college');
   retagForm.set('intendedMajor', 'computer_science');
   const retag = await worker.fetch(authenticatedRequest(`/api/admin/submissions/${receipt.reference}/matching-tags`, jwt, {
     method: 'POST', body: retagForm, headers: cookieHeaders,
   }), env, { waitUntil() {} });
   assert.equal(retag.status, 200);
   const retagged = d1.sqlite.prepare('SELECT theme_tags,background_category,intended_major,embedding_status,embedded_at FROM published_essays WHERE submission_id=?').get(submissionId);
-  assert.deepEqual(JSON.parse(retagged.theme_tags), ['identity_belonging','community_service']);
-  assert.equal(retagged.background_category, 'first_generation');
+  assert.deepEqual(JSON.parse(retagged.theme_tags), ['identity_and_culture','community_and_service']);
+  assert.equal(retagged.background_category, 'first_generation_college');
   assert.equal(retagged.intended_major, 'computer_science');
   assert.equal(retagged.embedding_status, 'pending');
   assert.equal(retagged.embedded_at, null);

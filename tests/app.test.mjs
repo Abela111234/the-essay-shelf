@@ -146,7 +146,15 @@ test('Astro transition lifecycle and cinematic intro use the intended persistent
   assert.match(interactions, /addEventListener\('popstate'/);
   assert.match(editorial, /document\.addEventListener\('astro:page-load', refreshPageState\)/);
   assert.doesNotMatch(editorial, /refreshPageState\(\);\s*\}\)\(\)/);
-  assert.match(styles, /clip-path: polygon/);
+  assert.match(experience, /setTimeout\(resolve, 4_100\)/, 'the brand holds still for more than four seconds before motion');
+  assert.match(experience, /translateY\(-100vh\)/, 'the upper half exits vertically');
+  assert.match(experience, /translateY\(100vh\)/, 'the lower half exits vertically');
+  assert.match(experience, /logoRect = introLogo\.getBoundingClientRect\(\)/, 'the intro logo measures its real starting geometry');
+  assert.match(experience, /targetRect = headerLogo\.getBoundingClientRect\(\)/, 'the dock target comes from the actual header logo');
+  assert.match(styles, /\.tes-intro-panel-a\s*\{[\s\S]*?height: 50%/);
+  assert.match(styles, /\.tes-intro-panel-b\s*\{[\s\S]*?top: 50%/);
+  assert.match(styles, /@media \(max-width: 48rem\)[\s\S]*?\.tes-intro-logo \{ transform: translate\(-50%, -50%\) scale\(2\.7\); \}/);
+  assert.match(styles, /@media \(max-width: 30rem\)[\s\S]*?\.tes-intro-logo \{ transform: translate\(-50%, -50%\) scale\(1\.8\); \}/);
   assert.match(experience, /cubic-bezier\(0\.76, 0, 0\.24, 1\)/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
 });

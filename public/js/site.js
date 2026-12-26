@@ -115,6 +115,14 @@ const initSiteInteractions = () => {
     updateOtherField(name);
   });
 
+  document.querySelectorAll('[data-combobox-input][data-auto-submit="true"]').forEach((input) => {
+    input.addEventListener('change', () => {
+      const formId = input.getAttribute('form');
+      const targetForm = formId ? document.getElementById(formId) : input.closest('form');
+      if (targetForm instanceof HTMLFormElement) targetForm.requestSubmit();
+    });
+  });
+
   const resultText = (node, message, kind = '') => { if (!node) return; node.textContent = message; node.className = `form-result ${kind}`.trim(); };
   const matchingForm = document.querySelector('#matching-form');
   if (matchingForm) matchingForm.addEventListener('submit', async (event) => {
@@ -140,16 +148,22 @@ const initSiteInteractions = () => {
           const link = article.querySelector('[data-match-link]');
           const excerpt = article.querySelector('[data-match-excerpt]');
           const credit = article.querySelector('[data-match-credit]');
-          if (!category || !link || !excerpt || !credit) return;
+          const themes = article.querySelector('[data-match-themes]');
+          if (!category || !link || !excerpt || !credit || !themes) return;
           category.textContent = match.category || 'Essay';
           category.dataset.theme = match.category || 'Other supplement';
           link.href = `/essays/${encodeURIComponent(match.slug)}`;
           link.textContent = match.title;
           excerpt.textContent = match.excerpt || '';
+          const relatedThemes = Array.isArray(match.matchedThemes) ? match.matchedThemes : [];
+          themes.textContent = relatedThemes.length ? `Related themes: ${relatedThemes.join(' · ')}` : '';
+          themes.hidden = relatedThemes.length === 0;
           credit.textContent = `Shared by ${match.attribution || 'Contributor'}`;
           results.append(article);
         });
       }
+      // Clear the free-text perspective after its single successful use.
+      matchingForm.reset();
     } catch(error) {
       const message = error instanceof TypeError
         ? 'A connection problem interrupted the search. Your description has not been saved; please try again.'

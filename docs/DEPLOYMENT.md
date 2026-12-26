@@ -1,5 +1,7 @@
 # Staging and production deployment runbook
 
+> **26 December 2026 status addendum:** The full rebuild is in [PR #15](https://github.com/Abela111234/the-essay-shelf/pull/15). Its Cloudflare preview and CI build passed, but the PR has not been promoted to the existing staging Worker or production. This continuation used local development bindings and a disposable local D1 emulator only. The staging deployment snapshot in the historical section below is dated 24 December and was not re-verified in this pass. The reader matching gate in the current branch is 40 published essays plus AI/Vectorize/Turnstile readiness; older references to an 18-essay gate or a manual `ESSAY_MATCHING_ENABLED` flag do not describe PR #15.
+
 ## Boundary
 
 Stage A does not create remote resources, upload secrets, modify public DNS, purchase a domain or deploy. This runbook is preparation only. Obtain explicit authorization before any remote resource creation, billing action or deployment.

@@ -18,12 +18,12 @@ The approved hand-drawn bookshelf identity is preserved. The public site uses wa
 | Editorial dashboard | Cloudflare Access JWT + TES staff allowlist, roles, assignments, notes, approval/publish separation, removal, audit | Implemented; Access setup required |
 | Database | Cloudflare D1 schema and migrations | Staging D1 provisioned and migrated; production D1 not provisioned |
 | Email | Encrypted D1 outbox, five HTML/text templates, Resend adapter, retries and admin requeue | Implemented; provider credentials required |
-| Anonymous essay matching | Editorial taxonomy, matching metadata, Workers AI / Vectorize bindings and public `/match` route | Reader matching remains closed until resources/corpus are ready; when enabled, action-bound Turnstile is verified before any AI call |
+| Anonymous essay matching | Editorial taxonomy, matching metadata, Workers AI / Vectorize bindings and public `/match` route | Runtime-gated at 40 published essays plus AI/Vectorize/Turnstile readiness; visitor text is transient and never stored by TES |
 | Original document uploads | Disabled in production | Deliberately excluded until a real malware-scanning pipeline exists |
 
 ## Latest verified branch checks
 
-The Poetcore refinement is in draft [PR #12](https://github.com/Abela111234/the-essay-shelf/pull/12). Branch-head Quality run [#126](https://github.com/Abela111234/the-essay-shelf/actions/runs/51699235668) passed: Astro diagnostics (47 files, no errors/warnings), 68 tests, config/design/D1 audits, Cloudflare Worker build and local D1 migrations. These are source/build checks, not Lighthouse or live Cloudflare service certification.
+The complete rebuild is in [PR #15](https://github.com/Abela111234/the-essay-shelf/pull/15). Latest verified Quality run [51883846636](https://github.com/Abela111234/the-essay-shelf/actions/runs/51883846636) passed: 75 tests, Cloudflare/config, design and SQL audits, Worker build and migrations 0001–0003 against a disposable local D1 emulator. The isolated Cloudflare PR preview build also passed. These are source/build checks, not Lighthouse or live Cloudflare service certification. This CI-only continuation did not deploy to staging or production.
 
 ## Architecture
 
@@ -88,7 +88,7 @@ npm run audit:design
 npm run audit:d1
 ```
 
-`npm run check` additionally runs `astro check`, which requires the pinned npm dependencies to be installed. The design audit enforces the modular type scale, two font tokens, spacing rhythm, reduced motion and Astro image conventions. The D1 audit rejects interpolated SQL fragments and checks parameter-binding helpers. Worker tests execute the production migration SQL through a D1-compatible SQLite harness and mock Access/JWKS, Turnstile and Resend requests. These tests do **not** replace `cf build`, local `workerd` execution or a real Cloudflare staging test.
+`npm run check` additionally runs `astro check`, which requires the pinned npm dependencies to be installed. The design audit enforces the modular type scale, two font tokens, spacing rhythm and Astro image conventions in the two base stylesheets (`site.css` and `redesign.css`). Later-loaded legacy stylesheets still contain some raw font-size/spacing declarations; global tokenization is a remaining acceptance item. The D1 audit rejects interpolated SQL fragments and checks parameter-binding helpers. Worker tests execute the production migration SQL through a D1-compatible SQLite harness and mock Access/JWKS, Turnstile and Resend requests. These tests do **not** replace `cf build`, local `workerd` execution or a real Cloudflare staging test.
 
 ## Production secrets
 
@@ -110,7 +110,7 @@ The production contribution endpoint accepts essay text only. It rejects origina
 
 ## Deployment boundary
 
-The isolated staging D1 database (`tes-staging`) and Vectorize index (`tes-essay-matching-staging`) are provisioned, and staging D1 migrations 0001–0003 have been applied. The staging Worker is deployed at [the staging workers.dev URL](https://the-essay-shelf-staging.abelsamuel835.workers.dev). Background embedding is enabled in staging; public indexing and reader matching remain disabled. The first deployment output exposed a placeholder `PUBLIC_BASE_URL`; the feature branch now defaults to the deployed Worker origin. A live POST smoke test subsequently reached the expected matching-disabled 503 response, confirming same-origin API validation passed. Live AI/Vectorize execution and the staging acceptance matrix still require verification. No production D1 database/index, production deployment, custom domain, DNS change or production secret has been created or changed. Do not run production resource creation, secret upload or deployment commands without explicit authorization.
+Earlier project handoff records describe an isolated staging D1 database (`tes-staging`), a `tes-essay-matching-staging` Vectorize index and a separate staging Worker at [the staging workers.dev URL](https://the-essay-shelf-staging.abelsamuel835.workers.dev). Those existing resources were not accessed or changed during PR #15; their current status and live corpus count were not re-checked in this CI-only continuation. The latest CI used local development bindings and a disposable local D1 emulator only. No production D1 database/index, production deployment, custom domain, DNS change or production secret was created or changed. Do not run production resource creation, secret upload or deployment commands without explicit authorization.
 
 Read the release status, known issues and deployment runbook before activation:
 
@@ -118,6 +118,12 @@ Read the release status, known issues and deployment runbook before activation:
 - [`docs/REBUILD_ACCEPTANCE.md`](docs/REBUILD_ACCEPTANCE.md) — line-by-line scorecard for the latest design/security/performance brief.
 - [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
-- [`docs/HANDOFF.md`](docs/HANDOFF.md## Anonymous essay matching
+- [`docs/HANDOFF.md`](docs/HANDOFF.md)
 
-The feature is merged into `main` and deployed to the isolated staging Worker. The public `/match` page and main-navigation link are live on staging; its route returns HTTP 200 and correctly shows the closed/empty-collection state. Staging `/healthz` also returns HTTP 200, `robots.txt` blocks indexing, and same-origin `POST /api/match` returns the expected HTTP 503 while matching is disabled. Editors assign controlled themes during review; a five-minute staging task is configured to embed published essays in small batches, including legacy essays. Because the staging corpus is currently empty, actual scheduled Workers AI embedding and Vectorize query/write behavior has not been exercised against essays. Readers will receive up to five related public essays only after matching is deliberately enabled, required resources are configured, and at least 18 public essays have been successfully indexed. Reader descriptions are processed transiently and are not stored by TES. Production D1, the production Vectorize index, production Access/Turnstile configuration, embedding and reader matching remain unconfigured; the public production deployment has not been updated.
+## Anonymous essay matching
+
+The reader route, navigation gate and Worker endpoint use the same request-time 40-published-essay threshold. They also require the relevant Workers AI, Vectorize and Turnstile configuration. The reader receives at most five related published essays, and each vector result is rechecked against D1 for current `published` visibility and `embedded` status. The exact live D1 corpus count was not queried during the latest CI-only rebuild; do not treat the feature as open until the deployed environment meets all gates.
+
+The embedding pipeline uses `@cf/baai/bge-base-en-v1.5` (768 dimensions, cosine). The configured Vectorize indexes are `tes-essay-matching-staging` and `tes-essay-matching-production`; indexed metadata fields are `background_category`, `primary_theme` and `visibility`. Visitor descriptions are embedded and queried once, then discarded. TES does not persist or application-log the description and does not cache it in browser storage.
+
+The latest source/build verification does not prove live Workers AI/Vectorize behavior, real Turnstile verification, Lighthouse scores or browser accessibility. See [`docs/REBUILD_ACCEPTANCE.md`](docs/REBUILD_ACCEPTANCE.md) for the full acceptance report and owner-side tasks.

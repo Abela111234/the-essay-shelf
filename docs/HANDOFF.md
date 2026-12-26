@@ -1,63 +1,62 @@
 # Restart handoff
 
-## Current continuation checkpoint — 2026-12-25
+**Last updated:** 26 December 2026
 
-This section supersedes earlier branch, design and test-count instructions below.
+## Current continuation checkpoint
 
-- Active refinement branch: `refinement/poetcore-fluid-security`.
-- Draft PR [#12 — Warm Poetcore redesign and public endpoint hardening](https://github.com/Abela111234/the-essay-shelf/pull/12) is open against `main`. It has not been merged or promoted to the existing staging Worker or production. Cloudflare automatically produced an isolated PR preview for an earlier commit.
-- Latest Quality workflow: [run #123 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51698900473), commit `c09ef68a582c46ed415f3648836af72859082eef`.
-- Verified in that run: Astro diagnostics (47 files, 0 errors/warnings/hints), 68/68 tests, configuration audit, design audit, SQL audit, `cf build --mode development`, and all three migrations against a disposable local D1 database.
-- The design layer uses warm paper/ink and terracotta `#A34F36`, marigold `#D9A441`, rose `#96586B`, moss `#5B713F`, teal `#386E67` and plum `#775B82`. Existing asymmetric layout and licensed photography were retained.
-- Homepage-only fluid interaction uses `@elementalfx/fluid@0.1.1`, lazily imported, low quality, warm palette, pointer splats, idle pause/clear and reduced-motion/coarse-pointer/low-power fallbacks.
-- Public write endpoints now use action-bound server-side Turnstile verification: `tes_contribute`, `tes_match`, `tes_contact`, `tes_removal`. Submission and matching also use native Workers Rate Limiting bindings plus D1 backstops.
-- Cloudflare dashboard actions remain outstanding: create staging/production Turnstile widgets and keys; add WAF rate-limit rules; test real tokens and limits on staging. No production merge/deploy is authorized by this PR.
-- Lighthouse, real-browser console checks, manual keyboard/screen-reader review, independent WCAG review, penetration testing and real live-provider verification have not been run. Do not claim Lighthouse scores.
-- Existing staging resources/deployment noted below remain separate from this unmerged PR; the refinement branch has not been promoted to the existing staging Worker or production.
+- Repository: `Abela111234/the-essay-shelf`.
+- Active branch: `rebuild/complete-spec-2026-12-25`.
+- Pull request: [#15 — Complete TES rebuild and gate anonymous essay matching](https://github.com/Abela111234/the-essay-shelf/pull/15), targeting `main`.
+- Verified branch head at this checkpoint: `6643a1609b04833637d31c122d8af018ebb57428`.
+- Latest verified Quality workflow: [run 51883846636 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51883846636).
+- The preview build check and the full Quality workflow passed. Quality ran Astro diagnostics, 75 Node tests, Cloudflare/config checks, the design audit, the SQL audit, `cf build --mode development`, and migrations 0001–0003 against a disposable local D1 emulator.
+- This continuation has not deployed to the existing staging Worker or production. No live D1, Vectorize, Workers AI, Access, DNS or production secret was changed.
 
+## What PR #15 contains
 
-## Workspace
+- A shared 1280px page container, responsive gutters and common layout rhythm.
+- Astro ClientRouter/View Transitions with a persistent header and page-load lifecycle setup.
+- The first-session horizontal cinematic intro: a 4.1-second static hold, two vertical panel exits, responsive logo docking and reduced-motion bypass.
+- Homepage-only pointer-driven fluid interaction with reduced-motion, coarse-pointer, small-screen and low-power fallbacks.
+- A unified accessible searchable-select; essay sorting now uses the same component and submits the URL-backed filter form.
+- Contribution form validation, two public credit choices, conditional display-name input, idempotency, dirty-form protection and server-side validation.
+- Editor-controlled matching tags, publication gating, bounded/retriable embedding queue and separate staging/production Vectorize bindings.
+- Anonymous matching with a 40-published-essay runtime gate, no navigation link while unavailable, server-side Turnstile and a D1 visibility/embedding re-check before returning an essay.
+- Strict public form schemas, parameterized D1 queries, action/hostname-bound Turnstile validation, native rate limits, origin checks and security headers.
+- Matching-result template and sorting regressions fixed; unused root-level photography files removed; the asset requirements brief corrected.
 
-Current project root: `/mnt/data/tes-rebuild/the-essay-shelf`. This path is session-specific; use the delivered source archive if the working directory is not mounted in a future session.
+## Matching implementation map
 
-## Product
+| Responsibility | Location |
+|---|---|
+| Single source of model, limits and 40-essay gate | `src/matching-constants.mjs` |
+| Shared theme/background vocabulary and legacy normalization | `src/matching-taxonomy.mjs` |
+| Editor tagging and publish blocking | `worker/index.mjs` |
+| Embedding queue, retry claims, vector upsert, match query and D1 join-back | `worker/matching.mjs` |
+| Reader form and unavailable/coming-soon state | `src/pages/match.astro` |
+| Route, navigation and API feature checks | `src/pages/match.astro`, `src/layouts/SiteLayout.astro`, `worker/index.mjs` |
+| D1 matching metadata | `database/cloudflare/migrations/0002_essay_matching_metadata.sql` |
+| Bounded retry/lease fields | `database/cloudflare/migrations/0003_embedding_attempts.sql` |
 
-The Essay Shelf (TES) is a free student-led essay-publishing **website**, not a mobile app. Readers browse without accounts; contributors submit text without accounts; the private browser-based editorial dashboard is for authorized staff. Preserve the approved hand-drawn bookshelf artwork and paper/ink/muted-blue visual identity.
+The model is `@cf/baai/bge-base-en-v1.5`, 768 dimensions, cosine similarity. The configured indexes are `tes-essay-matching-staging` and `tes-essay-matching-production`. The indexed Vectorize metadata fields are `background_category`, `primary_theme` and `visibility`; full `theme_tags` metadata is retained as an unindexed JSON string.
 
-## Current architecture
+The code checks the 40-essay threshold at request time, not build time. The matching route and nav remain unavailable until the published corpus and AI/Vectorize/Turnstile resources are ready. This CI run does not read the live D1 corpus count; do not state a current live count without checking that environment.
 
-- Astro 7.5.2 with `@astrojs/cloudflare` 15.0.0 is the production website target. Informational pages are prerendered; D1-backed library, essay, contribution, sitemap, health and staff/API routes are server-rendered.
-- `cloudflare.config.ts` and Cloudflare `cf` CLI 1.2.0 define three isolated modes: local development, non-indexed staging and production. This replaces older Wrangler-config instructions; secrets are set with `cf workers secrets update ... --worker ...` (the current `cf` equivalent of `wrangler secret put`).
-- `worker/index.mjs` is the Worker API/admin adapter. D1 access uses static SQL and prepared `.bind(...)` values. Access JWTs establish staff identity; TES roles/assignment establish authorization. Public JWKS keys use Cloudflare edge fetch caching rather than mutable per-isolate request state, and unknown key IDs trigger one forced refresh. Turnstile Siteverify protects contributor writes.
-- `src/lib/d1.ts` is the Astro D1 data-access layer. `src/middleware.ts` adds a strict nonce-based CSP to dynamic Astro responses. Worker HTML uses its own Web Crypto nonce; Astro preserves that CSP when proxying. Prerendered static HTML bypasses middleware, so `public/_headers` supplies a separate strict static CSP with no inline-script allowance.
-- `src/assets/brand` holds the approved optimized WebP brand assets; Astro `Image` components declare width, height and alt text.
-- `src/server.mjs`, `src/app.mjs`, `src/db.mjs` and `database/migrations/` remain a Node/SQLite reference adapter and retain the original 25-test regression suite. It is not production persistence.
+## Privacy invariant
 
-Production submissions are text-only. Original uploads are deliberately rejected until the production private-storage and malware-scanning pipeline exists. Resend is an outbox adapter; real delivery requires verified credentials and sender DNS.
+The reader's free-text matching description is accepted for a single embedding and a single Vectorize query, then discarded. It is not written to D1, browser storage, analytics or application logs. Matching failures use a fixed message without the supplied text. The browser form resets after a successful search. The BGE model is documented by Cloudflare as zero-data-retention; live provider behavior still needs to be exercised on staging.
 
-## Latest verified state — 25 December 2026
+## Important design-audit qualification
 
-- Draft PR [#12 — Warm Poetcore redesign and public endpoint hardening](https://github.com/Abela111234/the-essay-shelf/pull/12) remains open and unmerged.
-- Latest branch-head Quality workflow [#126 — passed](https://github.com/Abela111234/the-essay-shelf/actions/runs/51699235668), on head commit `f1891044de6b8f2c922e400ca6740a08e9db7969`.
-- Astro diagnostics: 47 files, 0 errors, 0 warnings, 0 hints.
-- Node tests: 68 passed, 0 failed.
-- Configuration audit, design audit and D1 SQL audit passed.
-- `cf build --mode development` passed.
-- Migrations `0001`, `0002`, `0003` passed against a disposable local D1 emulator; no live database was changed.
-- Public write schemas validate submission, matching, contact and rights/removal forms. Turnstile Siteverify checks success, hostname and action on all four paths. Submission and matching also have native Workers rate-limit bindings with D1 backstops.
-- The homepage fluid layer uses `@elementalfx/fluid@0.1.1`, lazy-loaded on the homepage only and disabled for reduced motion, coarse pointer, small screens and detected low-power devices.
-- Cloudflare generated an isolated PR preview automatically. It has not been promoted to the existing staging Worker or production; the existing staging Worker is a separate earlier deployment.
-- Dashboard tasks remain: Turnstile widgets/keys for staging and production, WAF rate-limit rules, and live staging verification.
-- Lighthouse, browser-console checks on every route, manual keyboard/screen-reader review, independent WCAG assessment, penetration testing, load testing and live provider checks remain unverified. No Lighthouse score is claimed.
+The automated design audit verifies the type scale and spacing tokens in the two base sheets, `public/css/site.css` and `public/css/redesign.css`, plus Astro asset/source hygiene. Several later-loaded legacy stylesheets (`experience.css`, `homepage.css`, `photography.css`, `poetcore.css`, `premium-experience.css` and `visual-refinements.css`) still contain raw font-size and spacing declarations. The current green audit does not prove that every declaration across the full CSS cascade follows the 8px scale. Treat the global spacing/type cleanup as **partial**, not complete.
 
-## Immediate next actions
+## Owner-side / external work still required
 
-1. Complete Cloudflare dashboard Turnstile setup and WAF rate-limit rules for staging and production.
-2. Test the PR preview, then promote to the existing staging Worker only with owner authorization; exercise all public write paths and real challenge tokens there.
-3. Run mobile/desktop Lighthouse and route-by-route browser console/responsive checks. Record actual scores; do not infer them from CI.
-4. Request original TES desk/handwriting/books/study photos and an optional social-share image; retain current licensed photography until approved originals are available.
-5. Complete keyboard/screen-reader review, independent accessibility review and security/load testing before production promotion.
+1. In Cloudflare, create and configure the staging and production Turnstile sitekeys/secrets; add the intended WAF rate-limit rules. Then test valid, invalid, expired, replayed, wrong-action and wrong-hostname tokens on staging.
+2. Verify the staging Vectorize index and metadata indexes exist and exercise one real BGE embed → upsert → query cycle with a published test essay. Do not create or modify production resources as part of that test.
+3. Complete real-browser checks at 375, 768, 1024, 1440 and 1920px; verify the home → inner page → home transition, intro timing/docking, every combobox with keyboard only, form errors, browser console and network requests.
+4. Run Lighthouse on representative desktop and mobile pages and record actual Performance, Accessibility, Best Practices and SEO scores. No score has been inferred from CI.
+5. Complete manual keyboard/screen-reader and WCAG 2.2 AA review, plus penetration/load testing.
+6. Provide or approve mission-specific original TES photography before any existing image is replaced. No replacement photographs or new brand assets were fabricated in this pass.
 
-## Key files
-
-`README.md`, `cloudflare.config.ts`, `astro.config.mjs`, `src/middleware.ts`, `src/layouts/SiteLayout.astro`, `src/lib/d1.ts`, `worker/index.mjs`, `worker/access.mjs`, `worker/crypto.mjs`, `database/cloudflare/migrations/`, `scripts/audit-design.mjs`, `scripts/audit-d1.mjs`, `docs/PROJECT_STATUS.md`, `docs/KNOWN_ISSUES.md`, `docs/DEPLOYMENT.md`.
+Production D1, the production Vectorize index, production secrets, production domain/DNS and production deployment remain outside this PR. Production document uploads remain disabled until a private-storage, malware-scanning and deletion pipeline exists.

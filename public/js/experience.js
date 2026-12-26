@@ -380,23 +380,23 @@
       showFinalIntroState();
       return;
     }
+    // The opening hold is deliberate: no panel or logo motion for 4+ seconds.
+    await new Promise((resolve) => window.setTimeout(resolve, 4_100));
+    if (activeIntroToken !== introToken) return;
 
     const panelOptions = {
       duration: 620,
       easing: 'cubic-bezier(0.76, 0, 0.24, 1)',
       fill: 'forwards',
     };
-    const seamOffset = window.innerWidth <= 480 ? 0.68 : window.innerWidth <= 899 ? 0.4 : 0.2;
-    const deltaX = window.innerWidth * 1.3;
-    const deltaY = deltaX * seamOffset * window.innerWidth / Math.max(1, window.innerHeight);
     const panelAnimations = [
       panelA.animate([
-        { transform: 'translate3d(0, 0, 0)' },
-        { transform: `translate3d(${-deltaX}px, ${-deltaY}px, 0)` },
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(-100vh)' },
       ], panelOptions),
       panelB.animate([
-        { transform: 'translate3d(0, 0, 0)' },
-        { transform: `translate3d(${deltaX}px, ${deltaY}px, 0)` },
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(100vh)' },
       ], panelOptions),
     ];
     activeIntroAnimations = [...panelAnimations];
