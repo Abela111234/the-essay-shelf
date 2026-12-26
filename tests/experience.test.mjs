@@ -71,7 +71,7 @@ test('essay sorting uses the shared searchable-select and submits the filter for
 test('matching input is not cached client-side and is cleared after a successful search', async () => {
   const page = await read('../src/pages/match.astro');
   const script = await read('../public/js/site.js');
-  const matchingBlock = script.slice(script.indexOf("const matchingForm"), script.indexOf("const submissionForm"));
+  const matchingBlock = script.slice(script.indexOf("const matchingForm"), script.indexOf("document.querySelectorAll('form [maxlength]')"));
   assert.match(page, /name="description"[\s\S]*?autocomplete="off"/);
   assert.doesNotMatch(matchingBlock, /localStorage|sessionStorage|indexedDB/);
   assert.match(matchingBlock, /matchingForm\.reset\(\)/);
