@@ -14,13 +14,14 @@
 - [x] Resend outbox adapter, HTML/plain-text templates, retries and admin requeue path.
 - [x] Strict nonce-based CSP for dynamic HTML plus strict Cloudflare `_headers` CSP for prerendered static pages; no `unsafe-inline`/`unsafe-eval`.
 - [x] Three Cloudflare CLI modes: local development, non-indexed staging and production.
-- [x] 68 automated tests pass in CI (Quality run #123, 2026-12-25).
-- [x] Type-scale/spacing/font-role/image/orphaned-class/component design source audit passes.
+- [x] 75 automated tests pass in CI (Quality run 51883846636, 2026-12-26).
+- [x] Base design-token/source audit passes (type scale, core spacing/font roles, image/orphaned-class/component hygiene).
 - [x] D1 SQL source audit passes; every production prepared query binds values.
 - [x] Astro type check: 47 files, 0 errors/warnings/hints (CI).
 - [x] `cf build --mode development` and isolated local D1 migration checks 0001–0003 (CI).
 - [ ] `cf dev` / workerd HTTP execution and live Cloudflare asset/header route validation.
 - [ ] Fresh browser visual review and full reader/contributor/editor E2E.
+- [ ] Tokenize the remaining legacy declarations in `experience.css`, `homepage.css`, `photography.css`, `poetcore.css`, `premium-experience.css` and `visual-refinements.css`; current design audit covers only `site.css` and `redesign.css`.
 - [ ] Lighthouse mobile/desktop scores: Performance 90+, Accessibility 90+, Best Practices 90+; no results have yet been measured.
 - [ ] Keyboard-only, screen-reader and independent WCAG review.
 - [ ] Worker CPU/bundle size and load/concurrency testing.
