@@ -54,3 +54,15 @@ test('matching result template includes every node required by the client render
   assert.match(script, /const themes = article\.querySelector\('\[data-match-themes\]'\)/);
   assert.match(script, /if \(!category \|\| !link \|\| !excerpt \|\| !credit \|\| !themes\) return/);
 });
+
+
+test('essay sorting uses the shared searchable-select and submits the filter form', async () => {
+  const page = await read('../src/pages/essays/index.astro');
+  const component = await read('../src/components/SearchableSelect.astro');
+  const script = await read('../public/js/site.js');
+  assert.match(page, /<SearchableSelect[\s\S]*?id="sort"[\s\S]*?form="essay-filter-form"[\s\S]*?autoSubmit/);
+  assert.doesNotMatch(page, /<select\s+id="sort"/);
+  assert.match(component, /data-auto-submit=\{autoSubmit \? 'true' : undefined\}/);
+  assert.match(component, /data-combobox-value form=\{form\}/);
+  assert.match(script, /input\.addEventListener\('change',[\s\S]*targetForm\.requestSubmit\(\)/);
+});
