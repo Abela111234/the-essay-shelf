@@ -1078,3 +1078,11 @@ html[data-tes-intro="pending"]:not(.tes-intro-live) body[data-page="home"] .home
 .tes-intro-overlay {
   background: transparent;
 }
+
+
+/* Sorting uses the shared searchable-select rather than a second select UI. */
+.sort-control > .tes-combobox { width: 12rem; }
+@media (max-width: 560px) {
+  .sort-control { grid-template-columns: minmax(0, 1fr); }
+  .sort-control > .tes-combobox { width: 100%; }
+}
